@@ -52,7 +52,7 @@ func Load() (*Config, error) {
 
 		GatewayContainerName: getEnv("GATEWAY_CONTAINER_NAME", "itplatform-internal-gateway"),
 
-		ModuleUpdateRepo: getEnv("MODULE_UPDATE_REPO", "majid6611/itbox"),
+		ModuleUpdateRepo: getEnv("MODULE_UPDATE_REPO", "yycitbox/itbox"),
 		MonitorURL:       getEnv("MONITOR_URL", "https://itboxmonitor.yycit.net"),
 		DefaultLanguage:  getEnv("DEFAULT_LANGUAGE", "en"),
 	}

@@ -1,5 +1,5 @@
-export const RELEASES_PAGE = 'https://github.com/majid6611/itbox/releases?q=desktop-v&expanded=true'
-export const RELEASES_API = 'https://api.github.com/repos/majid6611/itbox/releases?per_page=30'
+export const RELEASES_PAGE = 'https://github.com/yycitbox/itbox/releases?q=desktop-v&expanded=true'
+export const RELEASES_API = 'https://api.github.com/repos/yycitbox/itbox/releases?per_page=30'
 
 export type DesktopOS = 'windows' | 'mac' | 'linux'
 

@@ -97,7 +97,7 @@ const SUPPORT_EMAIL = 'support@yycit.net'
       <div class="product-mark"><Icon name="mark" :size="34" /></div>
       <div class="intro-copy"><div class="product-title"><h2 id="intro-title">ITBOX</h2><span v-if="settings.platformVersion" class="version">v{{ settings.platformVersion }}</span></div><p>{{ t('about.intro') }}</p>
       <div class="traits"><span>{{ t('about.selfHosted') }}</span><span>{{ t('about.openSource') }}</span><span>{{ t('about.noSeatFees') }}</span></div></div>
-      <a class="source-link" href="https://github.com/majid6611/itbox" target="_blank" rel="noopener noreferrer">{{ t('about.viewSource') }} <Icon name="arrow" :size="16" /></a>
+      <a class="source-link" href="https://github.com/yycitbox/itbox" target="_blank" rel="noopener noreferrer">{{ t('about.viewSource') }} <Icon name="arrow" :size="16" /></a>
     </section>
 
     <div v-if="loadError" class="load-error" role="alert"><span>{{ loadError }}</span><button class="secondary" :disabled="loading" @click="fetchAbout">{{ loading ? t('common.loading') : t('common.tryAgain') }}</button></div>
@@ -106,7 +106,7 @@ const SUPPORT_EMAIL = 'support@yycit.net'
         <section class="card section" aria-labelledby="ownership-title">
           <div class="section-heading"><span class="section-icon"><Icon name="modules" :size="20" /></span><div><h2 id="ownership-title">{{ t('about.ownershipTitle') }}</h2><p>{{ t('about.ownershipLead') }}</p></div></div>
           <p>{{ t('about.ownershipBody') }}</p>
-          <a class="text-link" href="https://github.com/majid6611/itbox" target="_blank" rel="noopener noreferrer">{{ t('about.explore') }} <Icon name="arrow" :size="15" /></a>
+          <a class="text-link" href="https://github.com/yycitbox/itbox" target="_blank" rel="noopener noreferrer">{{ t('about.explore') }} <Icon name="arrow" :size="15" /></a>
         </section>
 
         <section v-if="licence" class="card section licence-section" aria-labelledby="licence-title">

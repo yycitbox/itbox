@@ -153,5 +153,5 @@ test('the desktop app link falls back to the downloads page when GitHub is unrea
   await page.goto('/portal/chat')
   const popup = page.waitForEvent('popup')
   await page.getByRole('link', { name: /Download for Linux/ }).click()
-  expect((await popup).url()).toContain('github.com/majid6611/itbox/releases')
+  expect((await popup).url()).toContain('github.com/yycitbox/itbox/releases')
 })

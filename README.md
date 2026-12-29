@@ -12,7 +12,7 @@ the same panel.
 For a real deployment (a fresh Ubuntu/Debian server, or your own machine):
 
 ```sh
-git clone https://github.com/majid6611/itbox.git
+git clone https://github.com/yycitbox/itbox.git
 cd itbox
 ./install.sh
 ```
