@@ -1532,6 +1532,7 @@
     "current": "You have version {version}.",
     "newest": "This is the newest version.",
     "available": "Version {version} is available.",
+    "whatsNew": "What's new in {version}",
     "button": "Update",
     "warning": "The database is backed up first. The panel and your services are unavailable for a minute or two.",
     "confirm": "Update now",

@@ -1532,6 +1532,7 @@
     "current": "Vous avez la version {version}.",
     "newest": "C’est la version la plus récente.",
     "available": "La version {version} est disponible.",
+    "whatsNew": "Nouveautés de la version {version}",
     "button": "Mettre à jour",
     "warning": "La base de données est d’abord sauvegardée. Le panneau et vos services sont indisponibles pendant une à deux minutes.",
     "confirm": "Mettre à jour maintenant",

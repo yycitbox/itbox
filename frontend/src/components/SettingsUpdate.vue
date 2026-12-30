@@ -2,8 +2,17 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { t } from '../i18n'
 import { api, errorText } from '../api/client'
+import ReleaseSections from './ReleaseSections.vue'
 
-type Update = { current: string; latest: string; available: boolean; state: string; message: string }
+type Notes = { version: string; sections: { title: string; items: string[] }[] }
+type Update = {
+  current: string
+  latest: string
+  available: boolean
+  state: string
+  message: string
+  notes?: Notes[]
+}
 
 const state = ref<Update | null>(null)
 const busy = ref(false)
@@ -15,6 +24,7 @@ let gone = false
 let wanted = ''
 
 const running = computed(() => state.value?.state === 'running')
+const notes = computed(() => state.value?.notes ?? [])
 
 async function load() {
   try {
@@ -61,6 +71,10 @@ onUnmounted(() => {
     <p v-if="running" class="on" role="status">{{ t('update.running') }}</p>
     <template v-else-if="state.available">
       <p class="on">{{ t('update.available', { version: state.latest }) }}</p>
+      <div v-for="release in notes" :key="release.version" class="notes">
+        <h3>{{ t('update.whatsNew', { version: release.version }) }}</h3>
+        <ReleaseSections :sections="release.sections" />
+      </div>
       <template v-if="confirming">
         <p class="hint">{{ t('update.warning') }}</p>
         <div class="actions">
@@ -72,7 +86,13 @@ onUnmounted(() => {
         <button type="button" data-testid="update-start" :disabled="busy" @click="confirming = true">{{ t('update.button') }}</button>
       </div>
     </template>
-    <p v-else class="hint">{{ t('update.newest') }}</p>
+    <template v-else>
+      <p class="hint">{{ t('update.newest') }}</p>
+      <details v-for="release in notes" :key="release.version" class="notes">
+        <summary>{{ t('update.whatsNew', { version: release.version }) }}</summary>
+        <ReleaseSections :sections="release.sections" />
+      </details>
+    </template>
     <p v-if="state.state === 'failed' && !confirming" class="status" role="alert">{{ state.message }}</p>
     <p v-if="message" class="status" role="alert">{{ message }}</p>
   </section>
@@ -102,6 +122,17 @@ h2 {
 }
 .on {
   color: var(--text);
+}
+.notes {
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+.notes h3 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+summary {
+  cursor: pointer;
 }
 .actions {
   display: flex;

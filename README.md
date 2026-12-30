@@ -803,6 +803,11 @@ backs up the database, then a helper container (`updater/`) fetches the release
 into the install folder, downloads its images and restarts. It takes a minute
 or two. Only releases are installed, never unreleased work from `main`.
 
+Before updating, the page lists what the release changes, core and modules, from
+[CHANGELOG.md](CHANGELOG.md) at that release's tag, including releases that were
+skipped. A release needs its section there, and the same number in
+`backend/internal/version/version.go`, or its images are not published.
+
 It stops without changing anything if the images can't be downloaded, or if
 setup files were edited or commits made on the server. Module folders that the
 Module Store updated are kept unless the release has a newer version of them.
