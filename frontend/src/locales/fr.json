@@ -645,6 +645,8 @@
     "signInNote": "Compte les connexions au portail des employés. « Connecté » signifie une session ouverte (jusqu’à une semaine), pas une utilisation en ce moment."
   },
   "store": {
+    "search": "Rechercher un module",
+    "noMatch": "Aucun module ne correspond à votre recherche.",
     "changeFailed": "Changement non confirmé. Vérifiez l’état du module avant de réessayer.",
     "confirmUninstall": "Désinstaller {name} ? Le service s’arrêtera et les utilisateurs n’y auront plus accès. Les données sont conservées pour une réinstallation.",
     "subtitle": "Installez, configurez et gérez les services de ce serveur.",

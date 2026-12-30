@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { t } from '../i18n'
 import { api, errorText } from '../api/client'
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useModulesStore } from '../stores/modules'
 import type { Manifest, SecondServer } from '../api/types'
 import { fieldLabel, moduleDescription, moduleName, moduleNote, statusLabel, categoryLabel } from '../i18n/modules'
@@ -12,6 +12,15 @@ const formValues = reactive<Record<string, Record<string, string>>>({})
 const busy = reactive<Record<string, boolean>>({})
 
 const actionErrors = reactive<Record<string, string>>({})
+
+// Matches what the card shows, plus the English name and id ("netbird").
+const query = ref('')
+const shown = computed(() => {
+  const wanted = query.value.trim().toLocaleLowerCase()
+  return modules.catalog.filter((m) =>
+    [moduleName(m), m.name, m.id, moduleDescription(m), categoryLabel(m.category)].some((text) => text.toLocaleLowerCase().includes(wanted)),
+  )
+})
 
 // Second servers a module can be installed on; most installs have none.
 const servers = ref<SecondServer[]>([])
@@ -157,8 +166,11 @@ function applyModuleUpdate(id: string) {
       <button :disabled="modules.loading" @click="load">{{ t('common.retry') }}</button>
     </div>
     <p v-else-if="modules.loading && !modules.catalog.length" role="status">{{ t('store.loading') }}</p>
-    <div v-else class="grid">
-      <div v-for="m in modules.catalog" :key="m.id" class="card">
+    <template v-else>
+    <input v-model="query" type="search" class="search" :placeholder="t('store.search')" :aria-label="t('store.search')" />
+    <p v-if="!shown.length" class="subtitle" role="status">{{ t('store.noMatch') }}</p>
+    <div class="grid">
+      <div v-for="m in shown" :key="m.id" class="card">
         <h2>{{ moduleName(m) }}</h2>
         <p v-if="modules.statuses[m.id]?.server" class="category">{{ t('store.runsOn', { name: modules.statuses[m.id].server! }) }}</p>
         <p v-if="modules.statuses[m.id]?.server_offline" class="error-message">{{ t('store.serverOffline', { name: modules.statuses[m.id].server! }) }}</p>
@@ -254,6 +266,7 @@ function applyModuleUpdate(id: string) {
         </div>
       </div>
     </div>
+    </template>
   </div>
 </template>
 
@@ -271,6 +284,11 @@ h1 {
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
+}
+.search {
+  width: 100%;
+  max-width: 22rem;
+  margin-bottom: 1rem;
 }
 .address-box {
   flex-basis: 100%;
