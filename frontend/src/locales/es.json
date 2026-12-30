@@ -645,6 +645,8 @@
     "signInNote": "Cuenta los accesos al portal del empleado. «Conectado» significa una sesión abierta (hasta una semana), no que se esté usando ahora."
   },
   "store": {
+    "search": "Buscar módulos",
+    "noMatch": "Ningún módulo coincide con la búsqueda.",
     "changeFailed": "No se pudo confirmar el cambio. Compruebe el estado del módulo antes de reintentar.",
     "confirmUninstall": "¿Desinstalar {name}? El servicio se detendrá y los usuarios perderán el acceso. Los datos se conservan para reinstalarlo.",
     "subtitle": "Instale, configure y gestione los servicios de este servidor.",
@@ -1532,6 +1534,7 @@
     "current": "Tienes la versión {version}.",
     "newest": "Es la versión más reciente.",
     "available": "La versión {version} está disponible.",
+    "whatsNew": "Novedades de la versión {version}",
     "button": "Actualizar",
     "warning": "Primero se hace una copia de la base de datos. El panel y sus servicios no estarán disponibles durante uno o dos minutos.",
     "confirm": "Actualizar ahora",

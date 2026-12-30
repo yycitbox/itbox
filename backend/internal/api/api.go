@@ -35,6 +35,8 @@ type Server struct {
 	updateMu       sync.Mutex // guards latest and latestAt
 	latest         string
 	latestAt       time.Time
+	notesMu        sync.Mutex // guards notes
+	notes          map[string]fetchedNotes
 	startingUpdate atomic.Bool
 	reportKick     chan struct{}     // wakes the support reporter after a health change
 	accessRun      accessRunner      // Docker for support access; tests swap it

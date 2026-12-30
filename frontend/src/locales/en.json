@@ -645,6 +645,8 @@
     "signInNote": "Counts sign-ins to the employee portal. \"Signed in\" means an open session (they stay signed in for up to a week), not that someone is using it this minute."
   },
   "store": {
+    "search": "Search modules",
+    "noMatch": "No module matches your search.",
     "changeFailed": "Couldn’t confirm the change. Check the module status before retrying.",
     "confirmUninstall": "Uninstall {name}? The service will stop and users will lose access. Stored data volumes will be kept for reinstallation.",
     "subtitle": "Install, configure, and manage the services running on this deployment.",
@@ -1532,6 +1534,7 @@
     "current": "You have version {version}.",
     "newest": "This is the newest version.",
     "available": "Version {version} is available.",
+    "whatsNew": "What's new in {version}",
     "button": "Update",
     "warning": "The database is backed up first. The panel and your services are unavailable for a minute or two.",
     "confirm": "Update now",

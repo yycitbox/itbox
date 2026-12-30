@@ -108,6 +108,8 @@ type PlatformUpdate struct {
 	Available bool   `json:"available"`
 	State     string `json:"state" doc:"empty, running, done or failed"`
 	Message   string `json:"message"`
+	// Notes is what the update brings, or what the running release brought.
+	Notes []ReleaseNotes `json:"notes"`
 }
 
 type updateFile struct {
@@ -147,7 +149,7 @@ func (s *Server) platformUpdate(ctx context.Context) PlatformUpdate {
 	}
 	return PlatformUpdate{
 		Current: version.Version, Latest: latest, Available: latest != "" && newerVersion(latest, version.Version),
-		State: f.State, Message: f.Message,
+		State: f.State, Message: f.Message, Notes: s.releaseNotes(ctx, version.Version, latest),
 	}
 }
 
