@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -63,5 +64,20 @@ func TestReleaseNotesMissing(t *testing.T) {
 	}
 	if calls != 1 {
 		t.Errorf("fetched %d times", calls)
+	}
+}
+
+// Closing the tab mid-load must not leave everyone without notes.
+func TestReleaseNotesSurviveAnAbandonedRequest(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte("## 1.7.0\n### Core\n- x\n"))
+	}))
+	defer srv.Close()
+	t.Setenv("UPDATE_CHANGELOG_URL", srv.URL)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	s := &Server{}
+	if got := s.releaseNotes(ctx, "1.6.1", "1.7.0"); len(got) != 1 {
+		t.Errorf("got %v", got)
 	}
 }

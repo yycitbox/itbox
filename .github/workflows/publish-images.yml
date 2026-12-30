@@ -12,7 +12,22 @@ on:
       - "v*"
 
 jobs:
+  # Nothing is published for a release that reports the wrong version (the panel
+  # would keep offering the same update) or doesn't say what it changed.
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the version and its release notes
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          grep -qx "var Version = \"$v\"" backend/internal/version/version.go || { echo "version.go doesn't say $v"; exit 1; }
+          tr -d '\r' < CHANGELOG.md | grep -qx "## $v" || { echo "CHANGELOG.md has no section for $v"; exit 1; }
+
   publish:
+    needs: check
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -22,10 +37,6 @@ jobs:
       - name: Read version from the tag
         id: version
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-
-      # A panel that reports the wrong version keeps offering the same update.
-      - name: Check the code says the same version
-        run: grep -qx "var Version = \"${GITHUB_REF_NAME#v}\"" backend/internal/version/version.go
 
       # DOCKERHUB_USERNAME / DOCKERHUB_TOKEN are repo secrets (Settings ->
       # Secrets and variables -> Actions) — a Docker Hub access token, not
@@ -81,6 +92,7 @@ jobs:
   # pull a ready image instead of compiling on their server; a module whose
   # version isn't published yet is still built from source.
   modules:
+    needs: check
     runs-on: ubuntu-latest
     permissions:
       contents: read

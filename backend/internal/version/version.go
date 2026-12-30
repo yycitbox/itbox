@@ -5,9 +5,6 @@
 // module update needs a newer platform first).
 package version
 
-// Version is a plain var, not a const, so a real release build can
-// override it at compile time (-ldflags "-X
-// it-platform/backend/internal/version.Version=1.2.3") once there's an
-// actual CI pipeline cutting tagged builds — until then this literal is
-// the source of truth, bumped by hand alongside module versions.
+// Version is set by hand for each release, together with its section in
+// CHANGELOG.md. Images are only published when both match the tag.
 var Version = "1.6.1"

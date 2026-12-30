@@ -67,7 +67,8 @@ func parseChangelog(text string) []ReleaseNotes {
 }
 
 func fetchChangelog(ctx context.Context, url string) ([]ReleaseNotes, error) {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	// The answer is kept for everyone, so one browser giving up must not spoil it.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
@@ -113,7 +114,11 @@ func (s *Server) releaseNotes(ctx context.Context, current, latest string) []Rel
 	s.notesMu.Lock()
 	defer s.notesMu.Unlock()
 	got, ok := s.notes[tag]
-	if !ok || time.Since(got.at) >= latestKeptFor {
+	keep := latestKeptFor
+	if got.all == nil {
+		keep = time.Minute // try again soon
+	}
+	if !ok || time.Since(got.at) >= keep {
 		all, err := fetchChangelog(ctx, url)
 		if err != nil {
 			syslog.Warn("platform", "Couldn't read the release notes: %v", err)
