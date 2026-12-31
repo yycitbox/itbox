@@ -1011,6 +1011,11 @@ internet is only needed once, to download the chosen model.
 
 - **Admin (`/ai`)** sees the server's memory, processor and disk, gets a
   recommended model and chooses one. Models that don't fit are greyed out.
+- **Ask about your system** (admin, same page): "why can't Sara open the shared
+  files?" The model only picks one of ten checks and the names in the question;
+  ordinary code reads the platform with the admin's session and decides what is
+  wrong, and the page lists what was checked. It changes nothing. The light model
+  picks the wrong check about one time in five (see [AI-EVAL](docs/AI-EVAL.md)).
 - **Staff (`/portal/assistant`)** ask questions and get answers from the wiki
   pages they may read, with links to those pages.
 - **Adding a contact by chat**: "add Sara from Acme, 403 555 0100" shows a

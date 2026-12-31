@@ -27,7 +27,7 @@ type Diagnosis struct {
 }
 
 const (
-	pickPrompt = `Pick the one check that answers the administrator's question about their office system.
+	pickPrompt = `Pick the one check that answers the administrator's question about their company's server.
 
 First: is a person named?
 

@@ -154,3 +154,12 @@ func TestCommandsAreNeverChecked(t *testing.T) {
 		}
 	}
 }
+
+// A word in the instructions that is also a module's name is picked as the
+// feature: "their office system" made "is everything ok?" a check of Office.
+func TestThePickPromptNamesNoModuleInPassing(t *testing.T) {
+	intro, _, _ := strings.Cut(pickPrompt, "\n")
+	if strings.Contains(strings.ToLower(intro), "office") {
+		t.Errorf("got %q", intro)
+	}
+}

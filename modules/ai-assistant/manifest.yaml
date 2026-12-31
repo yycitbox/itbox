@@ -4,11 +4,12 @@ description: >-
   A small AI model that runs on this server, so nothing is sent to any outside
   service. Staff can ask questions and get answers from the wiki pages they are
   allowed to read, with links to those pages, and can ask for a draft summary of
-  a meeting transcript. It can be wrong, so answers should be checked. Choose the
+  a meeting transcript. The admin can ask why something doesn't work, and it checks
+  the system without changing anything. It can be wrong, so answers should be checked. Choose the
   model after installing; downloading it needs the internet once. Needs about
   4 GB of free memory.
 category: collaboration
-version: "1.1.4"
+version: "1.2.0"
 compose_file: docker-compose.yaml
 needs_database: true
 # What this module's own database login may touch.
