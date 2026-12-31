@@ -14,6 +14,10 @@ var codes = []string{
 	"last_sign_in", "never_signed_in", "access_allowed", "access_refused", "access_not_by_group", "people_allowed", "people_refused",
 	"not_installed", "not_installed_list", "server_unreachable", "feature", "feature_on_server",
 	"health_ok", "health_problem", "all_ok", "disk_over_time", "memory_over_time", "no_log_lines", "module_line", "earlier_lines",
+	"change", "change_refused", "no_changes", "only_newest_changes", "schedule", "destination", "backup_ok", "backup_failed",
+	"backup_running", "never_ran", "platform_unknown", "platform_update", "platform_current", "module_update", "modules_current",
+	"server_online", "server_offline", "server_waiting", "no_servers",
+	"vpn_unavailable", "device_waiting", "vpn_access", "vpn_access_until", "vpn_no_access", "vpn_nobody",
 }
 
 var sentences = map[string]string{
@@ -54,6 +58,32 @@ var sentences = map[string]string{
 	"no_log_lines":     "No matching log lines.",
 	"module_line":      "Log: {line}",
 	"earlier_lines":    "{count} earlier lines were left out.",
+
+	"change":              "{at}: {actor} did {action} {target}.",
+	"change_refused":      "{at}: {actor} tried {action} {target} and was refused.",
+	"no_changes":          "No matching changes in the audit log.",
+	"only_newest_changes": "Only the newest {count} of {total} audit entries were looked at.",
+	"schedule":            "Automatic backups are set to: {schedule}.",
+	"destination":         "Backups are kept: {destination}.",
+	"backup_ok":           "A backup succeeded ({at}).",
+	"backup_failed":       "A backup failed ({at}): {error}",
+	"backup_running":      "A backup is running now (started {at}).",
+	"never_ran":           "No backup has ever run.",
+	"platform_unknown":    "Whether a newer ITBox exists is not known; this server has {current}.",
+	"platform_update":     "ITBox {latest} is available; this server has {current}.",
+	"platform_current":    "ITBox is up to date ({current}).",
+	"module_update":       "{module} has a newer version, {latest}.",
+	"modules_current":     "No newer module version is known, but the last update check may not have run.",
+	"server_online":       "Server {server} is online, {free} GB of disk free. It runs: {names}.",
+	"server_offline":      "Server {server} is {status}. It runs: {names}.",
+	"server_waiting":      "Server {server} has not joined yet.",
+	"no_servers":          "There is no second server.",
+	"vpn_unavailable":     "The VPN or the directory is not installed or not running.",
+	"device_waiting":      "Device {device} is waiting for approval (last seen {when}).",
+	"vpn_access":          "{person} has VPN access.",
+	"vpn_access_until":    "{person} has VPN access; the setup key expires {until}.",
+	"vpn_no_access":       "{person} has no VPN access.",
+	"vpn_nobody":          "Nobody has VPN access.",
 }
 
 // English is a fact as the model reads it.

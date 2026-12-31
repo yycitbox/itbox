@@ -173,7 +173,11 @@ func (s *State) page(path string, query url.Values) any {
 	case "/api/health/history":
 		return m{"samples": s.History}
 	case "/api/audit":
-		return m{"entries": s.Audit, "total": len(s.Audit)}
+		entries := s.Audit
+		if limit, err := strconv.Atoi(query.Get("limit")); err == nil && limit > 0 && limit < len(entries) {
+			entries = entries[:limit]
+		}
+		return m{"entries": entries, "total": len(s.Audit)}
 	case "/api/servers":
 		return m{"servers": s.Servers}
 	case "/api/vpn/users":

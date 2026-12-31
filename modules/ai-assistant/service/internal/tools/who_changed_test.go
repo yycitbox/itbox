@@ -1,0 +1,37 @@
+package tools
+
+import (
+	"strings"
+	"testing"
+
+	"it-platform/ai/internal/fakeplatform"
+)
+
+func TestWhoChanged(t *testing.T) {
+	state := &fakeplatform.State{Audit: []fakeplatform.AuditEntry{
+		{At: "2026-12-30T09:00:00Z", Actor: "boss@corp.test", ActorKind: "admin", Action: "disable-user", Target: "ben", Status: 200},
+		{At: "2026-12-30T08:00:00Z", Actor: "sara.k", ActorKind: "employee", Action: "delete-user", Target: "ali", Status: 403},
+		{At: "2026-12-30T07:00:00Z", Actor: "boss@corp.test", ActorKind: "admin", Action: "install-module", Target: "wiki", Status: 200},
+	}}
+	got := facts(t, state, "who_changed", map[string]string{"about": "Ben"})
+	has(t, got, "the administrator", "disable-user", "ben")
+	hasNot(t, got, "install-module", "boss@corp.test")
+	all := facts(t, state, "who_changed", nil)
+	has(t, all, "sara.k", "was refused", "delete-user", "install-module")
+	hasNot(t, all, "boss", "Only the newest")
+	hasNot(t, facts(t, state, "who_changed", map[string]string{"person": "SARA"}), "install-module")
+	has(t, facts(t, state, "who_changed", map[string]string{"about": "zzz"}), "No matching changes")
+}
+
+// With more history than one page, finding nothing proves nothing.
+func TestWhoChangedSaysWhenNotAllWasRead(t *testing.T) {
+	state := &fakeplatform.State{}
+	for range 250 {
+		state.Audit = append(state.Audit, fakeplatform.AuditEntry{Actor: "x", Action: "sign-in", Status: 200})
+	}
+	got := facts(t, state, "who_changed", map[string]string{"about": "zzz"})
+	has(t, got, "Only the newest 200 of 250")
+	if !strings.Contains(strings.Join(state.Seen, " "), "limit=200") {
+		t.Errorf("seen %v", state.Seen)
+	}
+}
