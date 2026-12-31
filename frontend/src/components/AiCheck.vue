@@ -46,10 +46,13 @@ const chats = useChats('/ai/chats')
 onMounted(chats.load)
 
 let stopper: AbortController | undefined
-onBeforeUnmount(() => stopper?.abort())
+let shown = 0
+onBeforeUnmount(() => {
+  shown++
+  stopper?.abort()
+})
 
 // What is still coming belongs to the chat it was asked in.
-let shown = 0
 function leave() {
   shown++
   stopper?.abort()
@@ -153,6 +156,7 @@ function lost(id: number) {
 }
 
 async function open(id: number) {
+  if (id === chats.current && turns.value.length) return
   leave()
   const mine = shown
   chats.current = id
@@ -200,7 +204,7 @@ function turnFrom(m: SavedMessage): Turn {
       note: d.code ? notes[d.code] : undefined,
       stopped: m.state === 'stopped',
     },
-    problem: m.state === 'error' && !d.code ? t('aiCheck.failed') : undefined,
+    problem: m.state === 'working' ? t('chats.working') : m.state === 'error' && !d.code ? t('aiCheck.failed') : undefined,
   }
 }
 </script>

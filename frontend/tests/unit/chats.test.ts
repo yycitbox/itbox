@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia } from 'pinia'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { api, ApiError } from '../../src/api/client'
 import Assistant from '../../src/views/portal/Assistant.vue'
 import AnswerText from '../../src/components/AnswerText.vue'
@@ -211,4 +211,45 @@ it('goes back to the chat before with Back', async () => {
   await flushPromises()
   expect(router.currentRoute.value.query.chat).toBe('3')
   expect(w.get('.log').text()).toContain('how do I ask for leave?')
+})
+
+it('leaves the address alone when an answer arrives after the page was left', async () => {
+  let arrive: (v: unknown) => void = () => {}
+  vi.spyOn(api, 'get').mockImplementation(async (path: string) => (path === '/portal/ai/status' ? { ready: true } : { chats: [], more: false }))
+  vi.spyOn(api, 'post').mockImplementation(() => new Promise((resolve) => (arrive = resolve)))
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/portal/assistant', component: Assistant }, { path: '/wiki', component: { render: () => null } }] })
+  await router.push('/portal/assistant')
+  // As in the app: the router puts the page on screen and takes it away.
+  const w = mount({ components: { RouterView }, template: '<router-view />' }, { global: { stubs: { RouterLink: RouterLinkStub }, plugins: [router, createPinia()] } })
+  await flushPromises()
+  await ask(w as unknown as Page, 'slow')
+  await router.push('/wiki?edit=1')
+  arrive({ chat: 7, title: 'slow', answer: 'late', sources: [] })
+  await flushPromises()
+  expect(router.currentRoute.value.fullPath).toBe('/wiki?edit=1')
+})
+
+it('keeps the answer coming when the open chat is clicked again', async () => {
+  const s = stream()
+  const w = await page()
+  await open(w)
+  await ask(w, 'long one')
+  await open(w)
+  expect(s.aborted()).toBe(false)
+  await s.send({ type: 'opinion', text: 'Here it is.' })
+  expect(w.get('.log').text()).toContain('Here it is.')
+})
+
+it('says that a question is still being answered', async () => {
+  const w = await page({ 3: saved([message({ answer: '', state: 'working' })]) })
+  await open(w)
+  expect(w.get('.log').text()).toContain('still being answered')
+})
+
+it.each([
+  ['1. Open Settings\n\n2. Click Users\n\n3. Save', ['1', '2', '3']],
+  ['1. Open Settings\n• the gear\n2. Click Users\n• the list\n3. Save', ['1', '2', '3']],
+])('keeps the numbers of steps: %j', (text, numbers) => {
+  const w = mount(AnswerText, { props: { text } })
+  expect(w.findAll('ol li').map((li) => li.attributes('value'))).toEqual(numbers)
 })

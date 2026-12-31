@@ -49,12 +49,16 @@ const canPlan = ref(false)
 // see, and each step is shown.
 const think = ref(false)
 let stopper: AbortController | undefined
-onBeforeUnmount(() => stopper?.abort())
+let shown = 0
+// An answer still coming when the page is left must not touch the next page.
+onBeforeUnmount(() => {
+  shown++
+  stopper?.abort()
+})
 const log = ref<HTMLElement | null>(null)
 
 // What is still coming belongs to the chat it was asked in: after another one
 // is shown it is left where it is.
-let shown = 0
 function leave() {
   shown++
   stopper?.abort()
@@ -83,6 +87,11 @@ function fresh() {
 }
 
 async function openChat(id: number) {
+  // Clicking the chat on screen must not cut off its answer.
+  if (id === chats.current && turns.value.length) {
+    listOpen.value = false
+    return
+  }
   leave()
   const mine = shown
   chats.current = id
@@ -132,7 +141,8 @@ function turnFrom(m: SavedMessage): Turn {
   const d = m.detail ?? {}
   const turn: Turn = { question: m.question, answer: m.answer || undefined, sources: d.sources, passages: d.passages, partial: d.partial, card: d.card }
   if (d.facts?.length || d.general || d.unchecked) turn.looked = { steps: [], facts: d.facts ?? [], unchecked: d.unchecked, general: d.general }
-  if (m.state === 'stopped') turn.problem = t('aiThink.stopped')
+  if (m.state === 'working') turn.problem = t('chats.working')
+  else if (m.state === 'stopped') turn.problem = t('aiThink.stopped')
   else if (d.code === 'no_facts') turn.problem = t('aiThink.noFacts')
   else if (d.code === 'nothing') turn.problem = t('assistant.nothingFound')
   else if (d.code === 'timeout') turn.problem = t('aiThink.errorTimeout')

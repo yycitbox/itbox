@@ -5,7 +5,9 @@ import { computed } from 'vue'
 
 const props = defineProps<{ text: string }>()
 
-interface Block { kind: 'p' | 'ul' | 'ol'; lines: string[] }
+// A step keeps the number it was written with: a gap or a note under it starts
+// a new list, which would otherwise count from 1 again.
+interface Block { kind: 'p' | 'ul' | 'ol'; lines: { text: string; value?: string }[] }
 const blocks = computed(() => {
   const all: Block[] = []
   let open = false
@@ -18,8 +20,9 @@ const blocks = computed(() => {
       continue
     }
     const last = all[all.length - 1]
-    if (open && last.kind === kind) last.lines.push(words)
-    else all.push({ kind, lines: [words] })
+    const said = { text: words, value: item?.[2] }
+    if (open && last.kind === kind) last.lines.push(said)
+    else all.push({ kind, lines: [said] })
     open = true
   }
   return all
@@ -37,10 +40,10 @@ const parts = (line: string) =>
   <div class="answer" dir="auto">
     <template v-for="(b, i) in blocks" :key="i">
       <p v-if="b.kind === 'p'">
-        <template v-for="(line, n) in b.lines" :key="n"><br v-if="n" /><template v-for="(part, k) in parts(line)" :key="k"><strong v-if="part.bold">{{ part.text }}</strong><span v-else-if="part.cite" class="cite">{{ part.text }}</span><template v-else>{{ part.text }}</template></template></template>
+        <template v-for="(line, n) in b.lines" :key="n"><br v-if="n" /><template v-for="(part, k) in parts(line.text)" :key="k"><strong v-if="part.bold">{{ part.text }}</strong><span v-else-if="part.cite" class="cite">{{ part.text }}</span><template v-else>{{ part.text }}</template></template></template>
       </p>
       <component :is="b.kind" v-else>
-        <li v-for="(line, n) in b.lines" :key="n"><template v-for="(part, k) in parts(line)" :key="k"><strong v-if="part.bold">{{ part.text }}</strong><span v-else-if="part.cite" class="cite">{{ part.text }}</span><template v-else>{{ part.text }}</template></template></li>
+        <li v-for="(line, n) in b.lines" :key="n" :value="line.value"><template v-for="(part, k) in parts(line.text)" :key="k"><strong v-if="part.bold">{{ part.text }}</strong><span v-else-if="part.cite" class="cite">{{ part.text }}</span><template v-else>{{ part.text }}</template></template></li>
       </component>
     </template>
   </div>

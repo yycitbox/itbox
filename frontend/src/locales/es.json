@@ -2048,6 +2048,7 @@
       "tasks": "¿Qué tareas tengo?",
       "contacts": "¿Quién está en mis contactos?",
       "write": "Escribe un recordatorio corto para un compañero"
-    }
+    },
+    "working": "Esta pregunta aún se está respondiendo. Vuelve a abrir el chat en un momento."
   }
 }
