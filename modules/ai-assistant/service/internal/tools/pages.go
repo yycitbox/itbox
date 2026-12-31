@@ -14,6 +14,20 @@ import (
 // The staff pages that are read and listed. As everywhere, only the person's
 // own session is used, and a feature their groups lack is not read at all.
 
+// running is allowed, and there to be read: a feature that isn't installed or
+// is stopped is said to be off, not broken.
+func (c *call) running(ctx context.Context, part, module string) bool {
+	if !c.allowed(ctx, part, module) {
+		return false
+	}
+	up, _, ok := c.have(ctx)
+	if ok && !up[module] {
+		c.add(platform.StatusInfo, "feature_off", "module", featureName(module))
+		return false
+	}
+	return ok
+}
+
 var staffWikiPages = Tool{
 	Name: "wiki_pages", Role: platform.Staff, run: runWikiPages,
 	About: "the titles of all the wiki pages you may read",
@@ -51,7 +65,7 @@ var staffChat = Tool{
 }
 
 func runChat(ctx context.Context, c *call) error {
-	if !c.allowed(ctx, "chat", "chat") {
+	if !c.running(ctx, "chat", "chat") {
 		return nil
 	}
 	chat := c.s.At(c.s.Chat)
@@ -131,7 +145,7 @@ var staffEmail = Tool{
 }
 
 func runEmail(ctx context.Context, c *call) error {
-	if !c.allowed(ctx, "email", "email") {
+	if !c.running(ctx, "email", "email") {
 		return nil
 	}
 	mail := c.s.At(c.s.Mail)
@@ -211,7 +225,7 @@ var staffMeetings = Tool{
 }
 
 func runMeetings(ctx context.Context, c *call) error {
-	if !c.allowed(ctx, "meetings", "meeting-transcripts") {
+	if !c.running(ctx, "meetings", "meeting-transcripts") {
 		return nil
 	}
 	var page struct {
@@ -244,7 +258,7 @@ var staffPhone = Tool{
 }
 
 func runPhone(ctx context.Context, c *call) error {
-	if !c.allowed(ctx, "phone", "voip") {
+	if !c.running(ctx, "phone", "voip") {
 		return nil
 	}
 	phone := c.s.At(c.s.Phone)

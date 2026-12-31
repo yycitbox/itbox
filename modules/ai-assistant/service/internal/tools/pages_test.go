@@ -94,3 +94,14 @@ func TestStaffLongListsStay(t *testing.T) {
 	got := staffRun(t, many, "files", nil)
 	has(t, got, "contract.pdf", "more", "price list.xlsx")
 }
+
+// A feature that isn't installed or running is said to be off, not broken.
+func TestStaffPagesThatAreNotRunning(t *testing.T) {
+	off := busy()
+	for _, f := range []string{"chat", "email", "meeting-transcripts", "voip"} {
+		off.Staff.Running[f] = false
+	}
+	for name, feature := range map[string]string{"chat": "Chat", "email": "Email", "meetings": "Meeting Transcripts", "phone": "Phone"} {
+		has(t, staffRun(t, off, name, nil), feature+" is not available")
+	}
+}
