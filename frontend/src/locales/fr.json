@@ -1934,6 +1934,16 @@
       "users": "liste des utilisateurs",
       "VPN": "VPN",
       "feature_log": "journal de la fonction"
-    }
+    },
+    "looking": "Recherche…",
+    "stop": "Arrêter",
+    "stopped": "Arrêté.",
+    "opinion": "Ce que j’en pense",
+    "unchecked": "Ceci contient un élément que je n’ai pas vérifié.",
+    "noFacts": "Je n’ai rien trouvé à vérifier pour cela.",
+    "waiting": "Une autre question est en cours. La vôtre est la suivante.",
+    "errorModel": "Le modèle s’est arrêté. Ce qui a été trouvé est ci-dessous.",
+    "errorTimeout": "Cela a pris trop de temps. Ce qui a été trouvé est ci-dessous.",
+    "needsBigger": "Pour chercher plus loin, il faut le modèle Standard ou mieux."
   }
 }

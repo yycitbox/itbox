@@ -14,6 +14,7 @@ interface Status {
   recommended: string
   state: 'none' | 'starting' | 'downloading' | 'ready' | 'failed'
   progress: number
+  think?: boolean
 }
 
 const status = ref<Status | null>(null)
@@ -67,7 +68,7 @@ const canSave = computed(() => !!picked.value && picked.value !== status.value?.
     <p v-if="!status && !problem" role="status">{{ t('common.loading') }}</p>
 
     <template v-if="status">
-      <AiCheck v-if="status.state === 'ready'" />
+      <AiCheck v-if="status.state === 'ready'" :think="!!status.think" />
       <section class="card">
         <h2>{{ t('ai.server') }}</h2>
         <p>{{ t('ai.hardware', { memory: status.hardware.memory_gb, threads: status.hardware.threads, disk: Math.floor(status.hardware.free_disk_gb) }) }}</p>

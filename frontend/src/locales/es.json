@@ -1934,6 +1934,16 @@
       "users": "lista de usuarios",
       "VPN": "VPN",
       "feature_log": "registro de la función"
-    }
+    },
+    "looking": "Mirando…",
+    "stop": "Detener",
+    "stopped": "Detenido.",
+    "opinion": "Lo que pienso",
+    "unchecked": "Esto contiene algo que no he comprobado.",
+    "noFacts": "No encontré nada que comprobar para eso.",
+    "waiting": "Se está revisando otra pregunta. La suya es la siguiente.",
+    "errorModel": "El modelo se detuvo. Abajo está lo encontrado.",
+    "errorTimeout": "Tardó demasiado. Abajo está lo encontrado.",
+    "needsBigger": "Para investigar más hace falta el modelo Estándar o uno mejor."
   }
 }

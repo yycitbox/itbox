@@ -1934,6 +1934,16 @@
       "users": "list of users",
       "VPN": "VPN",
       "feature_log": "feature log"
-    }
+    },
+    "looking": "Looking…",
+    "stop": "Stop",
+    "stopped": "Stopped.",
+    "opinion": "What I think",
+    "unchecked": "This contains something I did not check.",
+    "noFacts": "I found nothing to check for that.",
+    "waiting": "Another question is being looked at. Yours is next.",
+    "errorModel": "The model stopped. What was found is below.",
+    "errorTimeout": "It took too long. What was found is below.",
+    "needsBigger": "Looking further needs the Standard model or better."
   }
 }
