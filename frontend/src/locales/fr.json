@@ -1889,7 +1889,22 @@
       "vpn_nobody": "Personne n’a accès au VPN.",
       "note": "Notes d’ITBox, {title} : {text}",
       "see_also": "Autres notes : {names}.",
-      "no_note": "ITBox n’a pas de note sur {topic}."
+      "no_note": "ITBox n’a pas de note sur {topic}.",
+      "wiki_page": "Page wiki {title} : {text}",
+      "no_wiki_page": "Aucune page wiki que vous pouvez lire ne mentionne {words}.",
+      "file_found": "Fichier ou dossier : {path}",
+      "no_file_found": "Aucun de vos fichiers ou dossiers n’a {name} dans son nom.",
+      "search_partial": "La recherche n’a pas pu tout parcourir.",
+      "event": "{at} : {title}.",
+      "no_events": "Rien dans l’agenda pour les {days} prochains jours.",
+      "my_task": "Votre tâche {title}, dans {board}, colonne {column}, est à faire pour le {due}.",
+      "my_task_no_date": "Votre tâche {title}, dans {board}, colonne {column}, n’a pas de date.",
+      "no_tasks": "Aucune tâche ne vous est attribuée.",
+      "contact": "{name} : {reach}",
+      "no_contact": "Aucun contact ne correspond à {name}.",
+      "feature_ready": "{module} fonctionne.",
+      "feature_off": "{module} n’est pas disponible pour le moment.",
+      "feature_denied": "Vos groupes ne permettent pas {module}."
     },
     "tool": {
       "find_person": "Comptes",
@@ -1903,7 +1918,13 @@
       "updates": "Mises à jour",
       "servers": "Seconds serveurs",
       "vpn": "VPN",
-      "guide": "Notes d’ITBox"
+      "guide": "Notes d’ITBox",
+      "wiki": "Pages wiki",
+      "files": "Fichiers",
+      "calendar": "Agenda",
+      "tasks": "Tâches",
+      "contacts": "Contacts",
+      "my_features": "Vos fonctions"
     },
     "value": {
       "running": "en marche",
@@ -1933,7 +1954,12 @@
       "system_log": "journal système",
       "users": "liste des utilisateurs",
       "VPN": "VPN",
-      "feature_log": "journal de la fonction"
+      "feature_log": "journal de la fonction",
+      "wiki": "wiki",
+      "files": "fichiers",
+      "calendar": "agenda",
+      "tasks": "tâches",
+      "contacts": "contacts"
     },
     "looking": "Recherche…",
     "stop": "Arrêter",

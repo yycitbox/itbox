@@ -17,7 +17,7 @@ var sample = map[string]map[string]string{
 
 func TestRights(t *testing.T) {
 	tools := For(platform.Admin)
-	if len(tools) != 12 || len(For(platform.Staff)) != 0 || len(For(platform.Nobody)) != 0 {
+	if len(tools) != 12 || len(For(platform.Nobody)) != 0 {
 		t.Fatalf("%d admin, %d staff, %d nobody", len(tools), len(For(platform.Staff)), len(For(platform.Nobody)))
 	}
 	for _, tool := range tools {

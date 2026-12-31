@@ -32,7 +32,10 @@ type Tool struct {
 }
 
 // all the tools, in the order they are offered.
-var all = []Tool{findPerson, access, features, health, searchLog, moduleLog, whoChanged, backups, updates, servers, vpn, guide}
+var all = []Tool{
+	findPerson, access, features, health, searchLog, moduleLog, whoChanged, backups, updates, servers, vpn, guide,
+	staffWiki, staffFiles, staffCalendar, staffTasks, staffContacts, myFeatures,
+}
 
 // The model is told why a call was refused, so it can try again.
 var (
@@ -86,8 +89,12 @@ func Run(ctx context.Context, s platform.Session, name string, args map[string]s
 	// A value read from the system can hold anything: it stays on its own
 	// fact's line, without secrets.
 	for _, f := range c.found {
+		clean := platform.Clean
+		if f.Code == "contact" {
+			clean = platform.Secrets
+		}
 		for k, v := range f.Params {
-			f.Params[k] = cut(strings.Join(strings.Fields(platform.Clean(v)), " "), maxValue)
+			f.Params[k] = cut(strings.Join(strings.Fields(clean(v)), " "), maxValue)
 		}
 	}
 	return limited(c.found), nil

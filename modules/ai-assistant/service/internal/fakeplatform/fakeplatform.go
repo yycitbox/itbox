@@ -134,6 +134,7 @@ type State struct {
 	Servers     []Server          `json:"servers"`
 	VPN         VPN               `json:"vpn"`
 	Fail        map[string]int    `json:"fail"` // path -> status to answer with
+	Staff       Staff             `json:"staff"`
 
 	mu   sync.Mutex
 	Seen []string `json:"-"` // "METHOD path?query" of every request
@@ -218,7 +219,13 @@ func (s *State) Handler() http.Handler {
 		s.mu.Lock()
 		s.Seen = append(s.Seen, r.Method+" "+r.URL.RequestURI())
 		s.mu.Unlock()
-		if c, err := r.Cookie("itp_session"); err != nil || c.Value != AdminSession {
+		// The portal pages take the employee's cookie, the rest the admin's.
+		portal := strings.HasPrefix(r.URL.Path, "/api/portal/") || r.URL.Path == "/api/internal/access"
+		name, want := "itp_session", AdminSession
+		if portal {
+			name, want = "itp_employee_session", StaffSession
+		}
+		if c, err := r.Cookie(name); err != nil || c.Value != want {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
@@ -228,6 +235,15 @@ func (s *State) Handler() http.Handler {
 		}
 		if status := s.Fail[r.URL.Path]; status != 0 {
 			w.WriteHeader(status)
+			return
+		}
+		if portal {
+			page, status := s.staffPage(r)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(status)
+			if status == http.StatusOK {
+				json.NewEncoder(w).Encode(page)
+			}
 			return
 		}
 		if id, ok := strings.CutPrefix(r.URL.Path, "/api/modules/"); ok {

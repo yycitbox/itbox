@@ -1889,7 +1889,22 @@
       "vpn_nobody": "Nadie tiene acceso a la VPN.",
       "note": "Notas de ITBox, {title}: {text}",
       "see_also": "Otras notas: {names}.",
-      "no_note": "ITBox no tiene ninguna nota sobre {topic}."
+      "no_note": "ITBox no tiene ninguna nota sobre {topic}.",
+      "wiki_page": "Página de la wiki {title}: {text}",
+      "no_wiki_page": "Ninguna página de la wiki que pueda leer menciona {words}.",
+      "file_found": "Archivo o carpeta: {path}",
+      "no_file_found": "Ningún archivo o carpeta suyo tiene {name} en el nombre.",
+      "search_partial": "No se pudo buscar en todo.",
+      "event": "{at}: {title}.",
+      "no_events": "No hay nada en el calendario en los próximos {days} días.",
+      "my_task": "Su tarea {title}, en {board}, columna {column}, vence el {due}.",
+      "my_task_no_date": "Su tarea {title}, en {board}, columna {column}, no tiene fecha.",
+      "no_tasks": "No tiene ninguna tarea asignada.",
+      "contact": "{name}: {reach}",
+      "no_contact": "Ningún contacto coincide con {name}.",
+      "feature_ready": "{module} funciona.",
+      "feature_off": "{module} no está disponible ahora.",
+      "feature_denied": "Sus grupos no permiten {module}."
     },
     "tool": {
       "find_person": "Cuentas",
@@ -1903,7 +1918,13 @@
       "updates": "Actualizaciones",
       "servers": "Segundos servidores",
       "vpn": "VPN",
-      "guide": "Notas de ITBox"
+      "guide": "Notas de ITBox",
+      "wiki": "Páginas de la wiki",
+      "files": "Archivos",
+      "calendar": "Calendario",
+      "tasks": "Tareas",
+      "contacts": "Contactos",
+      "my_features": "Sus funciones"
     },
     "value": {
       "running": "en marcha",
@@ -1933,7 +1954,12 @@
       "system_log": "registro del sistema",
       "users": "lista de usuarios",
       "VPN": "VPN",
-      "feature_log": "registro de la función"
+      "feature_log": "registro de la función",
+      "wiki": "wiki",
+      "files": "archivos",
+      "calendar": "calendario",
+      "tasks": "tareas",
+      "contacts": "contactos"
     },
     "looking": "Mirando…",
     "stop": "Detener",

@@ -1889,7 +1889,22 @@
       "vpn_nobody": "هیچ‌کس دسترسی VPN ندارد.",
       "note": "یادداشت ITBox، {title}: {text}",
       "see_also": "یادداشت‌های دیگر: {names}.",
-      "no_note": "ITBox یادداشتی دربارهٔ {topic} ندارد."
+      "no_note": "ITBox یادداشتی دربارهٔ {topic} ندارد.",
+      "wiki_page": "صفحه ویکی {title}: {text}",
+      "no_wiki_page": "هیچ صفحه ویکی که اجازه خواندنش را دارید از {words} نام نمی‌برد.",
+      "file_found": "فایل یا پوشه: {path}",
+      "no_file_found": "هیچ فایل یا پوشه‌ای از شما {name} در نامش ندارد.",
+      "search_partial": "همه چیز جستجو نشد.",
+      "event": "{at}: {title}.",
+      "no_events": "در {days} روز آینده چیزی در تقویم نیست.",
+      "my_task": "کار شما {title}، در {board} ستون {column}، تا {due} است.",
+      "my_task_no_date": "کار شما {title}، در {board} ستون {column}، تاریخ ندارد.",
+      "no_tasks": "کاری به شما سپرده نشده است.",
+      "contact": "{name}: {reach}",
+      "no_contact": "هیچ مخاطبی با {name} پیدا نشد.",
+      "feature_ready": "{module} کار می‌کند.",
+      "feature_off": "{module} الان در دسترس نیست.",
+      "feature_denied": "گروه‌های شما اجازه {module} را نمی‌دهند."
     },
     "tool": {
       "find_person": "حساب‌ها",
@@ -1903,7 +1918,13 @@
       "updates": "به‌روزرسانی‌ها",
       "servers": "سرورهای دوم",
       "vpn": "VPN",
-      "guide": "یادداشت‌های ITBox"
+      "guide": "یادداشت‌های ITBox",
+      "wiki": "صفحه‌های ویکی",
+      "files": "فایل‌ها",
+      "calendar": "تقویم",
+      "tasks": "کارها",
+      "contacts": "مخاطبین",
+      "my_features": "امکانات شما"
     },
     "value": {
       "running": "در حال اجرا",
@@ -1933,7 +1954,12 @@
       "system_log": "گزارش سیستم",
       "users": "فهرست کاربران",
       "VPN": "VPN",
-      "feature_log": "گزارش بخش"
+      "feature_log": "گزارش بخش",
+      "wiki": "ویکی",
+      "files": "فایل‌ها",
+      "calendar": "تقویم",
+      "tasks": "کارها",
+      "contacts": "مخاطبین"
     },
     "looking": "در حال بررسی…",
     "stop": "توقف",

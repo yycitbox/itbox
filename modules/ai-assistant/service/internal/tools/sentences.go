@@ -21,6 +21,8 @@ var codes = []string{
 	"note", "see_also", "no_note",
 	"admin_sign_in_failed", "admin_sign_in_blocked", "change_failed", "only_newest_lines", "health_unchecked",
 	"device_waiting_of", "vpn_access_key_expired",
+	"wiki_page", "no_wiki_page", "file_found", "no_file_found", "search_partial", "event", "no_events",
+	"my_task", "my_task_no_date", "no_tasks", "contact", "no_contact", "feature_ready", "feature_off", "feature_denied",
 }
 
 var sentences = map[string]string{
@@ -99,6 +101,22 @@ var sentences = map[string]string{
 	"device_waiting_of":      "Device {device} of {person} is waiting for approval (last seen {when}).",
 	"vpn_access_key_expired": "{person} has VPN access. Their setup key expired on {until}; devices already added keep working.",
 	"no_note":                "ITBox has no note about {topic}.",
+
+	"wiki_page":       "Wiki page {title}: {text}",
+	"no_wiki_page":    "No wiki page you may read mentions {words}.",
+	"file_found":      "File or folder: {path}",
+	"no_file_found":   "No file or folder of yours has {name} in its name.",
+	"search_partial":  "Not everything could be searched.",
+	"event":           "{at}: {title}.",
+	"no_events":       "Nothing in the calendar for the next {days} days.",
+	"my_task":         "Your task {title}, on {board} in {column}, is due {due}.",
+	"my_task_no_date": "Your task {title}, on {board} in {column}, has no date.",
+	"no_tasks":        "No task is assigned to you.",
+	"contact":         "{name}: {reach}",
+	"no_contact":      "No contact matches {name}.",
+	"feature_ready":   "{module} is working.",
+	"feature_off":     "{module} is not available now.",
+	"feature_denied":  "Your groups do not allow {module}.",
 }
 
 // English is a fact as the model reads it.

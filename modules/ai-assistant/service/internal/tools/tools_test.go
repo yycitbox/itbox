@@ -20,7 +20,11 @@ func on(t *testing.T, state *fakeplatform.State, cookie string) platform.Session
 	t.Cleanup(server.Close)
 	r := httptest.NewRequest("POST", "/api/ai/think", nil)
 	if cookie != "" {
-		r.AddCookie(&http.Cookie{Name: cookie, Value: fakeplatform.AdminSession})
+		value := fakeplatform.AdminSession
+		if cookie == "itp_employee_session" {
+			value = fakeplatform.StaffSession
+		}
+		r.AddCookie(&http.Cookie{Name: cookie, Value: value})
 	}
 	return platform.NewSession(r, server.URL)
 }

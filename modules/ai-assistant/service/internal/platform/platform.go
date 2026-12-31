@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -37,9 +38,11 @@ const (
 
 // Session reads the platform as one person. It can only GET.
 type Session struct {
-	Base   string
-	Role   Role
-	cookie *http.Cookie
+	Base string
+	// Where the wiki and tasks services are: they are asked directly.
+	Wiki, Tasks string
+	Role        Role
+	cookie      *http.Cookie
 }
 
 // NewSession takes the session of whoever sent r.
@@ -79,6 +82,34 @@ func (s Session) get(ctx context.Context, path string, use func(io.Reader) error
 		return &StatusError{res.StatusCode}
 	}
 	return use(res.Body)
+}
+
+// At is the same person, asking another service.
+func (s Session) At(base string) Session {
+	s.Base = base
+	return s
+}
+
+// Allowed asks the platform whether the person's groups have a feature.
+func (s Session) Allowed(ctx context.Context, module string) error {
+	ctx, cancel := context.WithTimeout(ctx, pageTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "GET", s.Base+"/api/internal/access?by=session&module="+url.QueryEscape(module), nil)
+	if err != nil {
+		return err
+	}
+	if s.cookie != nil {
+		req.AddCookie(s.cookie)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusNoContent {
+		return &StatusError{res.StatusCode}
+	}
+	return nil
 }
 
 // JSON reads a page into into.

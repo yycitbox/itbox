@@ -22,6 +22,12 @@ var (
 
 // Clean hides what looks like a secret or an email address.
 func Clean(s string) string {
+	return emailAddress.ReplaceAllString(Secrets(s), "[email]")
+}
+
+// Secrets hides what looks like a secret and leaves addresses: a person's own
+// address book is asked for them.
+func Secrets(s string) string {
 	s = urlPassword.ReplaceAllStringFunc(s, func(found string) string {
 		part := urlPassword.FindStringSubmatch(found)
 		if portAndPath.MatchString(part[2]) { // host:port/…@, no password
@@ -36,6 +42,5 @@ func Clean(s string) string {
 	s = signed.ReplaceAllString(s, "[hidden]")
 	s = secretPair.ReplaceAllString(s, "${1}[hidden]")
 	s = secretFlag.ReplaceAllString(s, "${1}[hidden]")
-	s = quoted.ReplaceAllString(s, "${1}[hidden]")
-	return emailAddress.ReplaceAllString(s, "[email]")
+	return quoted.ReplaceAllString(s, "${1}[hidden]")
 }
