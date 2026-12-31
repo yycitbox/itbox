@@ -2049,6 +2049,8 @@
       "contacts": "Qui est dans mes contacts ?",
       "write": "Écris un court rappel à un collègue"
     },
-    "working": "La réponse à cette question est en cours. Rouvrez la discussion dans un instant."
+    "working": "La réponse à cette question est en cours. Rouvrez la discussion dans un instant.",
+    "greeting": "Comment puis-je vous aider, {name} ?",
+    "disclaimer": "L’assistant peut se tromper. Vérifiez ce qui compte."
   }
 }

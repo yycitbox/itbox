@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { t } from '../i18n'
 import type { Chat } from '../chats'
+import Icon from './Icon.vue'
 
 const props = defineProps<{ chats: Chat[]; current: number; more: boolean }>()
 const emit = defineEmits<{ open: [id: number]; new: []; rename: [id: number, title: string]; remove: [id: number]; older: [] }>()
@@ -40,14 +41,14 @@ function remove(id: number) {
 
 <template>
   <nav class="chat-list" :aria-label="t('chats.title')">
-    <button type="button" class="new" @click="emit('new')">+ {{ t('chats.new') }}</button>
+    <button type="button" class="secondary new" @click="emit('new')"><Icon name="plus" :size="16" /> {{ t('chats.new') }}</button>
     <template v-for="g in groups" :key="g.name">
       <h2>{{ g.name }}</h2>
       <ul>
         <li v-for="c in g.chats" :key="c.id">
           <div class="row" :class="{ current: c.id === current }">
             <button type="button" class="open" :aria-current="c.id === current || undefined" dir="auto" @click="emit('open', c.id)">{{ c.title }}</button>
-            <button type="button" class="more" :aria-expanded="menu === c.id" :aria-label="t('chats.options', { title: c.title })" @click="toggle(c.id)">…</button>
+            <button type="button" class="more" :aria-expanded="menu === c.id" :aria-label="t('chats.options', { title: c.title })" @click="toggle(c.id)">⋯</button>
           </div>
           <div v-if="menu === c.id" class="menu">
             <form v-if="doing === 'rename'" @submit.prevent="rename(c.id)">
@@ -60,8 +61,8 @@ function remove(id: number) {
               <button type="button" class="secondary" @click="menu = 0">{{ t('chats.cancel') }}</button>
             </template>
             <template v-else>
-              <button type="button" class="secondary" @click="startRename(c)">{{ t('chats.rename') }}</button>
-              <button type="button" class="secondary" @click="doing = 'remove'">{{ t('chats.delete') }}</button>
+              <button type="button" class="secondary" @click="startRename(c)"><Icon name="edit" :size="14" /> {{ t('chats.rename') }}</button>
+              <button type="button" class="secondary" @click="doing = 'remove'"><Icon name="trash" :size="14" /> {{ t('chats.delete') }}</button>
             </template>
           </div>
         </li>
@@ -80,7 +81,34 @@ function remove(id: number) {
   overflow-y: auto;
 }
 .new {
+  display: flex;
   flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem;
+  border-radius: 10px;
+}
+.row .open {
+  padding: 0.55rem 0.7rem;
+}
+/* The "..." shows where it is wanted, and always where there is no mouse. */
+@media (hover: hover) {
+  .row .more {
+    opacity: 0;
+  }
+  .row:hover .more,
+  .row.current .more,
+  .row .more:focus-visible,
+  .row .more[aria-expanded='true'] {
+    opacity: 1;
+  }
+}
+.menu button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
 }
 h2 {
   margin: 0.75rem 0 0.15rem;
@@ -97,9 +125,11 @@ ul {
   display: flex;
   border-radius: 8px;
 }
-.row:hover,
-.row.current {
+.row:hover {
   background: var(--surface-hover);
+}
+.row.current {
+  background: var(--accent-soft);
 }
 .row button {
   background: transparent;

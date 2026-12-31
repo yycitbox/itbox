@@ -174,7 +174,7 @@ async function handleLogout() {
         <button class="secondary" :disabled="signingOut" @click="handleLogout"><Icon name="logout" :size="15" /> {{ t('nav.logOut') }}</button>
       </div>
     </header>
-    <main id="main-content" :class="{ admin: !inPortal && auth.email, portal: inPortal && portal.username }">
+    <main id="main-content" :class="{ admin: !inPortal && auth.email, portal: inPortal && portal.username, full: route.meta.full }">
       <p v-if="logoutFailed" role="alert" class="error">{{ t('nav.logoutFailed') }}</p>
       <div v-if="sessionRetry" role="alert">
         {{ t('nav.sessionFailed') }}
@@ -309,6 +309,8 @@ async function handleLogout() {
 main { max-width: 72rem; margin: 0 auto; padding: 2rem 1.75rem; }
 main.admin { max-width: none; padding: 2rem 2.5rem 3rem; }
 main.portal { max-width: none; padding: 2rem 2.5rem 2.5rem; }
+/* A page that lays out the whole window itself, such as the assistant. */
+main.full, main.portal.full { max-width: none; padding: 0; }
 .menu-toggle { display: none; }
 .skip-link { position: fixed; top: -100px; inset-inline-start: 1rem; z-index: 100; padding: 0.7rem 1rem; background: var(--surface); border: 2px solid var(--accent); border-radius: 8px; }
 .skip-link:focus { top: 1rem; }
@@ -318,6 +320,7 @@ main.portal { max-width: none; padding: 2rem 2.5rem 2.5rem; }
   .topbar.side { width: 208px; }
   main.admin { padding: 1.5rem 1.5rem 2rem; }
   main.portal { padding: 1.5rem; }
+  main.full, main.portal.full { padding: 0; }
 }
 /* Phones: brand and account on one row. The employee menu scrolls sideways
  * under it; the admin one opens with a button. */
@@ -353,5 +356,6 @@ main.portal { max-width: none; padding: 2rem 2.5rem 2.5rem; }
   main { padding: 1rem 0.9rem; }
   main.admin { padding: 1rem 1rem 2rem; }
   main.portal { padding: 1rem 0.9rem 2rem; }
+  main.full, main.portal.full { padding: 0; }
 }
 </style>

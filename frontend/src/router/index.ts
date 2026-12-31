@@ -69,7 +69,7 @@ const router = createRouter({
     { path: '/portal/tasks/:id(\\d+)', name: 'portal-task-board', meta: { module: 'tasks' }, component: TaskBoard },
     { path: '/portal/login', name: 'portal-login', component: PortalLogin },
     { path: '/portal', name: 'portal-home', component: Home },
-    { path: '/portal/assistant', name: 'portal-assistant', meta: { module: 'ai-assistant' }, component: Assistant },
+    { path: '/portal/assistant', name: 'portal-assistant', meta: { module: 'ai-assistant', full: true }, component: Assistant },
     { path: '/portal/wiki/:pathMatch(.*)*', name: 'portal-wiki', meta: { module: 'wiki' }, component: Wiki },
     { path: '/portal/chat', name: 'portal-chat', meta: { module: 'chat' }, component: Chat },
     { path: '/portal/calendar', name: 'portal-calendar', meta: { module: 'calendar-radicale' }, component: Calendar },

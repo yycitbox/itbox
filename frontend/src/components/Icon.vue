@@ -81,6 +81,13 @@ withDefaults(defineProps<{ name: string; size?: number }>(), { size: 18 })
       <rect x="7" y="2.5" width="10" height="19" rx="2" />
       <line x1="11" y1="18" x2="13" y2="18" />
     </template>
+    <template v-else-if="name === 'send'"><path d="M12 19V5m-6 6 6-6 6 6" /></template>
+    <template v-else-if="name === 'stop'"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" /></template>
+    <template v-else-if="name === 'plus'"><path d="M12 5v14M5 12h14" /></template>
+    <template v-else-if="name === 'copy'"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 012-2h8" /></template>
+    <template v-else-if="name === 'check'"><path d="m5 13 4 4L19 7" /></template>
+    <template v-else-if="name === 'edit'"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" /></template>
+    <template v-else-if="name === 'trash'"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13" /></template>
     <template v-else-if="name === 'file'"><path d="M6 3h8l4 4v14H6zM14 3v4h4" /></template>
     <template v-else-if="name === 'folder'">
       <path d="M3.5 6.5A1.8 1.8 0 015.3 4.7H9.5l2 2.3h7.2a1.8 1.8 0 011.8 1.8v9.5a1.8 1.8 0 01-1.8 1.8H5.3a1.8 1.8 0 01-1.8-1.8V6.5z" />

@@ -12,6 +12,8 @@ import ChatList from '../../components/ChatList.vue'
 import AnswerText from '../../components/AnswerText.vue'
 import { copyText, useChats, type SavedMessage } from '../../chats'
 import { usePortalModulesStore } from '../../stores/portalModules'
+import { usePortalStore } from '../../stores/portal'
+import Icon from '../../components/Icon.vue'
 
 interface Source { path: string; title: string }
 interface Passage { page?: number; text: string }
@@ -39,6 +41,18 @@ const fileName = computed(() => file.value.split('/').pop() ?? '')
 
 const chats = useChats('/portal/ai/chats')
 const portalModules = usePortalModulesStore()
+const portal = usePortalStore()
+const title = computed(() => chats.list.find((c) => c.id === chats.current)?.title ?? t('assistant.title'))
+
+// The box grows with what is typed in it.
+const input = ref<HTMLTextAreaElement | null>(null)
+async function grow() {
+  await nextTick()
+  const box = input.value
+  if (!box) return
+  box.style.height = 'auto'
+  box.style.height = `${box.scrollHeight}px`
+}
 const turns = ref<Turn[]>([])
 const question = ref('')
 const busy = ref(false)
@@ -64,6 +78,7 @@ function leave() {
   stopper?.abort()
   busy.value = false
   problem.value = ''
+  copied.value = -1
   listOpen.value = false
 }
 
@@ -163,6 +178,8 @@ watch(() => query('chat'), (now) => {
 
 const examples = computed(() => {
   const m = portalModules.modules
+  // A small model answers from the wiki only.
+  if (!think.value) return m.wiki ? [t('chats.examples.wiki')] : []
   return [
     m.wiki && t('chats.examples.wiki'),
     portalModules.fileshareHostname && t('chats.examples.files'),
@@ -179,9 +196,14 @@ function askExample(text: string) {
 const listOpen = ref(false)
 const problem = ref('')
 const copied = ref(-1)
+let copiedFor: ReturnType<typeof setTimeout> | undefined
 async function copy(i: number, text: string) {
-  if (await copyText(text)) copied.value = i
+  if (!(await copyText(text))) return
+  copied.value = i
+  clearTimeout(copiedFor)
+  copiedFor = setTimeout(() => (copied.value = -1), 2000)
 }
+watch(question, grow)
 
 onMounted(async () => {
   chats.load()
@@ -352,7 +374,6 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
 
 <template>
   <div class="assistant">
-    <button type="button" class="secondary toggle" :aria-expanded="listOpen" @click="listOpen = !listOpen">{{ t('chats.title') }}</button>
     <ChatList
       class="side-list"
       :class="{ shown: listOpen }"
@@ -366,31 +387,39 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
       @older="chats.older()"
     />
     <section class="talk">
-      <h1>{{ t('assistant.title') }}</h1>
-      <p v-if="file" class="about">
-        {{ t('assistant.aboutFile') }} <strong><bdi>{{ fileName }}</bdi></strong>
-        <button type="button" class="secondary" @click="fresh">{{ t('assistant.askWiki') }}</button>
-      </p>
-      <p v-if="ready === false" role="status">{{ t('assistant.notReady') }}</p>
-      <p v-if="problem" role="alert" class="error-message">{{ problem }}</p>
+      <header class="bar">
+        <button type="button" class="secondary toggle" :aria-expanded="listOpen" @click="listOpen = !listOpen">{{ t('chats.title') }}</button>
+        <h1 dir="auto">{{ title }}</h1>
+        <p v-if="file" class="about">
+          <Icon name="file" :size="14" />
+          {{ t('assistant.aboutFile') }} <strong><bdi>{{ fileName }}</bdi></strong>
+          <button type="button" class="secondary" @click="fresh">{{ t('assistant.askWiki') }}</button>
+        </p>
+      </header>
+      <p v-if="ready === false" class="column" role="status">{{ t('assistant.notReady') }}</p>
+      <p v-if="problem" role="alert" class="column error-message">{{ problem }}</p>
 
       <div ref="log" class="log" aria-live="polite">
-        <div v-if="!turns.length" class="empty">
+        <div v-if="!turns.length" class="empty column">
+          <span class="avatar big"><Icon name="assistant" :size="26" /></span>
+          <h2>{{ t('chats.greeting', { name: portal.username ?? '' }) }}</h2>
           <p class="hint">{{ file ? t('assistant.fileIntro') : t(think ? 'assistant.introThink' : 'assistant.intro') }}</p>
           <div v-if="!file && ready" class="examples">
             <button v-for="x in examples" :key="x" type="button" class="secondary example" @click="askExample(x)">{{ x }}</button>
           </div>
         </div>
-        <div v-for="(x, i) in turns" :key="i" class="turn">
+        <div v-for="(x, i) in turns" :key="i" class="turn column">
           <p class="bubble mine" dir="auto">{{ x.question }}</p>
           <ContactCard v-if="x.contact && !x.closed" :offer="x.contact" class="bubble theirs" @cancel="x.closed = true" @saved="x.request = undefined" />
           <PlanCard v-else-if="x.plan && !x.closed" :offer="x.plan" :request="x.request ?? x.question" class="bubble theirs" @cancel="x.closed = true" @saved="x.request = undefined" />
           <div v-else-if="x.answer || x.problem || x.card || x.looked?.facts.length || (busy && i === turns.length - 1)" class="theirs">
+            <span class="avatar"><Icon name="assistant" :size="16" /></span>
+            <div class="said">
             <AnswerText v-if="x.answer" :text="x.answer" />
             <p v-if="x.card" class="note">{{ t(`chats.card.${x.card}`) }}</p>
             <p v-if="x.problem">{{ x.problem }}</p>
             <template v-if="busy && i === turns.length - 1">
-              <p role="status">{{ x.looked?.waiting ? t('aiThink.waiting') : x.looked ? t('aiThink.looking') : file ? t('assistant.readingFile') : t('assistant.working') }}</p>
+              <p role="status" class="thinking"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>{{ x.looked?.waiting ? t('aiThink.waiting') : x.looked ? t('aiThink.looking') : file ? t('assistant.readingFile') : t('assistant.working') }}</p>
               <p v-if="x.looked" class="steps">
                 <span v-for="(tool, n) in x.looked.steps" :key="n">{{ t(`aiThink.tool.${tool}`) }}</span>
               </p>
@@ -424,23 +453,28 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
               <router-link v-for="s in x.sources" :key="s.path" :to="wikiPage(s.path)"><bdi>{{ s.title }}</bdi></router-link>
             </p>
             <p v-if="x.unsaved" class="note">{{ t('chats.unsaved') }}</p>
-            <button v-if="x.answer" type="button" class="secondary copy" @click="copy(i, x.answer)">{{ copied === i ? t('chats.copied') : t('chats.copy') }}</button>
+            <button v-if="x.answer" type="button" class="copy" @click="copy(i, x.answer)"><Icon :name="copied === i ? 'check' : 'copy'" :size="14" /> {{ copied === i ? t('chats.copied') : t('chats.copy') }}</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <form class="ask" @submit.prevent="ask">
-        <textarea
-          v-model="question"
-          rows="2"
-          maxlength="1000"
-          dir="auto"
-          :aria-label="t('assistant.question')"
-          :placeholder="t('assistant.question')"
-          @keydown.enter.exact.prevent="ask"
-        ></textarea>
-        <button v-if="busy && think && !file" type="button" class="secondary stop" @click="stopper?.abort()">{{ t('aiThink.stop') }}</button>
-        <button v-else type="submit" :disabled="busy || !question.trim() || ready === false || (!file && ready === null)">{{ t('assistant.ask') }}</button>
+      <form class="ask column" @submit.prevent="ask">
+        <div class="composer">
+          <textarea
+            ref="input"
+            v-model="question"
+            rows="1"
+            maxlength="1000"
+            dir="auto"
+            :aria-label="t('assistant.question')"
+            :placeholder="t('assistant.question')"
+            @keydown.enter.exact.prevent="ask"
+          ></textarea>
+          <button v-if="busy && think && !file" type="button" class="round stop" :aria-label="t('aiThink.stop')" :title="t('aiThink.stop')" @click="stopper?.abort()"><Icon name="stop" :size="18" /></button>
+          <button v-else type="submit" class="round" :aria-label="t('assistant.ask')" :title="t('assistant.ask')" :disabled="busy || !question.trim() || ready === false || (!file && ready === null)"><Icon name="send" :size="18" /></button>
+        </div>
+        <p class="disclaimer">{{ t('chats.disclaimer') }}</p>
       </form>
     </section>
   </div>
@@ -449,21 +483,57 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
 <style scoped>
 .assistant {
   display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
+  grid-template-columns: 18rem minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  gap: 1.5rem;
-  height: calc(100vh - 4.5rem);
-  height: calc(100dvh - 4.5rem);
+  height: 100vh;
+  height: 100dvh;
+}
+.side-list {
+  background: var(--surface);
+  border-inline-end: 1px solid var(--border);
+  padding: 1rem 0.75rem;
 }
 .talk {
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  max-width: 52rem;
+}
+/* Everything that is read sits in one column in the middle. */
+.column {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 2rem;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.85rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.bar h1 {
+  margin: 0;
+  font-size: 1.05rem;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .toggle {
   display: none;
+}
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-dim);
 }
 .log {
   flex: 1;
@@ -471,56 +541,133 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-  padding-block: 0.5rem;
+  padding-block: 1.5rem;
+  gap: 1.75rem;
+  font-size: 1rem;
 }
 .turn {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 1rem;
+  flex-shrink: 0;
 }
 .bubble {
   margin: 0;
-  padding: 0.6rem 0.9rem;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  max-width: 85%;
+  padding: 0.7rem 1.1rem;
+  border-radius: 20px;
+  max-width: 75%;
+  overflow-wrap: anywhere;
 }
 .mine {
   align-self: flex-end;
   white-space: pre-wrap;
-  background: var(--surface-hover);
-  border-color: transparent;
+  background: var(--accent-soft);
 }
-.theirs {
+/* A card to save: it keeps its frame. */
+.theirs.bubble {
   align-self: flex-start;
+  border: 1px solid var(--border);
+  background: var(--surface);
 }
 div.theirs:not(.bubble) {
-  max-width: 100%;
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
 }
-.theirs p {
-  margin: 0.3rem 0 0;
+.said {
+  min-width: 0;
+  flex: 1;
+  padding-top: 0.2rem;
+}
+.said p {
+  margin: 0.4rem 0 0;
+}
+.avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.avatar.big {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text-dim);
+}
+.dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: blink 1.2s infinite ease-in-out;
+}
+.dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes blink {
+  0%, 80%, 100% { opacity: 0.25; }
+  40% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dots i { animation: none; }
 }
 .note {
   color: var(--text-dim);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 .sources {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  font-size: 0.9rem;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
   color: var(--text-dim);
 }
+.sources a {
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface);
+  text-decoration: none;
+}
 .copy {
-  margin-top: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+  padding: 0.25rem 0.5rem;
   font-size: 0.8rem;
-  padding: 0.2rem 0.6rem;
-  min-height: 0;
+  font-weight: 500;
+  color: var(--text-dim);
+  background: transparent;
+}
+.copy:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--surface-hover);
 }
 .passages {
-  margin-top: 0.5rem;
+  margin-top: 0.6rem;
   font-size: 0.9rem;
+}
+.passages summary {
+  cursor: pointer;
+  color: var(--text-dim);
 }
 .passages blockquote {
   margin: 0.5rem 0 0;
@@ -530,39 +677,94 @@ div.theirs:not(.bubble) {
 .passages .note {
   display: block;
 }
-.about {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.75rem;
-}
 .empty {
   margin-block: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
   text-align: center;
 }
+.empty h2 {
+  margin: 0;
+  font-size: 1.7rem;
+}
+.empty p {
+  margin: 0;
+  max-width: 34rem;
+}
 .examples {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 44rem;
+  margin-top: 1rem;
 }
 .example {
-  font-weight: 400;
+  padding: 1rem 1.1rem;
+  border-radius: 14px;
+  font-weight: 500;
+  text-align: start;
 }
 .ask {
-  display: flex;
-  gap: 0.5rem;
-  align-items: flex-end;
-  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
 }
-.ask textarea {
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.55rem 0.6rem;
+  padding-inline-start: 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 26px;
+  box-shadow: var(--shadow-card);
+}
+.composer:focus-within {
+  border-color: var(--accent);
+}
+/* The frame around it is the box; the text area itself has none. */
+.composer textarea {
   flex: 1;
+  min-width: 0;
+  max-height: 12rem;
+  padding: 0.5rem 0;
+  border: 0;
+  outline: 0;
   resize: none;
+  background: transparent;
+  box-shadow: none;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.round {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border-radius: 50%;
+}
+.disclaimer {
+  margin: 0.4rem 0 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-faint);
 }
 .steps {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 0.4rem;
+}
+.steps span {
+  padding: 0.2rem 0.65rem;
+  border-radius: 99px;
+  background: var(--surface-hover);
+  font-size: 0.8rem;
+  color: var(--text-dim);
 }
 .steps span::before {
   content: '✓ ';
@@ -590,13 +792,9 @@ div.theirs:not(.bubble) {
   .assistant {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-    height: calc(100vh - 8rem);
-    height: calc(100dvh - 8rem);
   }
   .toggle {
     display: inline-flex;
-    align-self: flex-start;
   }
   .side-list {
     display: none;
@@ -605,9 +803,39 @@ div.theirs:not(.bubble) {
     display: flex;
     max-height: 45%;
     flex-shrink: 0;
+    order: 2;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--border);
   }
   .talk {
-    flex: 1;
+    display: contents;
+  }
+  .bar {
+    order: 1;
+    padding: 0.5rem 0.9rem;
+    flex-shrink: 0;
+  }
+  .talk > :not(.bar) {
+    order: 3;
+  }
+  .column {
+    padding-inline: 0.9rem;
+  }
+  .bubble {
+    max-width: 90%;
+  }
+  .examples {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .empty h2 {
+    font-size: 1.3rem;
+  }
+}
+/* Under the phone's top bar, which the employee pages have from 700px down. */
+@media (max-width: 700px) {
+  .assistant {
+    height: calc(100vh - 106px);
+    height: calc(100dvh - 106px);
   }
 }
 </style>
