@@ -19,7 +19,7 @@ import (
 
 const (
 	maxFound = 8
-	maxAhead = 60  // days of calendar
+	maxAhead = 60 // days of calendar
 )
 
 // names are the features as people know them.
