@@ -23,7 +23,7 @@ var codes = []string{
 	"device_waiting_of", "vpn_access_key_expired",
 	"wiki_page", "no_wiki_page", "file_found", "no_file_found", "search_partial", "event", "no_events", "event_all_day", "no_event_words",
 	"my_task", "my_task_no_date", "no_tasks", "contact", "no_contact", "feature_ready", "feature_off", "feature_denied",
-	"howto", "howto_off", "no_howto",
+	"howto", "howto_off", "no_howto", "no_past_events",
 	"wiki_list", "no_wiki_pages", "folder_list", "folder_empty", "recent_list", "no_recent_list", "trash_list", "no_trash_list", "file_close", "contact_list", "no_contacts", "contact_close", "my_boards", "board_task", "board_task_no_date", "no_board_task", "you_are", "chat_message", "no_chat_message", "chat_unread", "no_unread", "no_mail_account", "no_mail", "mail", "mail_new", "meeting", "no_meetings", "my_extension", "no_extension", "extensions",
 }
 

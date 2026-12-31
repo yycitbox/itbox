@@ -105,3 +105,9 @@ func TestStaffPagesThatAreNotRunning(t *testing.T) {
 		has(t, staffRun(t, off, name, nil), feature+" is not available")
 	}
 }
+
+func TestStaffCalendarSaysWhenThePastWasEmpty(t *testing.T) {
+	empty := busy()
+	empty.Staff.Events = nil
+	has(t, staffRun(t, empty, "calendar", args("past", "yes", "days", "7")), "last 7 days")
+}

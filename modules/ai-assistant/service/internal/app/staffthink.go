@@ -21,6 +21,9 @@ import (
 // A question about how something is done.
 var howWords = regexp.MustCompile(`(?i)\bhow (can|do|to|should|would)\b|\bcan i\b|\bcan you (delete|remove|erase)\b|\bpuedes (borrar|eliminar)\b|\bpeux-tu (supprimer|effacer)\b|(حذف|پاک) کن|\bis there a way\b|cómo|^\s*¿?como\b|^\s*comment\b|چطور|چگونه`)
 
+// A question about the calendar in days gone by.
+var pastWords = regexp.MustCompile(`(?i)\b(yesterday|last (week|month))\b.*\b(calendar|meeting|meetings|event|events|appointment|appointments)\b|\b(calendar|meeting|meetings|event|events|appointment|appointments)\b.*\b(yesterday|last (week|month))\b`)
+
 // offered is the card for a contact, event or task the message asks for.
 type offered struct {
 	Type    string `json:"type"` // offer
@@ -187,6 +190,13 @@ func (a *App) lookThrough(ctx context.Context, r *http.Request, model Model, que
 	}
 	if howWords.MatchString(question) {
 		read("howto", "howto", map[string]string{"topic": question})
+	}
+	if found := pastWords.FindString(question); found != "" {
+		days := "7"
+		if strings.Contains(strings.ToLower(found), "month") {
+			days = "31"
+		}
+		read("calendar", "", map[string]string{"past": "yes", "days": days})
 	}
 	read("wiki", "wiki_page", map[string]string{"words": question})
 	ask := func(ctx context.Context, messages []think.Message, maxTokens int, schema any) (string, error) {

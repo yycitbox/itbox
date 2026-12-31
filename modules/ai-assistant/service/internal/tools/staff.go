@@ -303,7 +303,11 @@ func runCalendar(ctx context.Context, c *call) error {
 	case found == 0 && len(page.Events) > 0:
 		c.add(platform.StatusInfo, "no_event_words", "words", c.args["words"], "days", strconv.Itoa(days))
 	case found == 0:
-		c.add(platform.StatusInfo, "no_events", "days", strconv.Itoa(days))
+		code := "no_events"
+		if c.args["past"] == "yes" {
+			code = "no_past_events"
+		}
+		c.add(platform.StatusInfo, code, "days", strconv.Itoa(days))
 	}
 	return nil
 }
