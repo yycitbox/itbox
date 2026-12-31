@@ -3,6 +3,7 @@ package app
 import (
 	"bufio"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -62,9 +63,9 @@ func kinds(events []map[string]any) string {
 
 func TestStaffThinkReadsWithTheirSession(t *testing.T) {
 	f, state := staffed(t)
-	f.replies = []string{`{"next":"wiki","args":{"words":"leave"},"text":""}`, enough, "Ask your manager two weeks before [1]."}
+	f.replies = []string{`{"next":"my_features","args":{},"text":""}`, enough, "Ask your manager two weeks before [1]."}
 	status, events := f.staffAsk("staff", "how do I ask for leave?")
-	if status != 200 || kinds(events) != "step facts opinion done" {
+	if status != 200 || kinds(events) != "facts step facts opinion done" {
 		t.Fatalf("%d %s %v", status, kinds(events), events)
 	}
 	for _, seen := range state.Seen {
@@ -102,5 +103,41 @@ func TestStaffThinkOffersTheCard(t *testing.T) {
 	status, events := f.staffAsk("staff", "add Sara from Acme, 403 555 0100")
 	if status != 200 || kinds(events) != "offer done" || events[0]["contact"] == nil {
 		t.Fatalf("%d %v", status, events)
+	}
+}
+
+// The wiki is read first, as the plain chat always did, and its page comes
+// with its address.
+func TestStaffThinkStartsAtTheWiki(t *testing.T) {
+	f, _ := staffed(t)
+	f.replies = []string{enough, "Two weeks before [1]."}
+	status, events := f.staffAsk("staff", "leave?")
+	if status != 200 || kinds(events) != "facts opinion done" {
+		t.Fatalf("%d %s %v", status, kinds(events), events)
+	}
+}
+
+// "Tomorrow" means the asker's tomorrow.
+func TestStaffThinkKnowsTheDay(t *testing.T) {
+	f, _ := staffed(t)
+	f.replies = []string{enough, "Yes [1]."}
+	var sent []string
+	f.before = func(_ *http.Request, body string) { sent = append(sent, body) }
+	body := `{"question":"leave tomorrow?","today":"2027-01-02"}`
+	req, _ := http.NewRequestWithContext(t.Context(), "POST", f.api.URL+"/api/portal/ai/think", strings.NewReader(body))
+	req.AddCookie(&http.Cookie{Name: employeeCookie, Value: "staff"})
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	io.ReadAll(res.Body)
+	res.Body.Close()
+	for _, s := range sent {
+		if !strings.Contains(s, "Today is Saturday, 2027-01-02") {
+			t.Errorf("not told: %s", s)
+		}
+	}
+	if len(sent) != 2 {
+		t.Errorf("%d calls", len(sent))
 	}
 }

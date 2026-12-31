@@ -19,7 +19,6 @@ import (
 
 const (
 	maxFound = 8
-	maxSnip  = 300 // of one wiki page's text
 	maxAhead = 60  // days of calendar
 )
 
@@ -28,6 +27,9 @@ var featureNames = map[string]string{
 	"wiki": "Wiki", "chat": "Chat", "tasks": "Tasks", "ai-assistant": "AI Assistant", "fileshare-webdav": "Files",
 	"calendar-radicale": "Calendar", "contacts-radicale": "Contacts", "email": "Email", "meeting-transcripts": "Meeting Transcripts",
 }
+
+// The features a member of staff has pages for, in the order they are told.
+var staffFeatures = []string{"wiki", "fileshare-webdav", "calendar-radicale", "contacts-radicale", "tasks", "chat", "email", "meeting-transcripts"}
 
 func featureName(id string) string {
 	if n := featureNames[id]; n != "" {
@@ -56,8 +58,11 @@ func runWiki(ctx context.Context, c *call) error {
 	if !c.allowed(ctx, "wiki", "wiki") {
 		return nil
 	}
+	// The wiki service already keeps the parts that bear on the words short
+	// enough for a model, so they are not cut again here.
 	var found struct {
 		Passages []struct {
+			Path  string `json:"path"`
 			Title string `json:"title"`
 			Text  string `json:"text"`
 		} `json:"passages"`
@@ -66,11 +71,8 @@ func runWiki(ctx context.Context, c *call) error {
 		c.failed("wiki", err)
 		return nil
 	}
-	for i, p := range found.Passages {
-		if i == 3 {
-			break
-		}
-		c.add(platform.StatusInfo, "wiki_page", "title", p.Title, "text", cut(p.Text, maxSnip))
+	for _, p := range found.Passages {
+		c.add(platform.StatusInfo, "wiki_page", "title", p.Title, "path", p.Path, "text", p.Text)
 	}
 	if len(found.Passages) == 0 {
 		c.add(platform.StatusInfo, "no_wiki_page", "words", c.args["words"])
@@ -94,9 +96,22 @@ func runFiles(ctx context.Context, c *call) error {
 		} `json:"results"`
 		Partial bool `json:"partial"`
 	}
-	if !c.read(ctx, "files", "/api/portal/files/search?q="+url.QueryEscape(c.args["name"]), &found) {
+	// The platform looks for one unbroken piece of a name, so it is asked for
+	// the longest word and the rest are checked here.
+	words := platform.Words(c.args["name"])
+	ask := c.args["name"]
+	if len(words) > 0 {
+		ask = slices.MaxFunc(words, func(a, b string) int { return len(a) - len(b) })
+	}
+	if !c.read(ctx, "files", "/api/portal/files/search?q="+url.QueryEscape(ask), &found) {
 		return nil
 	}
+	found.Results = slices.DeleteFunc(found.Results, func(f struct {
+		Name string `json:"name"`
+	}) bool {
+		path := strings.ToLower(f.Name)
+		return slices.ContainsFunc(words, func(w string) bool { return !strings.Contains(path, w) })
+	})
 	for i, f := range found.Results {
 		if i == maxFound {
 			c.add(platform.StatusUnknown, "left_out", "count", strconv.Itoa(len(found.Results)-maxFound))
@@ -130,17 +145,18 @@ func runCalendar(ctx context.Context, c *call) error {
 	if !c.allowed(ctx, "calendar", "calendar-radicale") {
 		return nil
 	}
-	now := time.Now().UTC()
-	from := now.Truncate(24 * time.Hour)
-	var page struct {
-		Available bool `json:"available"`
-		Events    []struct {
-			Title    string `json:"title"`
-			Calendar string `json:"calendar"`
-			Start    string `json:"start"`
-		} `json:"events"`
+	now := time.Now()
+	from := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local)
+	type event struct {
+		Title  string `json:"title"`
+		Start  string `json:"start"`
+		AllDay bool   `json:"all_day"`
 	}
-	path := "/api/portal/calendar/events?start=" + url.QueryEscape(from.Format(time.RFC3339)) + "&end=" + url.QueryEscape(from.AddDate(0, 0, days).Format(time.RFC3339))
+	var page struct {
+		Available bool    `json:"available"`
+		Events    []event `json:"events"`
+	}
+	path := "/api/portal/calendar/events?start=" + url.QueryEscape(from.UTC().Format(time.RFC3339)) + "&end=" + url.QueryEscape(from.AddDate(0, 0, days).UTC().Format(time.RFC3339))
 	if !c.read(ctx, "calendar", path, &page) {
 		return nil
 	}
@@ -148,26 +164,29 @@ func runCalendar(ctx context.Context, c *call) error {
 		c.add(platform.StatusUnknown, "unreadable", "part", "calendar")
 		return nil
 	}
-	slices.SortStableFunc(page.Events, func(a, b struct {
-		Title    string `json:"title"`
-		Calendar string `json:"calendar"`
-		Start    string `json:"start"`
-	}) int {
-		return strings.Compare(a.Start, b.Start)
-	})
+	slices.SortStableFunc(page.Events, func(a, b event) int { return strings.Compare(a.Start, b.Start) })
 	found := 0
 	for _, e := range page.Events {
 		if words := c.args["words"]; words != "" && !within(platform.Words(words), platform.Words(e.Title)) {
 			continue
 		}
-		if found++; found <= maxFound {
-			c.add(platform.StatusInfo, "event", "at", seconds(e.Start), "title", e.Title)
+		if found++; found > maxFound {
+			continue
+		}
+		// An all-day event is a date, with no time zone. Any other is said in
+		// the server's own time, with its offset.
+		if at, err := time.Parse(time.RFC3339, e.Start); e.AllDay && len(e.Start) >= 10 {
+			c.add(platform.StatusInfo, "event_all_day", "day", e.Start[:10], "title", e.Title)
+		} else if err == nil {
+			c.add(platform.StatusInfo, "event", "at", at.In(time.Local).Format(time.RFC3339), "title", e.Title)
 		}
 	}
-	if found > maxFound {
+	switch {
+	case found > maxFound:
 		c.add(platform.StatusUnknown, "left_out", "count", strconv.Itoa(found-maxFound))
-	}
-	if found == 0 {
+	case found == 0 && len(page.Events) > 0:
+		c.add(platform.StatusInfo, "no_event_words", "words", c.args["words"], "days", strconv.Itoa(days))
+	case found == 0:
 		c.add(platform.StatusInfo, "no_events", "days", strconv.Itoa(days))
 	}
 	return nil
@@ -198,6 +217,7 @@ func runTasks(ctx context.Context, c *call) error {
 	}
 	type mine struct{ title, board, column, due string }
 	var found []mine
+	unread := false
 	for i, b := range boards {
 		if i == 20 {
 			log.Printf("tool: tasks: only the first 20 boards read")
@@ -217,6 +237,7 @@ func runTasks(ctx context.Context, c *call) error {
 		}
 		if err := tasks.JSON(ctx, "/api/portal/tasks/boards/"+strconv.FormatInt(b.ID, 10), &board); err != nil {
 			c.failed("tasks", err)
+			unread = true
 			continue
 		}
 		for _, column := range board.Columns {
@@ -248,7 +269,7 @@ func runTasks(ctx context.Context, c *call) error {
 			c.add(platform.StatusInfo, "my_task", "title", t.title, "board", t.board, "column", t.column, "due", t.due)
 		}
 	}
-	if len(found) == 0 {
+	if len(found) == 0 && !unread {
 		c.add(platform.StatusInfo, "no_tasks")
 	}
 	return nil
@@ -318,28 +339,30 @@ var myFeatures = Tool{
 
 func runMyFeatures(ctx context.Context, c *call) error {
 	var page struct {
-		Modules map[string]bool `json:"modules"`
-		Denied  []string        `json:"denied"`
+		Modules  map[string]bool `json:"modules"`
+		Denied   []string        `json:"denied"`
+		Files    string          `json:"file_share_hostname"`
+		Calendar bool            `json:"calendar_available"`
+		Contacts bool            `json:"contacts_available"`
 	}
 	if !c.read(ctx, "modules", "/api/portal/modules", &page) {
 		return nil
 	}
-	var ids []string
-	for id := range page.Modules {
-		if !slices.Contains(page.Denied, id) {
-			ids = append(ids, id)
-		}
+	// The platform names its own pages apart from the other features.
+	up := map[string]bool{"fileshare-webdav": page.Files != "", "calendar-radicale": page.Calendar, "contacts-radicale": page.Contacts}
+	for id, running := range page.Modules {
+		up[id] = running
 	}
-	slices.Sort(ids)
-	for _, id := range ids {
-		if page.Modules[id] {
+	for _, id := range staffFeatures {
+		switch {
+		case slices.Contains(page.Denied, id):
+			c.add(platform.StatusProblem, "feature_denied", "module", featureName(id))
+		case up[id]:
 			c.add(platform.StatusOK, "feature_ready", "module", featureName(id))
-		} else {
-			c.add(platform.StatusProblem, "feature_off", "module", featureName(id))
+		default:
+			// Never installed and stopped look the same from here.
+			c.add(platform.StatusInfo, "feature_off", "module", featureName(id))
 		}
-	}
-	for _, id := range page.Denied {
-		c.add(platform.StatusProblem, "feature_denied", "module", featureName(id))
 	}
 	return nil
 }

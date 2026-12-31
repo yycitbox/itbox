@@ -170,6 +170,13 @@ async function ask() {
   }
 }
 
+// A whole page is for the model; the reader gets its start and the link.
+function short(f: Fact): string {
+  const text = f.params?.text
+  return factText(text && text.length > 300 ? { ...f, params: { ...f.params, text: `${text.slice(0, 300)}…` } } : f, 'aiThink')
+}
+const pagesRead = (facts: Fact[]) => [...new Map(facts.filter((f) => f.code === 'wiki_page' && f.params?.path).map((f) => [f.params!.path, { path: f.params!.path, title: f.params!.title }])).values()]
+
 const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: path.split('/') } })
 </script>
 
@@ -180,7 +187,7 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
       {{ t('assistant.aboutFile') }} <strong><bdi>{{ fileName }}</bdi></strong>
       <router-link :to="{ name: 'portal-assistant' }">{{ t('assistant.askWiki') }}</router-link>
     </p>
-    <p class="hint">{{ file ? t('assistant.fileIntro') : t('assistant.intro') }}</p>
+    <p class="hint">{{ file ? t('assistant.fileIntro') : t(think ? 'assistant.introThink' : 'assistant.intro') }}</p>
     <p v-if="canAddContacts && !file" class="hint">{{ t('assistant.contactHint') }}</p>
     <p v-if="canPlan && !file" class="hint">{{ t('assistant.planHint') }}</p>
     <p v-if="ready === false" role="status">{{ t('assistant.notReady') }}</p>
@@ -207,7 +214,7 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
               <li v-for="f in x.looked.facts" :key="f.n" :class="f.status">
                 <span class="number">[{{ f.n }}]</span>
                 <span role="img" :aria-label="t(`aiCheck.status.${f.status}`)">{{ marks[f.status] }}</span>
-                <span>{{ factText(f, 'aiThink') }}</span>
+                <span>{{ short(f) }}</span>
               </li>
             </ol>
           </details>
@@ -219,6 +226,10 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
               {{ p.text }}
             </blockquote>
           </details>
+          <p v-if="x.looked && pagesRead(x.looked.facts).length" class="sources">
+            {{ t('assistant.sources') }}
+            <router-link v-for="s in pagesRead(x.looked.facts)" :key="s.path" :to="wikiPage(s.path)"><bdi>{{ s.title }}</bdi></router-link>
+          </p>
           <p v-if="x.sources?.length" class="sources">
             {{ t('assistant.sources') }}
             <router-link v-for="s in x.sources" :key="s.path" :to="wikiPage(s.path)"><bdi>{{ s.title }}</bdi></router-link>

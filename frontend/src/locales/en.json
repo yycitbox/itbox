@@ -1505,7 +1505,8 @@
     "noText": "There is no text in that file. It may be a scan.",
     "unreadable": "That file couldn’t be read. It may be damaged or locked with a password.",
     "contactHint": "You can also add a contact by saying it, for example: “Add Sara from Acme, 403 555 0100”.",
-    "planHint": "You can also plan by saying it, for example: “Meeting with Sara Friday at 3pm” or “Remind me to order toner tomorrow”."
+    "planHint": "You can also plan by saying it, for example: “Meeting with Sara Friday at 3pm” or “Remind me to order toner tomorrow”.",
+    "introThink": "Ask about your work: the wiki, your files, calendar, tasks and contacts. It can be wrong, so check what it used."
   },
   "summary": {
     "title": "Summary",
@@ -1904,7 +1905,9 @@
       "no_contact": "No contact matches {name}.",
       "feature_ready": "{module} is working.",
       "feature_off": "{module} is not available now.",
-      "feature_denied": "Your groups do not allow {module}."
+      "feature_denied": "Your groups do not allow {module}.",
+      "event_all_day": "{day} (all day): {title}.",
+      "no_event_words": "No event with {words} in the next {days} days."
     },
     "tool": {
       "find_person": "Accounts",

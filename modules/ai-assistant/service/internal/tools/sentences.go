@@ -21,7 +21,7 @@ var codes = []string{
 	"note", "see_also", "no_note",
 	"admin_sign_in_failed", "admin_sign_in_blocked", "change_failed", "only_newest_lines", "health_unchecked",
 	"device_waiting_of", "vpn_access_key_expired",
-	"wiki_page", "no_wiki_page", "file_found", "no_file_found", "search_partial", "event", "no_events",
+	"wiki_page", "no_wiki_page", "file_found", "no_file_found", "search_partial", "event", "no_events", "event_all_day", "no_event_words",
 	"my_task", "my_task_no_date", "no_tasks", "contact", "no_contact", "feature_ready", "feature_off", "feature_denied",
 }
 
@@ -108,6 +108,8 @@ var sentences = map[string]string{
 	"no_file_found":   "No file or folder of yours has {name} in its name.",
 	"search_partial":  "Not everything could be searched.",
 	"event":           "{at}: {title}.",
+	"event_all_day":   "{day} (all day): {title}.",
+	"no_event_words":  "No event with {words} in the next {days} days.",
 	"no_events":       "Nothing in the calendar for the next {days} days.",
 	"my_task":         "Your task {title}, on {board} in {column}, is due {due}.",
 	"my_task_no_date": "Your task {title}, on {board} in {column}, has no date.",

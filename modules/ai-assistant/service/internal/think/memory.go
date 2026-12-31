@@ -151,7 +151,7 @@ func (l *looking) opinionMessages() []Message {
 		if l.in.Session.Role == platform.Staff {
 			prompt = staffOpinionPrompt
 		}
-		messages := append([]Message{{"system", prompt}}, history...)
+		messages := append([]Message{{"system", l.dated(prompt)}}, history...)
 		asked := l.question() + "\n\nFACTS:\n" + strings.Join(lines, "\n")
 		if persian(l.in.Question) {
 			asked += "\n\nWrite your answer in Persian (فارسی)."

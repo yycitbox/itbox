@@ -22,12 +22,6 @@ var (
 
 // Clean hides what looks like a secret or an email address.
 func Clean(s string) string {
-	return emailAddress.ReplaceAllString(Secrets(s), "[email]")
-}
-
-// Secrets hides what looks like a secret and leaves addresses: a person's own
-// address book is asked for them.
-func Secrets(s string) string {
 	s = urlPassword.ReplaceAllStringFunc(s, func(found string) string {
 		part := urlPassword.FindStringSubmatch(found)
 		if portAndPath.MatchString(part[2]) { // host:port/…@, no password
@@ -42,5 +36,25 @@ func Secrets(s string) string {
 	s = signed.ReplaceAllString(s, "[hidden]")
 	s = secretPair.ReplaceAllString(s, "${1}[hidden]")
 	s = secretFlag.ReplaceAllString(s, "${1}[hidden]")
-	return quoted.ReplaceAllString(s, "${1}[hidden]")
+	s = quoted.ReplaceAllString(s, "${1}[hidden]")
+	return emailAddress.ReplaceAllString(s, "[email]")
+}
+
+// namedSecret is a password or token someone wrote down.
+var namedSecret = regexp.MustCompile(`(?i)((?:password|passwd|passphrase|pwd|secret(?:[ _-]?key)?|token|api[ _-]?key)\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;"']+)`)
+
+// Private is for a person's own pages, read for that person: what is plainly a
+// key or a password is hidden, and nothing that only looks like one in a log.
+func Private(s string) string {
+	s = urlPassword.ReplaceAllStringFunc(s, func(found string) string {
+		part := urlPassword.FindStringSubmatch(found)
+		if portAndPath.MatchString(part[2]) {
+			return found
+		}
+		return part[1] + "[hidden]@"
+	})
+	s = webhook.ReplaceAllString(s, "${1}[hidden]")
+	s = setupKey.ReplaceAllString(s, "${1}[hidden]")
+	s = signed.ReplaceAllString(s, "[hidden]")
+	return namedSecret.ReplaceAllString(s, "${1}[hidden]")
 }

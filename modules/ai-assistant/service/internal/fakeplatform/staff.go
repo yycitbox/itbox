@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // StaffSession is the only employee cookie the fake accepts.
@@ -66,7 +67,8 @@ type Board struct {
 
 // matches is whether any of the words is in the text.
 func matches(text, words string) bool {
-	return slices.ContainsFunc(strings.Fields(strings.ToLower(words)), func(w string) bool { return strings.Contains(strings.ToLower(text), w) })
+	split := func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsNumber(r) }
+	return slices.ContainsFunc(strings.FieldsFunc(strings.ToLower(words), split), func(w string) bool { return strings.Contains(strings.ToLower(text), w) })
 }
 
 // staffPage answers the portal pages, or nil if there is no such page.
@@ -90,13 +92,19 @@ func (s *State) staffPage(r *http.Request) (any, int) {
 	case path == "/api/portal/me":
 		return m{"username": me.Username}, http.StatusOK
 	case path == "/api/portal/modules":
+		// Only features with their own service are listed, the never
+		// installed ones too; the platform's own pages are named apart.
+		up := func(id string) bool { return me.Running[id] && !denied(id) }
 		modules := map[string]bool{}
-		for id, up := range me.Running {
-			modules[id] = up && !denied(id)
+		for _, id := range []string{"ai-assistant", "assets", "chat", "email", "meeting-transcripts", "network-devices", "office", "tasks", "voip", "wiki"} {
+			modules[id] = up(id)
 		}
-		return m{"modules": modules, "denied": me.Denied,
-			"calendar_available": me.Running["calendar-radicale"] && !denied("calendar-radicale"),
-			"contacts_available": me.Running["contacts-radicale"] && !denied("contacts-radicale")}, http.StatusOK
+		files := ""
+		if up("fileshare-webdav") {
+			files = "files.company.test"
+		}
+		return m{"modules": modules, "denied": me.Denied, "file_share_hostname": files,
+			"calendar_available": up("calendar-radicale"), "contacts_available": up("contacts-radicale")}, http.StatusOK
 	case path == "/api/portal/wiki/passages":
 		found := []Page{}
 		for _, p := range me.Pages {
@@ -108,7 +116,8 @@ func (s *State) staffPage(r *http.Request) (any, int) {
 	case path == "/api/portal/files/search":
 		found := []m{}
 		for _, f := range me.Files {
-			if matches(f, q) {
+			// The name alone, and the words as one piece, as the real search does.
+			if strings.Contains(strings.ToLower(f[strings.LastIndex(f, "/")+1:]), strings.ToLower(q)) {
 				found = append(found, m{"name": f})
 			}
 		}

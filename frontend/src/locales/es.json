@@ -1505,7 +1505,8 @@
     "noText": "El archivo no contiene texto. Puede ser un escaneado.",
     "unreadable": "No se pudo leer el archivo. Puede estar dañado o protegido con contraseña.",
     "contactHint": "También puede añadir un contacto diciéndolo, por ejemplo: «Añade a Sara de Acme, 403 555 0100».",
-    "planHint": "También puede planificar diciéndolo, por ejemplo: «Meeting with Sara Friday at 3pm» o «Remind me to order toner tomorrow»."
+    "planHint": "También puede planificar diciéndolo, por ejemplo: «Meeting with Sara Friday at 3pm» o «Remind me to order toner tomorrow».",
+    "introThink": "Pregunte sobre su trabajo: la wiki, sus archivos, calendario, tareas y contactos. Puede equivocarse; revise lo que usó."
   },
   "summary": {
     "title": "Resumen",
@@ -1904,7 +1905,9 @@
       "no_contact": "Ningún contacto coincide con {name}.",
       "feature_ready": "{module} funciona.",
       "feature_off": "{module} no está disponible ahora.",
-      "feature_denied": "Sus grupos no permiten {module}."
+      "feature_denied": "Sus grupos no permiten {module}.",
+      "event_all_day": "{day} (todo el día): {title}.",
+      "no_event_words": "Ningún evento con {words} en los próximos {days} días."
     },
     "tool": {
       "find_person": "Cuentas",

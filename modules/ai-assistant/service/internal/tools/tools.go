@@ -48,6 +48,9 @@ const (
 	maxChars = 1500 // of one tool's facts, worded
 	maxArg   = 100
 	maxValue = 600
+	// The wiki's passages are what the answer is made of.
+	maxPageText = 4000
+	maxWiki     = 5000
 )
 
 // For is the tools a role may use.
@@ -89,15 +92,21 @@ func Run(ctx context.Context, s platform.Session, name string, args map[string]s
 	// A value read from the system can hold anything: it stays on its own
 	// fact's line, without secrets.
 	for _, f := range c.found {
-		clean := platform.Clean
-		if f.Code == "contact" {
-			clean = platform.Secrets
+		// Logs are masked hard; a person's own pages only for passwords and
+		// the like.
+		clean, longest := platform.Clean, maxValue
+		if t.Role == platform.Staff {
+			clean, longest = platform.Private, maxPageText
 		}
 		for k, v := range f.Params {
-			f.Params[k] = cut(strings.Join(strings.Fields(clean(v)), " "), maxValue)
+			f.Params[k] = cut(strings.Join(strings.Fields(clean(v)), " "), longest)
 		}
 	}
-	return limited(c.found), nil
+	budget := maxChars
+	if t.Name == staffWiki.Name {
+		budget = maxWiki
+	}
+	return limited(c.found, budget), nil
 }
 
 func line(f platform.Finding) int {
@@ -105,18 +114,18 @@ func line(f platform.Finding) int {
 }
 
 // limited keeps the first facts that fit, and says how many did not.
-func limited(found []platform.Finding) []platform.Finding {
+func limited(found []platform.Finding, budget int) []platform.Finding {
 	total := 0
 	for _, f := range found {
 		total += line(f)
 	}
-	if total <= maxChars {
+	if total <= budget {
 		return found
 	}
 	const note = 80 // room for saying what was left out
 	kept, total := 0, 0
 	for _, f := range found {
-		if total+line(f) > maxChars-note {
+		if total+line(f) > budget-note {
 			break
 		}
 		total += line(f)

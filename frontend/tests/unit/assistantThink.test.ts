@@ -94,3 +94,14 @@ it('says when nothing was found, or the model failed', async () => {
   await s.end()
   expect(w.text()).toContain('model stopped')
 })
+
+it('links the wiki pages it read, and says what it is for', async () => {
+  const s = stream()
+  const w = await page()
+  expect(w.text()).not.toContain('about the company wiki')
+  await ask(w, 'leave?')
+  await s.send({ type: 'facts', tool: 'wiki', facts: [{ n: 1, tool: 'wiki', status: 'info', code: 'wiki_page', params: { title: 'Leave', path: 'hr/leave', text: 'Two weeks before. ' + 'x'.repeat(2000) } }] }, { type: 'opinion', text: 'Two weeks [1].' }, { type: 'done' })
+  await s.end()
+  expect(w.findComponent(RouterLinkStub).props('to')).toEqual({ name: 'portal-wiki', params: { pathMatch: ['hr', 'leave'] } })
+  expect(w.get('details').text().length).toBeLessThan(600)
+})

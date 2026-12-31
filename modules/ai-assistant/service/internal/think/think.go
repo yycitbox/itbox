@@ -52,6 +52,7 @@ type Input struct {
 	Unclear          bool          // the quick check found the name is shared
 	Tokens           int           // the model's memory
 	Time             time.Duration // for the whole question
+	Today            string        // the asker's date, said to the model if set
 }
 
 type Event struct {
@@ -134,6 +135,15 @@ type reply struct {
 	Next string         `json:"next"`
 	Args map[string]any `json:"args"`
 	Text string         `json:"text"`
+}
+
+// dated tells the model the day, or "tomorrow" means nothing to it.
+func (l *looking) dated(prompt string) string {
+	day, err := time.Parse(time.DateOnly, l.in.Today)
+	if err != nil {
+		return prompt
+	}
+	return "Today is " + day.Format("Monday, 2006-01-02") + ".\n" + prompt
 }
 
 // clear reports whether there is nothing to ask the person: the question names
@@ -270,6 +280,7 @@ func Run(ctx context.Context, m Model, in Input, emit func(Event)) error {
 	for calls < maxCalls && gather.Err() == nil {
 		may := !l.clear()
 		system, schema := offered(l.in.Session.Role, may)
+		system = l.dated(system)
 		out, err := m(gather, l.stepMessages(system), stepTokens, schema)
 		if err != nil {
 			if ctx.Err() != nil {

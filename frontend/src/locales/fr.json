@@ -1505,7 +1505,8 @@
     "noText": "Ce fichier ne contient pas de texte. C’est peut-être une numérisation.",
     "unreadable": "Impossible de lire ce fichier. Il est peut-être endommagé ou protégé par mot de passe.",
     "contactHint": "Vous pouvez aussi ajouter un contact en le disant, par exemple : « Ajoute Sara de Acme, 403 555 0100 ».",
-    "planHint": "Vous pouvez aussi planifier en le disant, par exemple : « Meeting with Sara Friday at 3pm » ou « Remind me to order toner tomorrow »."
+    "planHint": "Vous pouvez aussi planifier en le disant, par exemple : « Meeting with Sara Friday at 3pm » ou « Remind me to order toner tomorrow ».",
+    "introThink": "Posez une question sur votre travail : le wiki, vos fichiers, agenda, tâches et contacts. Il peut se tromper ; vérifiez ce qu’il a utilisé."
   },
   "summary": {
     "title": "Résumé",
@@ -1904,7 +1905,9 @@
       "no_contact": "Aucun contact ne correspond à {name}.",
       "feature_ready": "{module} fonctionne.",
       "feature_off": "{module} n’est pas disponible pour le moment.",
-      "feature_denied": "Vos groupes ne permettent pas {module}."
+      "feature_denied": "Vos groupes ne permettent pas {module}.",
+      "event_all_day": "{day} (toute la journée) : {title}.",
+      "no_event_words": "Aucun événement avec {words} dans les {days} prochains jours."
     },
     "tool": {
       "find_person": "Comptes",
