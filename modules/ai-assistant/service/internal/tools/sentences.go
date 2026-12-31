@@ -18,6 +18,7 @@ var codes = []string{
 	"backup_running", "never_ran", "platform_unknown", "platform_update", "platform_current", "module_update", "modules_current",
 	"server_online", "server_offline", "server_waiting", "no_servers",
 	"vpn_unavailable", "device_waiting", "vpn_access", "vpn_access_until", "vpn_no_access", "vpn_nobody",
+	"note", "see_also", "no_note",
 }
 
 var sentences = map[string]string{
@@ -84,6 +85,10 @@ var sentences = map[string]string{
 	"vpn_access_until":    "{person} has VPN access; the setup key expires {until}.",
 	"vpn_no_access":       "{person} has no VPN access.",
 	"vpn_nobody":          "Nobody has VPN access.",
+
+	"note":     "ITBox notes, {title}: {text}",
+	"see_also": "Other notes: {names}.",
+	"no_note":  "ITBox has no note about {topic}.",
 }
 
 // English is a fact as the model reads it.
