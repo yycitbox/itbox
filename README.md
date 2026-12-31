@@ -1019,7 +1019,7 @@ model (and, once, the card version of the engine).
   picks the wrong check about one time in five (see [AI-EVAL](docs/AI-EVAL.md)).
   With the Standard model or better it looks further: it chooses what to read,
   shows each step (with a Stop button) and ends with an opinion, marked if it
-  says something that was not checked. Without a card this takes one to three minutes.
+  says something that was not checked. Without a card this takes one to three minutes; with one, usually a few seconds.
 - **Staff (`/portal/assistant`)** ask questions and get answers from the wiki
   pages they may read, with links to those pages. With the Standard model or
   better it can also look through their own files, calendar, tasks and

@@ -233,3 +233,26 @@ it is just under. The scorer looks for words, so it passes answers like these:
 
 The same questions were used to tune, so a new set would likely score lower. Not
 tried: the 9B and 27B models, and any model on a graphics card.
+
+### Looking further on a graphics card, 2026-12-31
+
+The same 48 scenarios on an RTX 3090 (24 GB), with the memory the service gives
+a model on a card (16,000). The engine ran on the card server, the scorer and the
+made-up company on the laptop.
+
+| Model | By the scorer | Read by hand | Median | Slowest | Card memory |
+|---|---|---|---|---|---|
+| 4B | 46 (95%) | about 40 (83%) | 5 s | 103 s (first, loading) | 4.4 GB |
+| 9B | 46 (95%) | about 42 (88%) | 6 s | 21 s | 7.1 GB |
+| 27B | 45 (93%) | about 40 (83%) | 11 s | 59 s (first, loading) | 17.9 GB |
+
+No request that was not reading; every answer in the question's language. 27B
+fits on a 24 GB card with the longer memory.
+
+One run each, graded by one reader: two answers apart is not a real difference.
+The bigger models did not clearly do better. All three missed the same things:
+the failed sign-ins to the admin account, the printer ITBox knows nothing about
+(both languages), how to stop a group opening tasks, and the failed update behind
+a stopped Chat. Those need the code to read or say more, not a bigger model.
+
+9B often repeats its own rules to the reader ("you cannot change this").
