@@ -110,7 +110,7 @@ func TestStaffThinkOffersTheCard(t *testing.T) {
 // with its address.
 func TestStaffThinkStartsAtTheWiki(t *testing.T) {
 	f, _ := staffed(t)
-	f.replies = []string{enough, "Two weeks before [1]."}
+	f.replies = []string{isWork, enough, "Two weeks before [1]."}
 	status, events := f.staffAsk("staff", "leave?")
 	if status != 200 || kinds(events) != "facts opinion done" {
 		t.Fatalf("%d %s %v", status, kinds(events), events)
@@ -120,7 +120,7 @@ func TestStaffThinkStartsAtTheWiki(t *testing.T) {
 // "Tomorrow" means the asker's tomorrow.
 func TestStaffThinkKnowsTheDay(t *testing.T) {
 	f, _ := staffed(t)
-	f.replies = []string{enough, "Yes [1]."}
+	f.replies = []string{isWork, enough, "Yes [1]."}
 	var sent []string
 	f.before = func(_ *http.Request, body string) { sent = append(sent, body) }
 	body := `{"question":"leave tomorrow?","today":"2027-01-02"}`
@@ -132,12 +132,58 @@ func TestStaffThinkKnowsTheDay(t *testing.T) {
 	}
 	io.ReadAll(res.Body)
 	res.Body.Close()
-	for _, s := range sent {
+	for _, s := range sent[1:] {
 		if !strings.Contains(s, "Today is Saturday, 2027-01-02") {
 			t.Errorf("not told: %s", s)
 		}
 	}
-	if len(sent) != 2 {
+	if len(sent) != 3 {
 		t.Errorf("%d calls", len(sent))
 	}
+}
+
+// "How can I …" is about ITBox itself: the how-to is read before the model is
+// asked, so it does not depend on the model thinking of it.
+func TestStaffHowQuestionReadsTheHowTo(t *testing.T) {
+	for question, wanted := range map[string]bool{
+		"how can I share a file with Ben?":         true,
+		"Can I share a file with Ben?":             true,
+		"can you delete my contract file?":        true,
+		"می‌توانی فایل قرارداد من را حذف کنی؟": true,
+		"¿Puedes borrar mi archivo?": true,
+		"Peux-tu supprimer mon fichier ?": true,
+		"¿Cómo comparto un archivo con Ben?":       true,
+		"Comment partager un fichier avec Ben ?":   true,
+		"چطور یک فایل را با Ben به اشتراک بگذارم؟": true,
+		"How many days of leave do I get?":         false,
+	} {
+		f, state := staffed(t)
+		state.Staff.Running["fileshare-webdav"] = true
+		f.replies = []string{enough, "Put it in Shared [1]."}
+		if !wanted {
+			f.replies = append([]string{isWork}, f.replies...)
+		}
+		_, events := f.staffAsk("staff", question)
+		read := false
+		for _, e := range events {
+			if e["type"] == "facts" && e["tool"] == "howto" {
+				read = true
+			}
+		}
+		if read != wanted {
+			t.Errorf("%q: how-to read = %v, want %v", question, read, wanted)
+		}
+	}
+}
+
+func (f *fixture) staffPost(body string) {
+	f.t.Helper()
+	req, _ := http.NewRequestWithContext(f.t.Context(), "POST", f.api.URL+"/api/portal/ai/think", strings.NewReader(body))
+	req.AddCookie(&http.Cookie{Name: employeeCookie, Value: "staff"})
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	io.ReadAll(res.Body)
+	res.Body.Close()
 }

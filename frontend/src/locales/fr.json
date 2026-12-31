@@ -1891,6 +1891,9 @@
       "note": "Notes d’ITBox, {title} : {text}",
       "see_also": "Autres notes : {names}.",
       "no_note": "ITBox n’a pas de note sur {topic}.",
+      "howto": "Mode d’emploi, {title} : {text}",
+      "howto_off": "{title} : vous n’avez pas accès à {module}, c’est donc impossible ici.",
+      "no_howto": "ITBox n’a pas de mode d’emploi sur {topic}.",
       "wiki_page": "Page wiki {title} : {text}",
       "no_wiki_page": "Aucune page wiki que vous pouvez lire ne mentionne {words}.",
       "file_found": "Fichier ou dossier : {path}",
@@ -1927,6 +1930,7 @@
       "calendar": "Agenda",
       "tasks": "Tâches",
       "contacts": "Contacts",
+      "howto": "Comment utiliser ITBox",
       "my_features": "Vos fonctions"
     },
     "value": {
@@ -1968,6 +1972,7 @@
     "stop": "Arrêter",
     "stopped": "Arrêté.",
     "opinion": "Ce que j’en pense",
+    "general": "D’après des connaissances générales, pas d’après les données de votre entreprise.",
     "unchecked": "Ceci contient un élément que je n’ai pas vérifié.",
     "noFacts": "Je n’ai rien trouvé à vérifier pour cela.",
     "waiting": "Une autre question est en cours. La vôtre est la suivante.",

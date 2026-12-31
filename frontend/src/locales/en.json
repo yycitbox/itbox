@@ -1891,6 +1891,9 @@
       "note": "ITBox notes, {title}: {text}",
       "see_also": "Other notes: {names}.",
       "no_note": "ITBox has no note about {topic}.",
+      "howto": "How to, {title}: {text}",
+      "howto_off": "{title}: {module} is not available to you, so this can't be done here.",
+      "no_howto": "ITBox has no how-to about {topic}.",
       "wiki_page": "Wiki page {title}: {text}",
       "no_wiki_page": "No wiki page you may read mentions {words}.",
       "file_found": "File or folder: {path}",
@@ -1927,6 +1930,7 @@
       "calendar": "Calendar",
       "tasks": "Tasks",
       "contacts": "Contacts",
+      "howto": "How to use ITBox",
       "my_features": "Your features"
     },
     "value": {
@@ -1968,6 +1972,7 @@
     "stop": "Stop",
     "stopped": "Stopped.",
     "opinion": "What I think",
+    "general": "From general knowledge, not from your company's data.",
     "unchecked": "This contains something I did not check.",
     "noFacts": "I found nothing to check for that.",
     "waiting": "Another question is being looked at. Yours is next.",

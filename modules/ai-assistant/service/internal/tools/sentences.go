@@ -23,6 +23,7 @@ var codes = []string{
 	"device_waiting_of", "vpn_access_key_expired",
 	"wiki_page", "no_wiki_page", "file_found", "no_file_found", "search_partial", "event", "no_events", "event_all_day", "no_event_words",
 	"my_task", "my_task_no_date", "no_tasks", "contact", "no_contact", "feature_ready", "feature_off", "feature_denied",
+	"howto", "howto_off", "no_howto",
 }
 
 var sentences = map[string]string{
@@ -102,6 +103,9 @@ var sentences = map[string]string{
 	"vpn_access_key_expired": "{person} has VPN access. Their setup key expired on {until}; devices already added keep working.",
 	"no_note":                "ITBox has no note about {topic}.",
 
+	"howto":           "How to, {title}: {text}",
+	"howto_off":       "{title}: {module} is not available to you, so this cannot be done here.",
+	"no_howto":        "ITBox has no how-to about {topic}.",
 	"wiki_page":       "Wiki page {title}: {text}",
 	"no_wiki_page":    "No wiki page you may read mentions {words}.",
 	"file_found":      "File or folder: {path}",

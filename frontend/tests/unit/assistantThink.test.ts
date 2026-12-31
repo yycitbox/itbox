@@ -105,3 +105,14 @@ it('links the wiki pages it read, and says what it is for', async () => {
   expect(w.findComponent(RouterLinkStub).props('to')).toEqual({ name: 'portal-wiki', params: { pathMatch: ['hr', 'leave'] } })
   expect(w.get('details').text().length).toBeLessThan(600)
 })
+
+it('marks an answer that is not from company data', async () => {
+  const s = stream()
+  const w = await page()
+  await ask(w, 'write a reminder')
+  await s.send({ type: 'opinion', text: 'Dear Ben.', general: true }, { type: 'done' })
+  await s.end()
+  expect(w.text()).toContain('Dear Ben.')
+  expect(w.text()).toContain('not from your company')
+  expect(w.find('details').exists()).toBe(false)
+})

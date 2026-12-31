@@ -337,7 +337,9 @@ var myFeatures = Tool{
 	About: "which features you have, and whether each is working now",
 }
 
-func runMyFeatures(ctx context.Context, c *call) error {
+// have asks which features are running for this person, and which their
+// groups are not given.
+func (c *call) have(ctx context.Context) (up map[string]bool, denied []string, ok bool) {
 	var page struct {
 		Modules  map[string]bool `json:"modules"`
 		Denied   []string        `json:"denied"`
@@ -346,16 +348,24 @@ func runMyFeatures(ctx context.Context, c *call) error {
 		Contacts bool            `json:"contacts_available"`
 	}
 	if !c.read(ctx, "modules", "/api/portal/modules", &page) {
-		return nil
+		return nil, nil, false
 	}
 	// The platform names its own pages apart from the other features.
-	up := map[string]bool{"fileshare-webdav": page.Files != "", "calendar-radicale": page.Calendar, "contacts-radicale": page.Contacts}
+	up = map[string]bool{"fileshare-webdav": page.Files != "", "calendar-radicale": page.Calendar, "contacts-radicale": page.Contacts}
 	for id, running := range page.Modules {
 		up[id] = running
 	}
+	return up, page.Denied, true
+}
+
+func runMyFeatures(ctx context.Context, c *call) error {
+	up, denied, ok := c.have(ctx)
+	if !ok {
+		return nil
+	}
 	for _, id := range staffFeatures {
 		switch {
-		case slices.Contains(page.Denied, id):
+		case slices.Contains(denied, id):
 			c.add(platform.StatusProblem, "feature_denied", "module", featureName(id))
 		case up[id]:
 			c.add(platform.StatusOK, "feature_ready", "module", featureName(id))
