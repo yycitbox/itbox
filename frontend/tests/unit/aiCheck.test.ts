@@ -27,7 +27,7 @@ it('shows the answer, what was checked and how to fix it', async () => {
   const post = vi.spyOn(api, 'post').mockResolvedValue(checked)
   const w = mount(AiCheck, { global })
   await ask(w, 'Why can’t Sara open files?')
-  expect(post).toHaveBeenCalledWith('/ai/check', { question: 'Why can’t Sara open files?', previous: '' })
+  expect(post).toHaveBeenCalledWith('/ai/check', { question: 'Why can’t Sara open files?' })
   expect(w.text()).toContain('Sara’s group does not allow it.')
   expect(w.text()).toContain('File Share is running.')
   expect(w.text()).toContain('Sara may not use File Share')
@@ -36,12 +36,12 @@ it('shows the answer, what was checked and how to fix it', async () => {
   expect(w.findAll('li [aria-label]').map((x) => x.attributes('aria-label'))).toEqual(['OK', 'Problem', 'Not checked'])
 })
 
-it('sends the question before, for follow-ups', async () => {
-  const post = vi.spyOn(api, 'post').mockResolvedValue(checked)
+it('keeps a follow-up in the same chat', async () => {
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ ...checked, chat: 4, title: 'first' })
   const w = mount(AiCheck, { global })
   await ask(w, 'first')
   await ask(w, 'and Ali?')
-  expect(post).toHaveBeenLastCalledWith('/ai/check', { question: 'and Ali?', previous: 'first' })
+  expect(post).toHaveBeenLastCalledWith('/ai/check', { question: 'and Ali?', chat: 4 })
 })
 
 it('lists the findings when there is no worded answer', async () => {
@@ -108,4 +108,28 @@ it('marks an old log entry as a record, not a fault, and words the new findings'
   expect(w.text()).toContain('the second server hall')
   expect(w.text()).toContain('Check that the second server')
   expect(w.text()).toContain('Only the main server')
+})
+
+it('lists past chats and reopens one with what was found', async () => {
+  const today = new Date().toISOString()
+  const chat = { id: 4, title: 'Wiki broken', updated: today }
+  const get = vi.spyOn(api, 'get').mockImplementation(async (path: string) =>
+    path.startsWith('/ai/chats?')
+      ? { chats: [chat], more: false }
+      : {
+          chat,
+          messages: [
+            { id: 1, question: 'why is the wiki broken?', answer: 'It is stopped.', state: 'done', created: today, detail: { quick: [{ status: 'problem', code: 'module_state', params: { module: 'Wiki', status: 'stopped' } }] } },
+            { id: 2, question: 'and Sara?', answer: checked.answer, state: 'done', created: today, detail: { check: checked } },
+          ],
+        },
+  )
+  const w = mount(AiCheck, { global })
+  await flushPromises()
+  await w.get('.chat-list button.open').trigger('click')
+  await flushPromises()
+  expect(get).toHaveBeenLastCalledWith('/ai/chats/4')
+  for (const words of ['why is the wiki broken?', 'It is stopped.', 'Wiki is stopped.', 'and Sara?', 'Sara may not use File Share']) {
+    expect(w.text()).toContain(words)
+  }
 })

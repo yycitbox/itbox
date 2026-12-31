@@ -2,8 +2,11 @@
 // The admin asks why something doesn't work. The server reads and changes
 // nothing; every answer shows what was looked at. With a model that is big
 // enough it looks further, and each step is shown as it happens.
-import { onBeforeUnmount, ref } from 'vue'
-import { api, ApiError } from '../api/client'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { api, ApiError, errorText } from '../api/client'
+import ChatList from './ChatList.vue'
+import AnswerText from './AnswerText.vue'
+import { useChats, type SavedMessage } from '../chats'
 import { t } from '../i18n'
 import { factText as text, marks, type Fact, type Finding } from '../aiFacts'
 
@@ -11,7 +14,8 @@ const props = defineProps<{ think?: boolean }>()
 
 interface Diagnosis { outcome: string; answer: string; findings: Finding[]; choices?: string[]; person?: string; feature?: string }
 type Event =
-  | { type: 'waiting' | 'tick' | 'done' | 'no_facts' }
+  | { type: 'waiting' | 'tick' | 'done' | 'no_facts' | 'unsaved' }
+  | { type: 'chat'; chat: number; title: string }
   | { type: 'quick'; findings?: Finding[] }
   | { type: 'step'; tool: string }
   | { type: 'facts'; facts: Fact[] }
@@ -32,18 +36,26 @@ interface Looked {
 }
 
 // One question and what came of it: a look, or a single check.
-interface Turn { question: string; looked?: Looked; result?: Diagnosis; problem?: string }
+interface Turn { question: string; looked?: Looked; result?: Diagnosis; problem?: string; unsaved?: boolean }
 
 const question = ref('')
-const previous = ref('')
 const turns = ref<Turn[]>([])
 const busy = ref(false)
 const problem = ref('')
+const chats = useChats('/ai/chats')
+onMounted(chats.load)
 
-// What the model is told was said. It lives here, and goes with the page.
-let history: { question: string; answer: string }[] = []
 let stopper: AbortController | undefined
 onBeforeUnmount(() => stopper?.abort())
+
+// What is still coming belongs to the chat it was asked in.
+let shown = 0
+function leave() {
+  shown++
+  stopper?.abort()
+  busy.value = false
+  problem.value = ''
+}
 
 // Everything found, numbered as the opinion cites it.
 const found = (looked: Looked) => [
@@ -67,9 +79,14 @@ function take(e: Event, now: Looked): boolean {
   return e.type === 'done'
 }
 
+// Which chat the next question belongs to.
+const inChat = () => (chats.current ? { chat: chats.current } : {})
+
 async function lookInto(asked: string) {
+  const mine = shown
   let turn: Turn | undefined
   let done = false
+  let unsaved = false
   stopper = new AbortController()
   const signal = stopper.signal
   // The exchange appears with its first event: a question that was refused
@@ -79,49 +96,112 @@ async function lookInto(asked: string) {
       turns.value.push({ question: asked, looked: { quick: [], facts: [], steps: [] } })
       turn = turns.value[turns.value.length - 1]
     }
+    turn.unsaved = unsaved
     return turn
   }
   try {
-    await api.stream<Event>('/ai/think', { question: asked, history: history.slice(-6) }, (e) => {
-      done = take(e, now().looked!) || done
+    await api.stream<Event>('/ai/think', { question: asked, ...inChat() }, (e) => {
+      if (mine !== shown) return
+      if (e.type === 'chat') chats.started(e.chat, e.title)
+      else if (e.type === 'unsaved') {
+        unsaved = true
+        if (turn) turn.unsaved = true
+      } else done = take(e, now().looked!) || done
     }, signal)
     if (!done) throw new Error('cut off')
     question.value = ''
   } catch (e) {
+    if (mine !== shown) return
     if (signal.aborted) now().looked!.stopped = true
     else if (turn) turn.problem = t('aiCheck.failed')
     else throw e
   }
-  // A follow-up needs its subject even when there was no opinion.
-  const looked = turn?.looked
-  if (!looked) return
-  const said = looked.opinion ?? looked.ask ?? found(looked).map((f) => f.words).join(' ')
-  if (said) history.push({ question: asked, answer: said.slice(0, 500) })
 }
 
 async function ask() {
   const asked = question.value.trim()
   if (!asked || busy.value) return
+  const mine = shown
   busy.value = true
   problem.value = ''
   try {
     if (props.think) return await lookInto(asked)
-    const result = await api.post<Diagnosis>('/ai/check', { question: asked, previous: previous.value })
-    turns.value.push({ question: asked, result })
-    previous.value = asked
+    const result = await api.post<Diagnosis & { chat?: number; title?: string; unsaved?: boolean }>('/ai/check', { question: asked, ...inChat() })
+    if (mine !== shown) return
+    turns.value.push({ question: asked, result, unsaved: result.unsaved })
+    if (result.chat) chats.started(result.chat, result.title ?? asked)
     question.value = ''
   } catch (e) {
-    problem.value = t(e instanceof ApiError && e.status === 429 ? 'aiCheck.busy' : 'aiCheck.failed')
+    if (mine !== shown) return
+    if (e instanceof ApiError && errorText(e, '') === 'no_chat') lost(chats.current)
+    else problem.value = t(e instanceof ApiError && e.status === 429 ? 'aiCheck.busy' : 'aiCheck.failed')
   } finally {
-    busy.value = false
+    if (mine === shown) busy.value = false
   }
 }
 
-function startOver() {
+function fresh() {
+  leave()
+  chats.fresh()
   turns.value = []
-  history = []
-  previous.value = ''
-  problem.value = ''
+}
+
+function lost(id: number) {
+  chats.forget(id)
+  turns.value = []
+  problem.value = t('chats.gone')
+}
+
+async function open(id: number) {
+  leave()
+  const mine = shown
+  chats.current = id
+  turns.value = []
+  try {
+    const found = await chats.open(id)
+    if (mine === shown) turns.value = found.messages.map(turnFrom)
+  } catch (e) {
+    if (mine !== shown) return
+    if (e instanceof ApiError && errorText(e, '') === 'no_chat') lost(id)
+    else problem.value = t('aiCheck.failed')
+  }
+}
+
+async function remove(id: number) {
+  const open = chats.current === id
+  try {
+    await chats.remove(id)
+  } catch {
+    problem.value = t('aiCheck.failed')
+    return
+  }
+  if (open) fresh()
+}
+async function rename(id: number, title: string) {
+  try {
+    await chats.rename(id, title)
+  } catch {
+    problem.value = t('aiCheck.failed')
+  }
+}
+
+const notes: Record<string, string> = { no_facts: 'aiThink.noFacts', timeout: 'aiThink.errorTimeout', model: 'aiThink.errorModel', change: 'aiCheck.change' }
+function turnFrom(m: SavedMessage): Turn {
+  const d = m.detail ?? {}
+  if (d.check) return { question: m.question, result: d.check as Diagnosis }
+  return {
+    question: m.question,
+    looked: {
+      quick: d.quick ?? [],
+      facts: d.facts ?? [],
+      steps: [],
+      opinion: m.answer || undefined,
+      unchecked: d.unchecked,
+      note: d.code ? notes[d.code] : undefined,
+      stopped: m.state === 'stopped',
+    },
+    problem: m.state === 'error' && !d.code ? t('aiCheck.failed') : undefined,
+  }
 }
 </script>
 
@@ -130,6 +210,19 @@ function startOver() {
     <h2>{{ t('aiCheck.title') }}</h2>
     <p class="hint">{{ t('aiCheck.intro') }}</p>
     <p v-if="!think" class="hint">{{ t('aiThink.needsBigger') }}</p>
+    <div class="with-list">
+    <ChatList
+      class="past"
+      :chats="chats.list"
+      :current="chats.current"
+      :more="chats.more"
+      @open="open"
+      @new="fresh"
+      @rename="rename"
+      @remove="remove"
+      @older="chats.older()"
+    />
+    <div class="talk">
     <div aria-live="polite">
       <div v-for="(turn, i) in turns" :key="i" class="turn">
         <p class="asked" dir="auto"><strong>{{ t('aiThink.you') }}</strong> {{ turn.question }}</p>
@@ -143,10 +236,10 @@ function startOver() {
           </template>
           <p v-if="turn.looked.stopped">{{ t('aiThink.stopped') }}</p>
           <p v-if="turn.looked.note">{{ t(turn.looked.note) }}</p>
-          <p v-if="turn.looked.ask" class="answer" dir="auto">{{ turn.looked.ask }}</p>
+          <AnswerText v-if="turn.looked.ask" :text="turn.looked.ask" />
           <template v-if="turn.looked.opinion">
             <h3>{{ t('aiThink.opinion') }}</h3>
-            <p class="answer" dir="auto">{{ turn.looked.opinion }}</p>
+            <AnswerText :text="turn.looked.opinion" />
             <p v-if="turn.looked.unchecked" class="error-message">{{ t('aiThink.unchecked') }}</p>
           </template>
           <component :is="i === turns.length - 1 ? 'div' : 'details'" v-if="found(turn.looked).length">
@@ -164,7 +257,7 @@ function startOver() {
           <p v-if="turn.result.outcome !== 'checked'">{{ t(`aiCheck.${turn.result.outcome}`, { names: turn.result.choices?.join(', ') ?? '' }) }}</p>
           <template v-else>
             <p v-if="turn.result.person || turn.result.feature" class="hint">{{ t('aiCheck.about', { what: [turn.result.person, turn.result.feature].filter(Boolean).join(', ') }) }}</p>
-            <p v-if="turn.result.answer" class="answer" dir="auto">{{ turn.result.answer }}</p>
+            <AnswerText v-if="turn.result.answer" :text="turn.result.answer" />
             <component :is="i === turns.length - 1 ? 'div' : 'details'">
               <component :is="i === turns.length - 1 ? 'h3' : 'summary'">{{ t('aiCheck.checked') }}</component>
               <ul>
@@ -177,6 +270,7 @@ function startOver() {
           </template>
         </template>
         <p v-if="turn.problem" role="alert" class="error-message">{{ turn.problem }}</p>
+        <p v-if="turn.unsaved" class="hint">{{ t('chats.unsaved') }}</p>
       </div>
     </div>
     <p v-if="busy && !think" role="status">{{ t('aiCheck.working') }}</p>
@@ -185,9 +279,8 @@ function startOver() {
       <textarea v-model="question" rows="2" maxlength="1000" dir="auto" :aria-label="t('aiCheck.question')" :placeholder="t('aiCheck.example')" @keydown.enter.exact.prevent="ask"></textarea>
       <button type="submit" :disabled="busy || !question.trim()">{{ t('aiCheck.ask') }}</button>
     </form>
-    <p v-if="turns.length">
-      <button type="button" class="secondary fresh" :disabled="busy" @click="startOver">{{ t('aiThink.fresh') }}</button>
-    </p>
+    </div>
+    </div>
   </section>
 </template>
 
@@ -207,9 +300,22 @@ form {
 textarea {
   flex: 1;
 }
-.answer {
-  white-space: pre-wrap;
-  line-height: 1.55;
+.with-list {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.past {
+  max-height: 28rem;
+}
+@media (max-width: 800px) {
+  .with-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .past {
+    max-height: 12rem;
+  }
 }
 .steps {
   display: flex;

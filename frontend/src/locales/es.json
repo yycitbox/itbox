@@ -2017,8 +2017,7 @@
     "errorModel": "El modelo se detuvo. Abajo está lo encontrado.",
     "errorTimeout": "Tardó demasiado. Abajo está lo encontrado.",
     "needsBigger": "Para investigar más hace falta el modelo Estándar o uno mejor.",
-    "you": "Usted:",
-    "fresh": "Nueva conversación"
+    "you": "Usted:"
   },
   "chats": {
     "title": "Chats",

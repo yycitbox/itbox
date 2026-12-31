@@ -52,7 +52,7 @@ it('shows what it is doing while the answer is still coming', async () => {
   const s = stream()
   const w = page()
   await ask(w, 'Why is the wiki broken?')
-  expect(s.spy).toHaveBeenCalledWith('/ai/think', { question: 'Why is the wiki broken?', history: [] }, expect.any(Function), expect.any(AbortSignal))
+  expect(s.spy).toHaveBeenCalledWith('/ai/think', { question: 'Why is the wiki broken?' }, expect.any(Function), expect.any(AbortSignal))
   await s.send(quick, step, facts)
   expect(w.text()).toContain('Looking')
   expect(w.text()).toContain('Health and disk space')
@@ -120,15 +120,15 @@ it('sends what was said before with the next question', async () => {
   const s = stream()
   const w = page()
   await ask(w, 'why is the wiki broken?')
-  await s.send(facts, opinion, { type: 'done' })
+  await s.send({ type: 'chat', chat: 7, title: 't' }, facts, opinion, { type: 'done' })
   await s.end()
   await ask(w, 'what is filling it?')
-  expect(s.spy.mock.calls[1][1]).toEqual({ question: 'what is filling it?', history: [{ question: 'why is the wiki broken?', answer: 'The disk is nearly full [2].' }] })
+  expect(s.spy.mock.calls[1][1]).toEqual({ question: 'what is filling it?', chat: 7 })
   await s.send({ type: 'ask', text: 'Which server do you mean?' }, { type: 'done' })
   await s.end()
   expect(w.text()).toContain('Which server do you mean?')
   await ask(w, 'this one')
-  expect((s.spy.mock.calls[2][1] as { history: unknown[] }).history).toHaveLength(2)
+  expect(s.spy.mock.calls[2][1]).toHaveProperty('chat', 7)
 })
 
 it('says when it is busy, and keeps the question', async () => {
@@ -154,7 +154,7 @@ it('keeps the single check with a small model, and says why', async () => {
   const w = page(false)
   expect(w.text()).toContain('needs the Standard model or better')
   await ask(w, 'q')
-  expect(post).toHaveBeenCalledWith('/ai/check', { question: 'q', previous: '' })
+  expect(post).toHaveBeenCalledWith('/ai/check', { question: 'q' })
 })
 
 it('translates the words inside a fact', async () => {
@@ -186,14 +186,13 @@ it('joins a line that arrives in two pieces', async () => {
   expect(got).toEqual([{ type: 'step', tool: 'health' }, { type: 'done' }])
 })
 
-it('keeps every question on screen, and clears them for a new conversation', async () => {
+it('keeps every question on screen, and starts over with a new chat', async () => {
   const s = stream()
   const w = page()
   await ask(w, 'why is the wiki broken?')
-  await s.send(facts, opinion, { type: 'done' })
+  await s.send({ type: 'chat', chat: 7, title: 'why is the wiki broken?' }, facts, opinion, { type: 'done' })
   await s.end()
   await ask(w, 'what is filling it?')
-  expect(w.get('button.fresh').attributes('disabled')).toBeDefined()
   await s.send(step, { type: 'ask', text: 'Which server?' }, { type: 'done' })
   await s.end()
   for (const words of ['why is the wiki broken?', 'The disk is nearly full [2].', 'Disk space has a problem', 'what is filling it?', 'Which server?']) {
@@ -201,22 +200,21 @@ it('keeps every question on screen, and clears them for a new conversation', asy
   }
   // Only the newest exchange has its facts open.
   expect(w.findAll('details').map((d) => d.attributes('open') !== undefined)).toEqual([false])
-  await w.get('button.fresh').trigger('click')
-  expect(w.text()).not.toContain('why is the wiki broken?')
-  expect(w.find('button.fresh').exists()).toBe(false)
+  await w.get('.chat-list button.new').trigger('click')
+  expect(w.find('.turn').exists()).toBe(false)
   await ask(w, 'q')
-  expect((s.spy.mock.calls[2][1] as { history: unknown[] }).history).toEqual([])
+  expect(s.spy.mock.calls[2][1]).toEqual({ question: 'q' })
 })
 
-it('keeps the subject of a stopped question for the next one', async () => {
+it('keeps a stopped question on screen', async () => {
   const s = stream()
   const w = page()
   await ask(w, 'why is the wiki broken?')
-  await s.send(quick)
+  await s.send({ type: 'chat', chat: 7, title: 't' }, quick)
   await w.get('button.stop').trigger('click')
   await flushPromises()
   await ask(w, 'and what is filling it?')
-  expect((s.spy.mock.calls[1][1] as { history: unknown[] }).history).toEqual([{ question: 'why is the wiki broken?', answer: 'Wiki is stopped.' }])
+  expect(s.spy.mock.calls[1][1]).toEqual({ question: 'and what is filling it?', chat: 7 })
   expect(w.text()).toContain('Stopped.')
 })
 
@@ -225,7 +223,6 @@ it('adds nothing when the question could not be sent', async () => {
   const w = page()
   await ask(w, 'a question')
   expect(w.find('.turn').exists()).toBe(false)
-  expect(w.find('button.fresh').exists()).toBe(false)
 })
 
 it('keeps the answers of a small model too', async () => {
@@ -248,5 +245,5 @@ it('lets facts follow the page direction', async () => {
   await s.send(quick, facts, opinion, { type: 'done' })
   await s.end()
   expect(w.findAll('li [dir]')).toHaveLength(0)
-  expect(w.get('p.answer').attributes('dir')).toBe('auto')
+  expect(w.get('.answer').attributes('dir')).toBe('auto')
 })
