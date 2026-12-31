@@ -24,6 +24,9 @@ var casesJSON []byte
 //go:embed fresh.json
 var freshJSON []byte
 
+//go:embed persian.json
+var persianJSON []byte
+
 type Case struct {
 	State    string `json:"state"`
 	Question string `json:"question"`
@@ -57,13 +60,18 @@ func Load() (Set, error) {
 
 // LoadFresh is the second set: never tuned against, so its score shows how the
 // model does on questions the prompts weren't written for.
-func LoadFresh() (Set, error) {
+func LoadFresh() (Set, error) { return loadCases(freshJSON) }
+
+// LoadPersian asks in Persian about people with Persian names.
+func LoadPersian() (Set, error) { return loadCases(persianJSON) }
+
+func loadCases(raw []byte) (Set, error) {
 	set, err := Load()
 	if err != nil {
 		return set, err
 	}
 	set.Cases = nil
-	err = json.Unmarshal(freshJSON, &set.Cases)
+	err = json.Unmarshal(raw, &set.Cases)
 	return set, err
 }
 

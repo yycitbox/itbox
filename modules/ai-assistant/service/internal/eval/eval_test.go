@@ -109,3 +109,16 @@ func TestScoringARefusal(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+func TestPersianCasesPointAtRealThings(t *testing.T) {
+	set, err := LoadPersian()
+	if err != nil || len(set.Cases) < 12 {
+		t.Fatal(len(set.Cases), err)
+	}
+	for _, c := range set.Cases {
+		state, ok := set.States[c.State]
+		if !ok || c.Person != "" && fullName(state, c.Person) == "" || c.Feature != "" && moduleName(state, c.Feature) == "" {
+			t.Errorf("%q points at nothing", c.Question)
+		}
+	}
+}

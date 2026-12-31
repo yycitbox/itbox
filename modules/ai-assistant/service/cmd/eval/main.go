@@ -15,10 +15,14 @@ func main() {
 	model := flag.String("model", "qwen3.5:2b", "model to measure")
 	loop := flag.Bool("loop", false, "measure the model choosing what to read, for comparison")
 	fresh := flag.Bool("fresh", false, "use the second set of questions")
+	persian := flag.Bool("persian", false, "use the Persian questions")
 	flag.Parse()
 	load := eval.Load
-	if *fresh {
+	switch {
+	case *fresh:
 		load = eval.LoadFresh
+	case *persian:
+		load = eval.LoadPersian
 	}
 	set, err := load()
 	if err != nil {

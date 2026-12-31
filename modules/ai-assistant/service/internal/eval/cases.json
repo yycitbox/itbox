@@ -744,6 +744,502 @@
     "latest": "1.6.1",
     "available": false
    }
+  },
+  "fa_office": {
+   "users": [
+    {
+     "username": "sara.karimi",
+     "name": "سارا کریمی",
+     "groups": [
+      "sales"
+     ],
+     "last_login": "2026-12-29T09:00:00Z"
+    },
+    {
+     "username": "ali.rezaei",
+     "name": "علی رضایی",
+     "groups": [
+      "it"
+     ],
+     "last_login": "2026-12-29T09:00:00Z",
+     "disabled": true
+    },
+    {
+     "username": "reza",
+     "name": "رضا احمدی",
+     "groups": [
+      "it",
+      "staff"
+     ],
+     "last_login": "2026-12-29T09:00:00Z"
+    },
+    {
+     "username": "mina",
+     "name": "مینا تهرانی",
+     "groups": [
+      "hr"
+     ],
+     "last_login": "2026-12-29T09:00:00Z",
+     "locked": true
+    },
+    {
+     "username": "nima",
+     "name": "نیما صادقی",
+     "groups": [
+      "sales"
+     ],
+     "last_login": ""
+    }
+   ],
+   "off": [
+    {
+     "group": "sales",
+     "module": "fileshare-webdav"
+    },
+    {
+     "group": "hr",
+     "module": "wiki"
+    }
+   ],
+   "governed": [
+    "ai-assistant",
+    "calendar-radicale",
+    "chat",
+    "contacts-radicale",
+    "fileshare-webdav",
+    "tasks",
+    "wiki"
+   ],
+   "modules": [
+    {
+     "id": "ai-assistant",
+     "name": "AI Assistant",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "assets",
+     "name": "Equipment list",
+     "status": "not_installed",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "calendar-radicale",
+     "name": "Calendar",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "chat",
+     "name": "Chat",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "compute-mesh",
+     "name": "Compute Mesh (Power Management)",
+     "status": "not_installed",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "contacts-radicale",
+     "name": "Contacts",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "email",
+     "name": "Email",
+     "status": "not_installed",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "fileshare-webdav",
+     "name": "File Share (WebDAV)",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "ldap-openldap",
+     "name": "Identity (OpenLDAP)",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "meeting-transcripts",
+     "name": "Meeting Transcripts",
+     "status": "not_installed",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "network-devices",
+     "name": "Network devices",
+     "status": "not_installed",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "office",
+     "name": "Office",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "s3-storage",
+     "name": "Backup Storage (Garage)",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "tasks",
+     "name": "Tasks",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "video-jitsi",
+     "name": "Video Calls",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "voip",
+     "name": "Phone System",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "vpn-netbird",
+     "name": "VPN (Netbird)",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "wiki",
+     "name": "Wiki",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    }
+   ],
+   "checks": [
+    {
+     "name": "File Share (WebDAV)",
+     "status": "ok",
+     "detail": "Running"
+    },
+    {
+     "name": "Wiki",
+     "status": "ok",
+     "detail": "Running"
+    },
+    {
+     "name": "Phone System",
+     "status": "ok",
+     "detail": "Running"
+    },
+    {
+     "name": "Disk space",
+     "status": "ok",
+     "detail": "41% used, 120.0 GB free"
+    },
+    {
+     "name": "Memory",
+     "status": "ok",
+     "detail": "52% used"
+    },
+    {
+     "name": "Backup",
+     "status": "ok",
+     "detail": "Last backup 6 hours ago"
+    }
+   ],
+   "schedule": "daily",
+   "destination": "sftp",
+   "runs": [
+    {
+     "kind": "backup",
+     "started_at": "2026-12-30T02:00:00Z",
+     "status": "success"
+    }
+   ],
+   "log": [],
+   "platform": {
+    "current": "1.6.1",
+    "latest": "1.6.1",
+    "available": false
+   }
+  },
+  "fa_trouble": {
+   "users": [
+    {
+     "username": "sara.karimi",
+     "name": "سارا کریمی",
+     "groups": [
+      "sales"
+     ],
+     "last_login": "2026-12-29T09:00:00Z"
+    },
+    {
+     "username": "ali.rezaei",
+     "name": "علی رضایی",
+     "groups": [
+      "it"
+     ],
+     "last_login": "2026-12-29T09:00:00Z",
+     "disabled": true
+    },
+    {
+     "username": "reza",
+     "name": "رضا احمدی",
+     "groups": [
+      "it",
+      "staff"
+     ],
+     "last_login": "2026-12-29T09:00:00Z"
+    },
+    {
+     "username": "mina",
+     "name": "مینا تهرانی",
+     "groups": [
+      "hr"
+     ],
+     "last_login": "2026-12-29T09:00:00Z",
+     "locked": true
+    },
+    {
+     "username": "nima",
+     "name": "نیما صادقی",
+     "groups": [
+      "sales"
+     ],
+     "last_login": ""
+    }
+   ],
+   "off": [
+    {
+     "group": "sales",
+     "module": "fileshare-webdav"
+    },
+    {
+     "group": "hr",
+     "module": "wiki"
+    }
+   ],
+   "governed": [
+    "ai-assistant",
+    "calendar-radicale",
+    "chat",
+    "contacts-radicale",
+    "fileshare-webdav",
+    "tasks",
+    "wiki"
+   ],
+   "modules": [
+    {
+     "id": "ai-assistant",
+     "name": "AI Assistant",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "assets",
+     "name": "Equipment list",
+     "status": "not_installed",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "calendar-radicale",
+     "name": "Calendar",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "chat",
+     "name": "Chat",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "compute-mesh",
+     "name": "Compute Mesh (Power Management)",
+     "status": "not_installed",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "contacts-radicale",
+     "name": "Contacts",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "email",
+     "name": "Email",
+     "status": "not_installed",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "fileshare-webdav",
+     "name": "File Share (WebDAV)",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "ldap-openldap",
+     "name": "Identity (OpenLDAP)",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "meeting-transcripts",
+     "name": "Meeting Transcripts",
+     "status": "not_installed",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "network-devices",
+     "name": "Network devices",
+     "status": "not_installed",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "office",
+     "name": "Office",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "s3-storage",
+     "name": "Backup Storage (Garage)",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "tasks",
+     "name": "Tasks",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "video-jitsi",
+     "name": "Video Calls",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "voip",
+     "name": "Phone System",
+     "status": "stopped",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "vpn-netbird",
+     "name": "VPN (Netbird)",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": ""
+    },
+    {
+     "id": "wiki",
+     "name": "Wiki",
+     "status": "running",
+     "version": "1.0.0",
+     "latest": "1.3.0"
+    }
+   ],
+   "checks": [
+    {
+     "name": "File Share (WebDAV)",
+     "status": "ok",
+     "detail": "Running"
+    },
+    {
+     "name": "Wiki",
+     "status": "bad",
+     "detail": "restarting"
+    },
+    {
+     "name": "Phone System",
+     "status": "ok",
+     "detail": "Running"
+    },
+    {
+     "name": "Disk space",
+     "status": "bad",
+     "detail": "94% used, 4.1 GB free"
+    },
+    {
+     "name": "Memory",
+     "status": "ok",
+     "detail": "52% used"
+    },
+    {
+     "name": "Backup",
+     "status": "bad",
+     "detail": "The last backup failed (6 hours ago)"
+    }
+   ],
+   "schedule": "daily",
+   "destination": "sftp",
+   "runs": [
+    {
+     "kind": "backup",
+     "started_at": "2026-12-30T02:00:00Z",
+     "status": "error",
+     "error_message": "no space left on device"
+    }
+   ],
+   "log": [
+    {
+     "at": "2026-12-30T08:10:00Z",
+     "level": "error",
+     "source": "wiki",
+     "message": "database connection refused"
+    },
+    {
+     "at": "2026-12-30T07:00:00Z",
+     "level": "error",
+     "source": "voip",
+     "message": "port 5060 already in use"
+    }
+   ],
+   "platform": {
+    "current": "1.6.1",
+    "latest": "1.7.0",
+    "available": true
+   }
   }
  },
  "cases": [
