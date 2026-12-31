@@ -4,24 +4,21 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"it-platform/ai/internal/platform"
 )
 
 // The checkups. The model only chooses one and the names it is about; what is
 // right or wrong is decided here. A part that couldn't be read gives an
 // "unknown" finding, never an "ok" one.
 
-type Finding struct {
-	Status string            `json:"status"` // ok, problem, unknown, info
-	Code   string            `json:"code"`
-	Params map[string]string `json:"params,omitempty"`
-	Fix    string            `json:"fix,omitempty"` // a code too
-}
+type Finding = platform.Finding
 
 const (
-	statusOK      = "ok"
-	statusProblem = "problem"
-	statusUnknown = "unknown"
-	statusInfo    = "info" // a record of something past, not a fault now
+	statusOK      = platform.StatusOK
+	statusProblem = platform.StatusProblem
+	statusUnknown = platform.StatusUnknown
+	statusInfo    = platform.StatusInfo
 )
 
 var checkupIDs = []string{"sign_in", "cannot_use", "person_access", "who_can", "not_working", "health", "backup", "resources", "errors", "updates"}
@@ -169,12 +166,8 @@ func name(u user) string {
 	return u.Username
 }
 
-// allowed is the platform's own rule (see its access package): refused only
-// when every group the person is in has the module off.
 func (s *snapshot) allowed(u user, moduleID string) bool {
-	return len(u.Groups) == 0 || slices.ContainsFunc(u.Groups, func(g string) bool {
-		return !slices.Contains(s.off, groupOff{Group: g, Module: moduleID})
-	})
+	return platform.Allowed(u, moduleID, s.off)
 }
 
 func (f *findings) access(s *snapshot, u user, m module) {

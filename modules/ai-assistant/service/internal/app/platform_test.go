@@ -10,10 +10,11 @@ import (
 	"time"
 
 	"it-platform/ai/internal/fakeplatform"
+	"it-platform/ai/internal/platform"
 )
 
 func TestCleanHidesSecretsAndEmails(t *testing.T) {
-	got := clean(`login sara@corp.test password=hunter2 Authorization: Bearer abcdef123456`)
+	got := platform.Clean(`login sara@corp.test password=hunter2 Authorization: Bearer abcdef123456`)
 	for _, leak := range []string{"sara@corp.test", "hunter2", "abcdef123456"} {
 		if strings.Contains(got, leak) {
 			t.Errorf("%q still in %q", leak, got)

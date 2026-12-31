@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+
+	"it-platform/ai/internal/platform"
 )
 
 // Turning a sentence in the chat into a contact ready to be saved. Nothing is
@@ -70,11 +72,7 @@ func mightBeContact(s string) bool {
 	return len(emailsIn(s)) > 0 || len(phonesIn(s)) > 0 || (addWords.MatchString(s) && contactWords.MatchString(s))
 }
 
-func wordsOf(s string) []string {
-	return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool {
-		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && !unicode.IsMark(r)
-	})
-}
+var wordsOf = platform.Words
 
 // typed returns value only if every word of it is in what the person wrote.
 // An e-mail address does not count: it is no company or job title.

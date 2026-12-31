@@ -7,56 +7,22 @@ import (
 	"net/http"
 	"sync"
 	"time"
+
+	"it-platform/ai/internal/platform"
 )
 
 // What the checkups look at, read from the platform's admin pages with the
 // admin's own session. Only GET, and nothing secret is decoded.
 
-type user struct {
-	Username  string   `json:"username"`
-	Name      string   `json:"name"`
-	Groups    []string `json:"groups"`
-	Disabled  bool     `json:"disabled"`
-	Locked    bool     `json:"locked"`
-	LastLogin string   `json:"last_login"`
-}
-
-type groupOff struct {
-	Group  string `json:"group"`
-	Module string `json:"module"`
-}
-
-type module struct {
-	ID, Name, Status, Version, Latest string
-	Server                            string // a second server's name; empty on the main one
-	Offline                           bool   // that server doesn't answer
-}
-
-type check struct {
-	Name   string `json:"name"`
-	Status string `json:"status"`
-	Detail string `json:"detail"`
-}
-
-type backupRun struct {
-	Kind      string `json:"kind"`
-	StartedAt string `json:"started_at"`
-	Status    string `json:"status"`
-	Error     string `json:"error_message"`
-}
-
-type logLine struct {
-	At      string `json:"at"`
-	Level   string `json:"level"`
-	Source  string `json:"source"`
-	Message string `json:"message"`
-}
-
-type platformUpdate struct {
-	Current   string `json:"current"`
-	Latest    string `json:"latest"`
-	Available bool   `json:"available"`
-}
+type (
+	user           = platform.User
+	groupOff       = platform.GroupOff
+	module         = platform.Module
+	check          = platform.Check
+	backupRun      = platform.BackupRun
+	logLine        = platform.LogLine
+	platformUpdate = platform.Update
+)
 
 // The parts of a snapshot, each read on its own.
 const (
@@ -173,7 +139,7 @@ func (a *App) read(ctx context.Context, r *http.Request) *snapshot {
 	}
 	get(partHealth, "/api/health/report", healthTimeout, &health, func() {
 		for _, c := range health.Checks {
-			c.Detail = clean(c.Detail)
+			c.Detail = platform.Clean(c.Detail)
 			s.checks = append(s.checks, c)
 		}
 	})
@@ -192,7 +158,7 @@ func (a *App) read(ctx context.Context, r *http.Request) *snapshot {
 	}
 	get(partRuns, "/api/backup/history", readTimeout, &history, func() {
 		for _, run := range history.Runs {
-			run.Error = clean(run.Error)
+			run.Error = platform.Clean(run.Error)
 			s.runs = append(s.runs, run)
 		}
 	})
@@ -203,7 +169,7 @@ func (a *App) read(ctx context.Context, r *http.Request) *snapshot {
 	since := time.Now().AddDate(0, 0, -logDays).Format(time.DateOnly)
 	get(partLog, "/api/system-log?level=warn&limit=100&from="+since, readTimeout, &entries, func() {
 		for _, e := range entries.Entries {
-			e.Message = clean(e.Message)
+			e.Message = platform.Clean(e.Message)
 			s.log = append(s.log, e)
 		}
 	})
