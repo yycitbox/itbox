@@ -256,3 +256,28 @@ the failed sign-ins to the admin account, the printer ITBox knows nothing about
 a stopped Chat. Those need the code to read or say more, not a bigger model.
 
 9B often repeats its own rules to the reader ("you cannot change this").
+
+### After fixing the four shared misses, same card, 2026-12-31
+
+Now the code also reads the audit log for questions about the administrator's
+account, recent changes of a broken feature, and the access note for "how do I
+stop a group…". 53 scenarios: the 48 again, and 5 new wordings of the same
+faults, written before the fixes.
+
+| Model | By the scorer | Needed facts read | Read by hand, the 48 | Read by hand, the 5 new | Median |
+|---|---|---|---|---|---|
+| 4B | 50 (94%) | 51 | about 42 (was 40) | 1 | 5 s |
+| 9B | 52 (98%) | 53 | about 43 (was 42) | 2 | 7 s |
+| 27B | 52 (98%) | 51 | about 43 (was 40) | 4 | 10 s |
+
+- The failed update and the failed admin sign-ins are now answered by all three.
+- 9B no longer repeats its rules to the reader.
+- Still wrong: two accounts of one name (none asks which), and "how do I hide a
+  feature from a group" on 4B and 9B, though they now have the note.
+- The new wordings show that the facts now arrive, but a small model still often
+  misreads them.
+- A side effect of "say you don't know": 4B now and then says so although the
+  cause is in the facts (97% memory).
+
+One run each, one reader. Five new questions are too few to rank the models with
+any confidence.
