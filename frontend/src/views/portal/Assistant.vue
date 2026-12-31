@@ -1,16 +1,26 @@
 <script setup lang="ts">
 // Questions answered from the wiki pages this person may read.
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, ApiError, errorText } from '../../api/client'
 import { t } from '../../i18n'
 import PlanCard, { type Plan } from '../../components/PlanCard.vue'
 import { today } from '../../tasks'
+import { factText, marks, type Fact } from '../../aiFacts'
 import ContactCard, { type Offer } from '../../components/ContactCard.vue'
 
 interface Source { path: string; title: string }
 interface Passage { page?: number; text: string }
-interface Turn { question: string; answer?: string; sources?: Source[]; passages?: Passage[]; partial?: boolean; problem?: string; contact?: Offer; plan?: Plan; request?: string; closed?: boolean }
+interface Turn { question: string; answer?: string; sources?: Source[]; passages?: Passage[]; partial?: boolean; problem?: string; contact?: Offer; plan?: Plan; request?: string; closed?: boolean; looked?: Looked }
+interface Looked { steps: string[]; facts: Fact[]; waiting?: boolean; unchecked?: boolean }
+type Event =
+  | { type: 'waiting' | 'tick' | 'done' | 'no_facts' }
+  | { type: 'step'; tool: string }
+  | { type: 'facts'; facts: Fact[] }
+  | { type: 'ask'; text: string }
+  | { type: 'opinion'; text: string; unchecked?: boolean }
+  | { type: 'error'; code: 'model' | 'timeout' }
+  | { type: 'offer'; contact?: Offer; plan?: Plan; request: string }
 
 // Opened from the Files page, the questions are about that one file.
 const route = useRoute()
@@ -23,6 +33,11 @@ const busy = ref(false)
 const ready = ref<boolean | null>(null)
 const canAddContacts = ref(false)
 const canPlan = ref(false)
+// With a model big enough the assistant looks through what this person may
+// see, and each step is shown.
+const think = ref(false)
+let stopper: AbortController | undefined
+onBeforeUnmount(() => stopper?.abort())
 const log = ref<HTMLElement | null>(null)
 
 // Another file is another conversation.
@@ -30,8 +45,9 @@ watch(file, () => (turns.value = []))
 
 onMounted(async () => {
   try {
-    const status = await api.get<{ ready: boolean; contacts?: boolean; calendar?: boolean; tasks?: boolean }>('/portal/ai/status')
+    const status = await api.get<{ ready: boolean; think?: boolean; contacts?: boolean; calendar?: boolean; tasks?: boolean }>('/portal/ai/status')
     ready.value = status.ready
+    think.value = !!status.think
     canAddContacts.value = !!status.contacts
     canPlan.value = !!(status.calendar || status.tasks)
   } catch {
@@ -56,6 +72,53 @@ async function scroll() {
   log.value?.lastElementChild?.scrollIntoView?.({ block: 'nearest' })
 }
 
+function take(e: Event, turn: Turn) {
+  const looked = turn.looked!
+  if (e.type !== 'waiting' && e.type !== 'tick') looked.waiting = false
+  switch (e.type) {
+    case 'waiting': looked.waiting = true; break
+    case 'step': looked.steps.push(e.tool); break
+    case 'facts': looked.facts.push(...e.facts); break
+    case 'ask': turn.answer = e.text; break
+    case 'opinion': turn.answer = e.text; looked.unchecked = e.unchecked; break
+    case 'no_facts': turn.problem = t('aiThink.noFacts'); break
+    case 'error': turn.problem = t(e.code === 'timeout' ? 'aiThink.errorTimeout' : 'aiThink.errorModel'); break
+    case 'offer':
+      turn.contact = e.contact
+      turn.plan = e.plan
+      turn.request = e.request
+  }
+}
+
+// waitingCard is a contact or event still waiting for Save, which the next
+// message can add to.
+const waitingCard = () => turns.value.slice(0, -1).reverse().find((x) => (x.contact || x.plan) && !x.closed && x.request)
+
+async function lookThrough(text: string, turn: Turn) {
+  turn.looked = { steps: [], facts: [] }
+  const waiting = waitingCard()
+  const history = turns.value
+    .slice(0, -1)
+    .filter((x) => x.answer || x.looked?.facts.length)
+    .slice(-6)
+    .map((x) => ({ question: x.question, answer: (x.answer ?? x.looked!.facts.map((f) => factText(f, 'aiThink')).join(' ')).slice(0, 500) }))
+  let done = false
+  stopper = new AbortController()
+  const signal = stopper.signal
+  try {
+    await api.stream<Event>('/portal/ai/think', { question: text, today: today(), history, ...(waiting ? { pending: waiting.request } : {}) }, (e) => {
+      if (e.type === 'done') done = true
+      else take(e, turn)
+    }, signal)
+    if (!done) throw new Error('cut off')
+  } catch (e) {
+    if (!signal.aborted) throw e
+    turn.problem = t('aiThink.stopped')
+  }
+  // The new card takes the place of the one it added to.
+  if (waiting && turn.request?.startsWith(`${waiting.request}\n`)) waiting.closed = true
+}
+
 async function ask() {
   const text = question.value.trim()
   if (!text || busy.value) return
@@ -70,7 +133,9 @@ async function ask() {
   busy.value = true
   scroll()
   try {
-    if (file.value) {
+    if (!file.value && think.value) {
+      await lookThrough(text, turn)
+    } else if (file.value) {
       const res = await api.post<{ answer: string; passages: Passage[]; partial: boolean }>('/portal/ai/file-ask', { path: file.value, question: text, history })
       turn.answer = res.answer
       turn.passages = res.passages
@@ -125,10 +190,27 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
         <p class="bubble mine" dir="auto">{{ x.question }}</p>
         <ContactCard v-if="x.contact && !x.closed" :offer="x.contact" class="bubble theirs" @cancel="x.closed = true" @saved="x.request = undefined" />
         <PlanCard v-else-if="x.plan && !x.closed" :offer="x.plan" :request="x.request ?? x.question" class="bubble theirs" @cancel="x.closed = true" @saved="x.request = undefined" />
-        <div v-else-if="x.answer || x.problem || (busy && i === turns.length - 1)" class="bubble theirs">
+        <div v-else-if="x.answer || x.problem || x.looked?.facts.length || (busy && i === turns.length - 1)" class="bubble theirs">
           <p v-if="x.answer" class="answer" dir="auto">{{ x.answer }}</p>
-          <p v-else-if="x.problem">{{ x.problem }}</p>
-          <p v-else role="status">{{ file ? t('assistant.readingFile') : t('assistant.working') }}</p>
+          <p v-if="x.problem">{{ x.problem }}</p>
+          <template v-if="busy && i === turns.length - 1">
+            <p role="status">{{ x.looked?.waiting ? t('aiThink.waiting') : x.looked ? t('aiThink.looking') : file ? t('assistant.readingFile') : t('assistant.working') }}</p>
+            <p v-if="x.looked" class="steps">
+              <span v-for="(tool, n) in x.looked.steps" :key="n">{{ t(`aiThink.tool.${tool}`) }}</span>
+              <button type="button" class="secondary stop" @click="stopper?.abort()">{{ t('aiThink.stop') }}</button>
+            </p>
+          </template>
+          <p v-if="x.looked?.unchecked" class="error-message">{{ t('aiThink.unchecked') }}</p>
+          <details v-if="x.looked?.facts.length" class="passages">
+            <summary>{{ t('aiCheck.checked') }}</summary>
+            <ol class="facts">
+              <li v-for="f in x.looked.facts" :key="f.n" :class="f.status">
+                <span class="number">[{{ f.n }}]</span>
+                <span role="img" :aria-label="t(`aiCheck.status.${f.status}`)">{{ marks[f.status] }}</span>
+                <span>{{ factText(f, 'aiThink') }}</span>
+              </li>
+            </ol>
+          </details>
           <details v-if="x.passages?.length" class="passages">
             <summary>{{ t('assistant.fromFile') }}</summary>
             <p v-if="x.partial" class="note">{{ t('assistant.partial') }}</p>
@@ -228,6 +310,30 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
 }
 .ask textarea {
   flex: 1;
+}
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.steps span::before {
+  content: '✓ ';
+}
+.facts {
+  list-style: none;
+  padding: 0;
+}
+.facts li {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.2rem 0;
+  overflow-wrap: anywhere;
+}
+.number {
+  color: var(--text-dim);
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .hint {
   color: var(--text-dim);

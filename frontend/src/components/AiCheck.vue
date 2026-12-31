@@ -4,13 +4,12 @@
 // enough it looks further, and each step is shown as it happens.
 import { onBeforeUnmount, ref } from 'vue'
 import { api, ApiError } from '../api/client'
-import { formatDateTime, i18n, t } from '../i18n'
+import { t } from '../i18n'
+import { factText as text, marks, type Fact, type Finding } from '../aiFacts'
 
 const props = defineProps<{ think?: boolean }>()
 
-interface Finding { status: 'ok' | 'problem' | 'unknown' | 'info'; code: string; params?: Record<string, string>; fix?: string }
 interface Diagnosis { outcome: string; answer: string; findings: Finding[]; choices?: string[]; person?: string; feature?: string }
-interface Fact extends Finding { n: number; tool: string }
 type Event =
   | { type: 'waiting' | 'tick' | 'done' | 'no_facts' }
   | { type: 'quick'; findings?: Finding[] }
@@ -35,29 +34,11 @@ interface Looked {
 // One question and what came of it: a look, or a single check.
 interface Turn { question: string; looked?: Looked; result?: Diagnosis; problem?: string }
 
-const marks = { ok: '✓', problem: '✗', unknown: '?', info: '•' }
 const question = ref('')
 const previous = ref('')
 const turns = ref<Turn[]>([])
 const busy = ref(false)
 const problem = ref('')
-
-// Typed plainly: vue-i18n's own type is too deep for the checker here.
-const known = i18n.global.te as (key: string) => boolean
-
-// The server sends codes for these words, so each language can say them. A
-// fact from a check and one from a tool are worded apart.
-function text(f: Finding, from: 'aiCheck' | 'aiThink' = 'aiCheck'): string {
-  const params = { ...f.params }
-  for (const key of ['status', 'schedule', 'destination', 'part', 'names']) {
-    const word = `${from}.value.${params[key]?.replace(/ /g, '_')}`
-    if (params[key] && known(word)) params[key] = t(word)
-  }
-  for (const key of ['at', 'when', 'since', 'until']) {
-    if (params[key] && !Number.isNaN(Date.parse(params[key]))) params[key] = formatDateTime(params[key])
-  }
-  return t(`${from}.find.${f.code}`, params)
-}
 
 // What the model is told was said. It lives here, and goes with the page.
 let history: { question: string; answer: string }[] = []
