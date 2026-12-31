@@ -172,6 +172,7 @@ func Scenarios() []Scenario {
 		{Name: "certificate", Question: "what failed today?", plant: func(s *state) { logged(s, "error", "fileshare-webdav", "TLS certificate expired, clients refused") }, Facts: []string{"log_line"}, Cause: []string{"certificate"}},
 		{Name: "database-refused", Question: "why does the wiki keep restarting?", Feature: "wiki", plant: func(s *state) {
 			feature(s, "wiki").Status = "restarting"
+			check(s, "Wiki", "problem", "Restarting")
 			moduleLog(s, "wiki", "fatal: connect to database: connection refused\nrestarting\n")
 		}, Facts: []string{"module_line"}, Cause: []string{"database|postgres|connection"}},
 		{Name: "vpn-waiting", Question: "why can't Reza connect with the VPN?", Person: "reza", plant: func(s *state) {

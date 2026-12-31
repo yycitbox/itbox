@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"it-platform/ai/internal/fakeplatform"
 )
 
 // thinking is the made-up office with a model that may look further.
@@ -304,5 +306,44 @@ func TestThinkOffersNoQuestionAfterACheck(t *testing.T) {
 	rest(t, lines)
 	if len(sent) < 2 || strings.Contains(sent[1], `"ask"`) {
 		t.Errorf("asking offered: %v", sent)
+	}
+}
+
+// What the question plainly names is read before the model is asked anything.
+func TestThinkReadsWhatIsNamed(t *testing.T) {
+	for _, c := range []struct{ question, feature, tool string }{
+		{"why can't Sara use the VPN?", "", "vpn"},
+		{"چرا سارا با وی‌پی‌ان وصل نمی‌شود؟", "", "vpn"},
+		{"I added a second server, why can't I use it?", "", "servers"},
+		{"why are the files broken?", "fileshare-webdav", "module_log"},
+		{"is anything wrong with the server?", "", ""},
+	} {
+		f := thinking(t)
+		state := &fakeplatform.State{
+			Users:      []fakeplatform.User{{Username: "sara.k", Name: "Sara Karimi"}},
+			Modules:    []fakeplatform.Module{{ID: "fileshare-webdav", Name: "File Share (WebDAV)", Status: "restarting"}},
+			VPN:        fakeplatform.VPN{Available: true, Users: []fakeplatform.VPNUser{{Username: "sara.k", Name: "Sara Karimi"}}},
+			Servers:    []fakeplatform.Server{{Name: "hall", Status: "waiting"}},
+			ModuleLogs: map[string]string{"fileshare-webdav": "no space left on device\n"},
+		}
+		server := httptest.NewServer(state.Handler())
+		t.Cleanup(server.Close)
+		f.a.Platform = server.URL
+		pick := pickReply("health", "", "")
+		if c.feature != "" {
+			pick = pickReply("not_working", "", c.feature)
+		}
+		f.replies = []string{pick, enough, "Yes [1]."}
+		body, _ := json.Marshal(map[string]any{"question": c.question})
+		_, lines := f.stream(t.Context(), "admin", string(body))
+		var read []string
+		for e := range lines {
+			if e["type"] == "facts" {
+				read = append(read, e["tool"].(string))
+			}
+		}
+		if got := strings.Join(read, " "); got != c.tool {
+			t.Errorf("%s: read %q, want %q", c.question, got, c.tool)
+		}
 	}
 }

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -13,6 +15,7 @@ import (
 	"it-platform/ai/internal/dbx"
 	"it-platform/ai/internal/platform"
 	"it-platform/ai/internal/think"
+	"it-platform/ai/internal/tools"
 )
 
 // The admin asks, and watches the assistant look into it: one JSON line for
@@ -212,6 +215,7 @@ func (a *App) lookInto(ctx context.Context, r *http.Request, model Model, questi
 			in.Quick = append(in.Quick, think.Known{Finding: f, Text: english(f)})
 		}
 	}
+	a.readNamed(ctx, question, d, &in, send, used)
 	if s != nil {
 		for _, u := range s.users {
 			in.People = append(in.People, name(u))
@@ -233,6 +237,50 @@ func (a *App) lookInto(ctx context.Context, r *http.Request, model Model, questi
 		}
 		send(e)
 	})
+}
+
+// What a question can name that a small model doesn't think to open.
+var (
+	vpnWords    = regexp.MustCompile(`(?i)\bvpn\b|وی[ \x{200c}]?پی[ \x{200c}]?ان`)
+	serverWords = regexp.MustCompile(`(?i)\b(second|another|other|new) server\b|سرور (دوم|دیگر|جدید)`)
+)
+
+// readNamed reads, before the model is asked, what is plainly needed: the VPN
+// or the second servers when the question names them, and the log of a feature
+// the check found broken.
+func (a *App) readNamed(ctx context.Context, question string, d Diagnosis, in *think.Input, send func(any), used func(string)) {
+	read := func(tool string, args map[string]string) {
+		found, err := tools.Run(ctx, in.Session, tool, args)
+		if err != nil {
+			log.Printf("think: %s: %v", tool, err)
+			return
+		}
+		var facts []think.Fact
+		for _, f := range found {
+			facts = append(facts, think.Fact{N: len(in.Quick) + 1, Tool: tool, Finding: f})
+			in.Quick = append(in.Quick, think.Known{Finding: f, Text: tools.English(f)})
+		}
+		if len(facts) > 0 {
+			used(tool)
+			send(think.Event{Type: "facts", Tool: tool, Facts: facts})
+		}
+	}
+	if vpnWords.MatchString(question) {
+		args := map[string]string{}
+		if d.Person != "" {
+			args["person"] = d.Person
+		}
+		read("vpn", args)
+	}
+	if serverWords.MatchString(question) {
+		read("servers", nil)
+	}
+	broken := slices.ContainsFunc(d.Findings, func(f Finding) bool {
+		return f.Code == "module_state" && f.Status == statusProblem && f.Params["status"] != "stopped"
+	})
+	if d.Outcome == "checked" && d.Feature != "" && broken {
+		read("module_log", map[string]string{"feature": d.Feature})
+	}
 }
 
 // LookInto is the looking without the web around it, for measuring a model.

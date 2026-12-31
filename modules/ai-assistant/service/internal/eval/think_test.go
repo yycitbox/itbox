@@ -112,13 +112,19 @@ a line of totals
 func TestScenarioStatesDoNotContradictThemselves(t *testing.T) {
 	for _, s := range Scenarios() {
 		state := s.State()
-		down := map[string]bool{}
+		down, broken := map[string]bool{}, map[string]bool{}
 		for _, m := range state.Modules {
+			if m.Status == "restarting" || m.Status == "error" {
+				broken[m.Name] = true
+			}
 			if m.Status == "stopped" {
 				down[m.Name] = true
 			}
 		}
 		for _, c := range state.Checks {
+			if broken[c.Name] && c.Status == "ok" {
+				t.Errorf("%s: %s is broken but its health line says %s", s.Name, c.Name, c.Detail)
+			}
 			if down[c.Name] {
 				t.Errorf("%s: %s is stopped but has a health line: %s", s.Name, c.Name, c.Detail)
 			}
