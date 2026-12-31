@@ -107,6 +107,25 @@ type modelChoice struct {
 	Unfit      string `json:"unfit,omitempty"`
 }
 
+// hardware adds to the server's figures the graphics card, which only the
+// platform can see. An older platform, or one that can't say, means no card.
+func (a *App) hardware(r *http.Request) Hardware {
+	h := a.Hardware()
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	var card struct {
+		Supported bool    `json:"supported"`
+		On        bool    `json:"on"`
+		State     string  `json:"state"`
+		MemoryGB  float64 `json:"memory_gb"`
+	}
+	status, err := a.asPerson(r.WithContext(ctx), adminCookie, a.Platform+"/api/modules/ai-assistant/gpu", &card)
+	if err == nil && status == http.StatusOK && card.Supported && card.On && card.State == "ready" {
+		h.CardGB = card.MemoryGB
+	}
+	return h
+}
+
 func (a *App) adminStatus(w http.ResponseWriter, r *http.Request) {
 	chosen, ok, err := a.chosen(r.Context())
 	if err != nil {
@@ -114,7 +133,7 @@ func (a *App) adminStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	have, engineErr := a.downloaded(r.Context())
-	hw := a.Hardware()
+	hw := a.hardware(r)
 	choices := []modelChoice{}
 	for _, m := range Models {
 		choices = append(choices, modelChoice{m, have[m.Tag], unfit(m, hw, have[m.Tag])})
@@ -157,7 +176,7 @@ func (a *App) setModel(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		have, _ := a.downloaded(r.Context())
-		if unfit(m, a.Hardware(), have[m.Tag]) != "" {
+		if unfit(m, a.hardware(r), have[m.Tag]) != "" {
 			problem(w, http.StatusConflict, "this server can't run that model")
 			return
 		}
