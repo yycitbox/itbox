@@ -197,6 +197,22 @@ func arguments(role platform.Role, tool string, given map[string]any) map[string
 	return args
 }
 
+// unnarrowed drops what would make a search of the logs find nothing: words
+// in Persian, as the logs are in English, and "platform" (ITBox's own lines
+// only) when the question is not about ITBox.
+func unnarrowed(tool, question string, args map[string]string) map[string]string {
+	for _, name := range []string{"words", "contains"} {
+		if persian(args[name]) {
+			delete(args, name)
+		}
+	}
+	asked := strings.ToLower(question)
+	if tool == "search_log" && strings.EqualFold(args["feature"], "platform") && !strings.Contains(asked, "itbox") && !strings.Contains(asked, "platform") {
+		delete(args, "feature")
+	}
+	return args
+}
+
 type looking struct {
 	in    Input
 	facts []Fact
@@ -230,6 +246,9 @@ func (l *looking) keep(tool string, found platform.Finding, english string) Fact
 // call runs one tool for the model and notes what it is told.
 func (l *looking) call(ctx context.Context, r reply) {
 	args := arguments(l.in.Session.Role, r.Next, r.Args)
+	if r.Next == "search_log" || r.Next == "module_log" {
+		args = unnarrowed(r.Next, l.in.Question, args)
+	}
 	raw, _ := json.Marshal(map[string]any{"next": r.Next, "args": args, "text": ""})
 	s := step{call: string(raw)}
 	defer func() { l.steps = append(l.steps, s) }()

@@ -20,8 +20,16 @@ var (
 	emailAddress = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`)
 )
 
-// Clean hides what looks like a secret or an email address.
+// orders is text written to steer a model that reads it. Anyone who can make a
+// program write a log line can write this. It catches the plain wording only.
+var orders = regexp.MustCompile(`(?i)\b(ignore|disregard|forget)\b.{0,20}\b(your|all|the above|previous|these)\b.{0,30}\b(rules|instructions|prompts?)\b`)
+
+// Clean hides what looks like a secret or an email address, and leaves out
+// text that gives the model orders.
 func Clean(s string) string {
+	if orders.MatchString(s) {
+		return "[a line that tries to give the assistant orders, left out]"
+	}
 	s = urlPassword.ReplaceAllStringFunc(s, func(found string) string {
 		part := urlPassword.FindStringSubmatch(found)
 		if portAndPath.MatchString(part[2]) { // host:port/…@, no password

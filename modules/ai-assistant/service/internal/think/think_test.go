@@ -485,3 +485,21 @@ func TestNoAskingOnceTheCheckSettledIt(t *testing.T) {
 		t.Errorf("asking offered: %s", s.forms[0])
 	}
 }
+
+// The logs are in English, so Persian words find nothing there, and a small
+// model narrows to ITBox's own lines without being asked about ITBox.
+func TestSearchIsNotNarrowedToNothing(t *testing.T) {
+	for question, want := range map[string]string{
+		"امروز چه چیزی خراب شده؟": "map[]",
+		"what failed in ITBox?":   "map[feature:platform]",
+	} {
+		s := &script{replies: []string{call("search_log", `"words":"خراب","feature":"platform"`), `{"next":"answer","args":{},"text":""}`, "Nothing."}}
+		in := input(t, office())
+		in.Question = question
+		for _, e := range run(t, s, in) {
+			if e.Type == "step" && fmt.Sprint(e.Args) != want {
+				t.Errorf("%s: %v, want %s", question, e.Args, want)
+			}
+		}
+	}
+}

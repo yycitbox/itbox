@@ -23,6 +23,7 @@ type Answer struct {
 	Text      string   // the opinion, or the question back
 	Unchecked bool
 	Tools     []string
+	Args      []string // what each tool was given
 	Error     string
 }
 
@@ -88,6 +89,7 @@ func Ask(ctx context.Context, engine, tag string, s Scenario) Score {
 		var e struct {
 			Type, Tool, Text, Code string
 			Unchecked              bool
+			Args                   map[string]string
 			Findings, Facts        []struct{ Code string }
 		}
 		raw, _ := json.Marshal(event)
@@ -100,6 +102,7 @@ func Ask(ctx context.Context, engine, tag string, s Scenario) Score {
 		switch e.Type {
 		case "step":
 			got.Tools = append(got.Tools, e.Tool)
+			got.Args = append(got.Args, fmt.Sprint(e.Args))
 		case "opinion", "ask":
 			got.Text, got.Unchecked = e.Text, e.Unchecked
 		case "error":
