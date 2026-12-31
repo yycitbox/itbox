@@ -148,6 +148,7 @@ func TestStaffHowQuestionReadsTheHowTo(t *testing.T) {
 	for question, wanted := range map[string]bool{
 		"how can I share a file with Ben?":         true,
 		"Can I share a file with Ben?":             true,
+		"can you delete my contract file?":        true,
 		"¿Cómo comparto un archivo con Ben?":       true,
 		"Comment partager un fichier avec Ben ?":   true,
 		"چطور یک فایل را با Ben به اشتراک بگذارم؟": true,

@@ -27,6 +27,8 @@ func TestHowToWithoutTheFeature(t *testing.T) {
 func TestHowToFindsTheSubject(t *testing.T) {
 	for topic, want := range map[string]string{
 		"how do I connect the drive on my computer?": "Connect as a drive",
+		"can you delete my contract file?":          "cannot delete",
+		"how do I delete a folder?":                 "Trash",
 		"how can I get back a deleted file?":         "Restore",
 		"how do I change my password?":               "Your account and password",
 		"how do I add the calendar to my phone?":     "Subscribe from phone/computer",

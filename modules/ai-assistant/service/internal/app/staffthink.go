@@ -19,7 +19,7 @@ import (
 // see. There is no checkup first: those read the administrator's pages.
 
 // A question about how something is done.
-var howWords = regexp.MustCompile(`(?i)\bhow (can|do|to|should|would)\b|\bcan i\b|\bis there a way\b|cómo|^\s*¿?como\b|^\s*comment\b|چطور|چگونه`)
+var howWords = regexp.MustCompile(`(?i)\bhow (can|do|to|should|would)\b|\bcan i\b|\bcan you (delete|remove|erase)\b|\bis there a way\b|cómo|^\s*¿?como\b|^\s*comment\b|چطور|چگونه`)
 
 // offered is the card for a contact, event or task the message asks for.
 type offered struct {
