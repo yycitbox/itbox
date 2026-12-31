@@ -153,3 +153,32 @@ score of right answers.
 - After a reboot the first 27B answer took 39 s.
 - 27B left chosen with the card gone: 127 s an answer on the processor.
 - Switching the card on, including the download of the card image: 118 s.
+
+### Looking further (Think) on a running ITBox, 2026-12-31
+
+qwen3.5:4b on an 8-thread laptop without a card, asked through the web server.
+The laptop is smaller than the panel allows for the Standard model, so it was
+selected in the database for this test.
+
+| Fault caused | Question | Read | Cause named | Seconds |
+|---|---|---|---|---|
+| Wiki switched off | why can't staff open the wiki? | log, features, notes | yes | 92 |
+| (follow-up) | who turned it off, and when? | audit log | yes | 123 |
+| File Share taken from a group | why can't Ann open File Share? | checkup only | yes | 80 |
+| Account locked | the same about Ben, in Persian | checkup, notes | yes, in Persian | 90 |
+| none | who changed something this week? | audit log, twice | yes, partly: 33 facts left out | 163 |
+
+Lines arrive one by one. The first step or finding shows after 19 to 54 s.
+Closing the connection cancels the engine's work at once. No opinion was marked
+as unchecked. These are a handful of questions, not the scenario score.
+
+Faults found with the real model, fixed with a test each:
+
+- successful sign-ins filled "who changed";
+- it asked the administrator for things a tool can read;
+- it answered an old change instead of how things stand now;
+- a Persian question was answered in English;
+- it wrote `all` and `{7}` as filters, so nothing was read;
+- the same fact was listed twice.
+
+Each question was run on the build of the moment, not all on the final one.

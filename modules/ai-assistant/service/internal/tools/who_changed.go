@@ -13,7 +13,7 @@ const auditPage = 200
 
 var whoChanged = Tool{
 	Name: "who_changed", Role: platform.Admin, run: runWhoChanged,
-	About: "the audit log: who did what and when, newest first",
+	About: "the audit log: who changed what and when, newest first",
 	Params: []Param{
 		{Name: "about", About: "only actions on this account, feature or kind of thing"},
 		{Name: "person", About: "only what this username did"},
@@ -56,9 +56,15 @@ func runWhoChanged(ctx context.Context, c *call) error {
 	if !ok {
 		return nil
 	}
+	// Sign-ins change nothing: they are shown only when they are asked about.
+	signIns := contains(c.args["about"], "login") || contains(c.args["about"], "sign")
 	found := 0
 	for _, e := range page.Entries {
 		if e.Action == "module-logs" { // a read, which this assistant also does
+			continue
+		}
+		signIn := (e.Action == "login" || e.Action == "portal-login") && e.Status < 400
+		if signIn && !signIns {
 			continue
 		}
 		actor, code := e.Actor, "change"
@@ -76,7 +82,7 @@ func runWhoChanged(ctx context.Context, c *call) error {
 		case e.Status >= 400:
 			code = "change_refused"
 		}
-		if !about(e.Action+" "+e.Target) || !by(e.Actor, actor) {
+		if !(signIn || about(e.Action+" "+e.Target)) || !by(e.Actor, actor) {
 			continue
 		}
 		c.add(platform.StatusInfo, code, "at", seconds(e.At), "actor", actor, "what", strings.TrimSpace(e.Action+" "+e.Target))

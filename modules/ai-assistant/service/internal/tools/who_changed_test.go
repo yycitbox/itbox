@@ -36,14 +36,29 @@ func TestWhoChangedSaysWhenNotAllWasRead(t *testing.T) {
 	}
 }
 
+// Signing in changes nothing: a day of it would crowd out what did change.
+func TestWhoChangedLeavesOutSignIns(t *testing.T) {
+	state := &fakeplatform.State{Audit: []fakeplatform.AuditEntry{
+		{At: "2026-12-30T09:00:00Z", Actor: "boss@corp.test", ActorKind: "admin", Action: "login", Status: 200},
+		{At: "2026-12-30T08:30:00Z", Actor: "sara.k", ActorKind: "employee", Action: "portal-login", Status: 200},
+		{At: "2026-12-30T08:00:00Z", Actor: "boss@corp.test", ActorKind: "admin", Action: "disable-module", Target: "wiki", Status: 200},
+	}}
+	got := facts(t, state, "who_changed", nil)
+	has(t, got, "disable-module")
+	hasNot(t, got, "did login", "portal-login")
+	for _, about := range []string{"login", "sign in"} {
+		has(t, facts(t, state, "who_changed", map[string]string{"about": about}), "did login", "portal-login")
+	}
+}
+
 // Reading a feature's log is recorded too. It changes nothing, and the
 // assistant's own reading must not crowd out the changes.
 func TestWhoChangedLeavesOutLogReading(t *testing.T) {
 	state := &fakeplatform.State{Audit: []fakeplatform.AuditEntry{
 		{At: "2026-12-30T09:00:00.881673Z", Actor: "x", Action: "module-logs", Target: "wiki", Status: 200},
-		{At: "2026-12-30T08:00:00.5Z", Actor: "x", Action: "login", Status: 200},
+		{At: "2026-12-30T08:00:00.5Z", Actor: "x", Action: "enable-module", Status: 200},
 	}}
 	got := facts(t, state, "who_changed", nil)
-	has(t, got, "2026-12-30T08:00:00Z: x did login.")
+	has(t, got, "2026-12-30T08:00:00Z: x did enable-module.")
 	hasNot(t, got, "module-logs")
 }

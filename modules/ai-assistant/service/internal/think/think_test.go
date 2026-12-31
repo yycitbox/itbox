@@ -2,6 +2,7 @@ package think
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -19,12 +20,15 @@ import (
 type script struct {
 	replies []string
 	sent    [][]Message
+	forms   []string // the reply form sent with each call
 	then    string // said when the replies run out; empty repeats nothing
 	fail    int    // this call (from 1) errors
 }
 
 func (s *script) model(ctx context.Context, messages []Message, maxTokens int, schema any) (string, error) {
 	s.sent = append(s.sent, slices.Clone(messages))
+	form, _ := json.Marshal(schema)
+	s.forms = append(s.forms, string(form))
 	if len(s.sent) == s.fail {
 		return "", errors.New("engine broke")
 	}
@@ -196,11 +200,78 @@ func TestBadRepliesEndTheLooking(t *testing.T) {
 	}
 }
 
-func TestAskStopsThere(t *testing.T) {
-	s := &script{replies: []string{`{"next":"ask","args":{},"text":"Which Sara?"}`}}
+// A question before anything was read is usually one a tool could answer: the
+// model is sent to look once, and may then ask.
+func TestAskBeforeLookingIsSentBack(t *testing.T) {
+	ask := `{"next":"ask","args":{},"text":"Which Sara?"}`
+	s := &script{replies: []string{ask, ask}}
 	events := run(t, s, input(t, office()))
-	if types(events) != "ask" || events[0].Text != "Which Sara?" || len(s.sent) != 1 {
-		t.Errorf("%+v, %d calls", events, len(s.sent))
+	if types(events) != "ask" || events[0].Text != "Which Sara?" || len(s.sent) != 2 {
+		t.Fatalf("%+v, %d calls", events, len(s.sent))
+	}
+	if !strings.Contains(text(s.sent[1]), "Read it yourself") {
+		t.Errorf("the model was not sent to look: %s", text(s.sent[1]))
+	}
+}
+
+func TestAskAfterLookingStopsThere(t *testing.T) {
+	s := &script{replies: []string{call("health", ""), `{"next":"ask","args":{},"text":"Which Sara?"}`}}
+	if got := types(run(t, s, input(t, office()))); got != "step facts ask" || len(s.sent) != 2 {
+		t.Errorf("%s after %d calls", got, len(s.sent))
+	}
+}
+
+// A question naming a feature leaves nothing to ask: the model is not offered
+// it until a tool finds the person or the feature unclear.
+func TestAskIsOfferedOnlyWhenSomethingIsUnclear(t *testing.T) {
+	state := office()
+	state.Users = []fakeplatform.User{{Username: "sara.k", Name: "Sara Kim"}, {Username: "sara.m", Name: "Sara Moss"}}
+	ask := `{"next":"ask","args":{},"text":"Which Sara?"}`
+	s := &script{replies: []string{ask, call("access", `"person":"sara","feature":"wiki"`), ask}}
+	in := input(t, state)
+	in.Features = []string{"Wiki"}
+	if got := types(run(t, s, in)); got != "step facts ask" {
+		t.Fatal(got)
+	}
+	if strings.Contains(s.forms[0], `"ask"`) || !strings.Contains(s.forms[2], `"ask"`) {
+		t.Errorf("first %s\nafter %s", s.forms[0], s.forms[2])
+	}
+}
+
+// A small model answers a Persian question in English unless it is told the
+// language next to the facts.
+func TestPersianQuestionAsksForPersian(t *testing.T) {
+	for question, want := range map[string]bool{"چرا ویکی کار نمی‌کند؟": true, "why is the wiki broken?": false} {
+		s := &script{}
+		in := input(t, office())
+		in.Question, in.Quick = question, quick(1)
+		run(t, s, in)
+		if got := strings.Contains(text(s.sent[len(s.sent)-1]), "Write your answer in Persian"); got != want {
+			t.Errorf("%s: %v", question, got)
+		}
+	}
+}
+
+// Small models write "all" for no filter and keep the braces of a template.
+func TestArgumentsAreTidied(t *testing.T) {
+	got := arguments("who_changed", map[string]any{"about": "all", "person": "any", "days": "{7}"})
+	if len(got) != 1 || got["days"] != "7" {
+		t.Errorf("%v", got)
+	}
+}
+
+// Two calls written differently can read the same thing: it is shown once.
+func TestFactsAlreadyFoundAreNotRepeated(t *testing.T) {
+	s := &script{replies: []string{call("health", ""), call("features", `"feature":"wiki"`), call("features", "")}}
+	events := run(t, s, input(t, office()))
+	if got := types(events); got != "step facts step facts step opinion" {
+		t.Fatal(got)
+	}
+	if got := factNumbers(events); !slices.Equal(got, []int{1, 2}) {
+		t.Errorf("facts %v", got)
+	}
+	if !strings.Contains(text(s.sent[3]), "Nothing new") {
+		t.Errorf("the model was not told: %s", text(s.sent[3]))
 	}
 }
 

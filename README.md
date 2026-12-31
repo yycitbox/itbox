@@ -1017,6 +1017,9 @@ model (and, once, the card version of the engine).
   ordinary code reads the platform with the admin's session and decides what is
   wrong, and the page lists what was checked. It changes nothing. The light model
   picks the wrong check about one time in five (see [AI-EVAL](docs/AI-EVAL.md)).
+  With the Standard model or better it looks further: it chooses what to read,
+  shows each step (with a Stop button) and ends with an opinion, marked if it
+  says something that was not checked. Without a card this takes one to three minutes.
 - **Staff (`/portal/assistant`)** ask questions and get answers from the wiki
   pages they may read, with links to those pages.
 - **Adding a contact by chat**: "add Sara from Acme, 403 555 0100" shows a

@@ -3,6 +3,7 @@ package think
 import (
 	"fmt"
 	"strings"
+	"unicode"
 )
 
 // What the model is sent each time. Its memory is small, so old results are
@@ -142,6 +143,15 @@ func (l *looking) opinionMessages() []Message {
 			lines = append(lines[:len(lines):len(lines)], cut(i, facts)...)
 		}
 		messages := append([]Message{{"system", opinionPrompt}}, history...)
-		return append(messages, Message{"user", l.question() + "\n\nFACTS:\n" + strings.Join(lines, "\n")})
+		asked := l.question() + "\n\nFACTS:\n" + strings.Join(lines, "\n")
+		if persian(l.in.Question) {
+			asked += "\n\nWrite your answer in Persian (فارسی)."
+		}
+		return append(messages, Message{"user", asked})
 	})
+}
+
+// persian reports whether the question is written in Persian letters.
+func persian(s string) bool {
+	return strings.ContainsFunc(s, func(r rune) bool { return unicode.Is(unicode.Arabic, r) })
 }
