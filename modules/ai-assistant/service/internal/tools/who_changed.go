@@ -15,7 +15,7 @@ var whoChanged = Tool{
 	Name: "who_changed", Role: platform.Admin, run: runWhoChanged,
 	About: "the audit log: who changed what and when, newest first",
 	Params: []Param{
-		{Name: "about", About: "only actions on this account, feature or kind of thing"},
+		{Name: "about", About: "only actions on this account, feature or kind of thing; sign-ins that worked are left out unless you write sign in"},
 		{Name: "person", About: "only what this username did"},
 		{Name: "days", About: "how far back, 1 to 30; 7 if empty"},
 	},
@@ -56,15 +56,25 @@ func runWhoChanged(ctx context.Context, c *call) error {
 	if !ok {
 		return nil
 	}
-	// Sign-ins change nothing: they are shown only when they are asked about.
-	signIns := contains(c.args["about"], "login") || contains(c.args["about"], "sign")
+	// Sign-ins that worked change nothing: they are shown only when asked
+	// about. Then the other words of about narrow them.
+	rest, signIns := aboutSignIns(c.args["about"])
+	signInAbout, ok := c.aboutMatcher(ctx, rest)
+	if !ok {
+		return nil
+	}
 	found := 0
 	for _, e := range page.Entries {
 		if e.Action == "module-logs" { // a read, which this assistant also does
 			continue
 		}
-		signIn := (e.Action == "login" || e.Action == "portal-login") && e.Status < 400
-		if signIn && !signIns {
+		action := strings.TrimPrefix(e.Action, "portal-")
+		signIn := action == "login" || action == "login-failed" || action == "login-blocked"
+		if signIns && signIn {
+			if !signInAbout(e.Action+" "+e.Target+" "+e.Actor) || !by(e.Actor, e.Actor) {
+				continue
+			}
+		} else if action == "login" && e.Status < 400 {
 			continue
 		}
 		actor, code := e.Actor, "change"
@@ -82,7 +92,7 @@ func runWhoChanged(ctx context.Context, c *call) error {
 		case e.Status >= 400:
 			code = "change_refused"
 		}
-		if !(signIn || about(e.Action+" "+e.Target)) || !by(e.Actor, actor) {
+		if !(signIns && signIn) && (!about(e.Action+" "+e.Target) || !by(e.Actor, actor)) {
 			continue
 		}
 		c.add(platform.StatusInfo, code, "at", seconds(e.At), "actor", actor, "what", strings.TrimSpace(e.Action+" "+e.Target))
@@ -100,6 +110,22 @@ func runWhoChanged(ctx context.Context, c *call) error {
 		c.add(platform.StatusInfo, "no_changes", "filter", strings.Join(looked, ", "))
 	}
 	return nil
+}
+
+// aboutSignIns reports whether about asks for sign-ins, and what else it says.
+func aboutSignIns(about string) (rest string, asked bool) {
+	words := platform.Words(about)
+	in := slices.Contains(words, "in")
+	var others []string
+	for _, w := range words {
+		switch {
+		case w == "sign" || w == "signin" || w == "signins" || w == "login" || w == "logins" || w == "log" && in:
+			asked = true
+		case w != "in" && w != "ins":
+			others = append(others, w)
+		}
+	}
+	return strings.Join(others, " "), asked
 }
 
 // aboutMatcher tells whether an entry is about what was asked: by its words,

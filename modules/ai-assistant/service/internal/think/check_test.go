@@ -16,6 +16,8 @@ func TestUnchecked(t *testing.T) {
 	}{
 		{"The disk is almost full [1].", "", false},
 		{"See [1][3] and [2, 3].", "", false},
+		{"See [1,2] and [1-3] and [۱،۲].", "", false},
+		{"See [2,9].", "", true},
 		{"Restart it [9].", "", true},
 		{"The disk is 94% used [1].", "", false},
 		{"The disk is 80% used.", "", true},

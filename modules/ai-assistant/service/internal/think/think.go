@@ -49,6 +49,7 @@ type Input struct {
 	Quick            []Known
 	Session          platform.Session
 	People, Features []string      // names the opinion check knows
+	Unclear          bool          // the quick check found the name is shared
 	Tokens           int           // the model's memory
 	Time             time.Duration // for the whole question
 }
@@ -122,7 +123,13 @@ type reply struct {
 // clear reports whether there is nothing to ask the person: the question names
 // a feature, and no tool has found who or what is meant to be uncertain.
 func (l *looking) clear() bool {
-	if slices.ContainsFunc(l.facts, func(f Fact) bool {
+	accounts := 0
+	for _, f := range l.facts {
+		if f.Tool == "find_person" && f.Code == "account" {
+			accounts++
+		}
+	}
+	if l.in.Unclear || accounts > 1 || slices.ContainsFunc(l.facts, func(f Fact) bool {
 		return f.Code == "which_person" || f.Code == "no_account" || f.Code == "no_feature"
 	}) {
 		return false
@@ -175,11 +182,14 @@ func (l *looking) wording() []string {
 	return all
 }
 
+func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
+
 // keep numbers new facts and returns them.
 func (l *looking) keep(tool string, found platform.Finding, english string) Fact {
 	f := Fact{N: len(l.facts) + 1, Tool: tool, Finding: found}
 	l.facts = append(l.facts, f)
-	l.said = append(l.said, line(f, english))
+	// One fact, one line, wherever its words came from.
+	l.said = append(l.said, line(f, oneLine(english)))
 	return f
 }
 
@@ -208,7 +218,7 @@ func (l *looking) call(ctx context.Context, r reply) {
 	}
 	var new []Fact
 	for _, f := range found {
-		english := tools.English(f)
+		english := oneLine(tools.English(f))
 		if slices.Contains(l.wording(), english) {
 			continue
 		}

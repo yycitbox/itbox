@@ -14,16 +14,16 @@ import (
 // when they cite or name something that was never looked at.
 
 var (
-	citation   = regexp.MustCompile(`\[\s*\d+(\s*[,،]\s*\d+)*\s*\]`)
+	citation   = regexp.MustCompile(`\[\s*\d+(\s*[,،–-]\s*\d+)*\s*\]`)
 	listMarker = regexp.MustCompile(`(?m)^\s*\d+[.)]\s`)
 	number     = regexp.MustCompile(`\d+(\.\d+)?`)
 	comma      = regexp.MustCompile(`(\d)[,٫](\d)`)
 	bracketed  = regexp.MustCompile(`^(.*?) \((.*)\)$`)
 )
 
-// ascii writes Persian and Arabic digits, and a decimal comma, one way.
-func ascii(s string) string {
-	s = strings.Map(func(r rune) rune {
+// digits writes Persian and Arabic digits one way.
+func digits(s string) string {
+	return strings.Map(func(r rune) rune {
 		switch {
 		case r >= '۰' && r <= '۹':
 			return '0' + r - '۰'
@@ -32,8 +32,10 @@ func ascii(s string) string {
 		}
 		return r
 	}, s)
-	return comma.ReplaceAllString(s, "$1.$2")
 }
+
+// decimals writes a decimal comma as a point.
+func decimals(s string) string { return comma.ReplaceAllString(s, "$1.$2") }
 
 func numbers(s string) []string {
 	found := number.FindAllString(s, -1)
@@ -65,7 +67,7 @@ func whole(s, part string) bool {
 // unchecked reports whether the opinion cites a fact that isn't there, or has
 // a number, a person or a feature that is in no fact and not in the question.
 func unchecked(opinion, question string, facts []string, people, features []string) bool {
-	text, known := ascii(opinion), ascii(strings.Join(facts, "\n")+"\n"+question)
+	text, known := digits(opinion), decimals(digits(strings.Join(facts, "\n")+"\n"+question))
 
 	for _, c := range citation.FindAllString(text, -1) {
 		for _, n := range numbers(c) {
@@ -74,7 +76,8 @@ func unchecked(opinion, question string, facts []string, people, features []stri
 			}
 		}
 	}
-	said := listMarker.ReplaceAllString(citation.ReplaceAllString(text, " "), " ")
+	// Citations go first: the comma in [1,2] is not a decimal one.
+	said := decimals(listMarker.ReplaceAllString(citation.ReplaceAllString(text, " "), " "))
 	have := numbers(known)
 	for _, n := range numbers(said) {
 		if !slices.Contains(have, n) {

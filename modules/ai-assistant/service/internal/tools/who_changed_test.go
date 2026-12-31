@@ -62,3 +62,24 @@ func TestWhoChangedLeavesOutLogReading(t *testing.T) {
 	has(t, got, "2026-12-30T08:00:00Z: x did enable-module.")
 	hasNot(t, got, "module-logs")
 }
+
+// Asked about signing in, the failures are what matter most, and a name still
+// narrows them.
+func TestWhoChangedSignInsKeepFailuresAndFilters(t *testing.T) {
+	state := &fakeplatform.State{Audit: []fakeplatform.AuditEntry{
+		{At: "2026-12-30T09:00:00Z", Actor: "x@y.test", ActorKind: "admin", Action: "login-failed", Status: 401},
+		{At: "2026-12-30T08:30:00Z", Actor: "sara.k", ActorKind: "employee", Action: "portal-login", Status: 200},
+		{At: "2026-12-30T08:00:00Z", Actor: "ben", ActorKind: "employee", Action: "portal-login", Status: 200},
+		{At: "2026-12-30T07:00:00Z", Actor: "x@y.test", ActorKind: "admin", Action: "disable-module", Target: "wiki", Status: 200},
+	}}
+	all := facts(t, state, "who_changed", map[string]string{"about": "sign in"})
+	has(t, all, "failed to sign in", "sara.k", "ben did portal-login")
+	hasNot(t, all, "disable-module")
+	ben := facts(t, state, "who_changed", map[string]string{"about": "ben sign-in"})
+	has(t, ben, "ben did portal-login")
+	hasNot(t, ben, "sara.k")
+	has(t, facts(t, state, "who_changed", nil), "failed to sign in", "disable-module")
+	if !strings.Contains(whoChanged.Params[0].About, "sign") {
+		t.Error("the model is not told sign-ins are left out")
+	}
+}
