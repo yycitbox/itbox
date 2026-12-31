@@ -1504,8 +1504,6 @@
     "fileBig": "That file is too big to read (20 MB at most).",
     "noText": "There is no text in that file. It may be a scan.",
     "unreadable": "That file couldn’t be read. It may be damaged or locked with a password.",
-    "contactHint": "You can also add a contact by saying it, for example: “Add Sara from Acme, 403 555 0100”.",
-    "planHint": "You can also plan by saying it, for example: “Meeting with Sara Friday at 3pm” or “Remind me to order toner tomorrow”.",
     "introThink": "Ask about your work: the wiki, your files, calendar, tasks and contacts. It can be wrong, so check what it used."
   },
   "summary": {
@@ -2019,7 +2017,38 @@
     "errorModel": "The model stopped. What was found is below.",
     "errorTimeout": "It took too long. What was found is below.",
     "needsBigger": "Looking further needs the Standard model or better.",
-    "you": "You:",
-    "fresh": "New conversation"
+    "you": "You:"
+  },
+  "chats": {
+    "title": "Chats",
+    "new": "New chat",
+    "today": "Today",
+    "earlier": "Earlier",
+    "older": "Show older",
+    "options": "Options for {title}",
+    "name": "Name of the chat",
+    "save": "Save",
+    "cancel": "Cancel",
+    "rename": "Rename",
+    "delete": "Delete",
+    "sure": "Delete this chat?",
+    "copy": "Copy",
+    "copied": "Copied",
+    "unsaved": "This answer was not saved.",
+    "gone": "This chat was deleted. Ask again to start a new one.",
+    "card": {
+      "contact": "A contact card was offered here. Ask again to get the form.",
+      "event": "An event card was offered here. Ask again to get the form.",
+      "task": "A task card was offered here. Ask again to get the form."
+    },
+    "examples": {
+      "wiki": "What does the wiki say about leave?",
+      "files": "Which files did I change last week?",
+      "calendar": "What is on my calendar tomorrow?",
+      "tasks": "What tasks do I have?",
+      "contacts": "Who is in my contacts?",
+      "write": "Write a short reminder to a colleague"
+    },
+    "working": "This question is still being answered. Open the chat again in a moment."
   }
 }

@@ -34,10 +34,10 @@ type offered struct {
 
 func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 	var in struct {
-		Question string       `json:"question"`
-		History  []think.Turn `json:"history"`
-		Pending  string       `json:"pending"`
-		Today    string       `json:"today"`
+		Question string `json:"question"`
+		Chat     int64  `json:"chat"`
+		Pending  string `json:"pending"`
+		Today    string `json:"today"`
 	}
 	if !read(w, r, &in) {
 		return
@@ -46,9 +46,6 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 	if in.Question == "" || len([]rune(in.Question)) > maxQuestion {
 		problem(w, http.StatusBadRequest, "a question of up to 1000 characters is needed")
 		return
-	}
-	for i := range in.History {
-		in.History[i].Question = cut(in.History[i].Question, maxQuestion)
 	}
 	// The proxy checks this too; it is repeated in case it is ever bypassed.
 	if ok, err := a.mayUse(r, "ai-assistant"); err != nil || !ok {
@@ -75,6 +72,13 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 	}
 	defer a.leave(who)
 
+	owner := staffOwner(user)
+	_, before, ok := a.earlier(w, r, owner, in.Chat)
+	if !ok {
+		return
+	}
+	history := turns(before, 6)
+
 	// "her email is …" adds to the unsaved card, as in the plain chat.
 	text := in.Question
 	if in.Pending != "" && addsTo(in.Question) {
@@ -93,14 +97,28 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 		}
 	}
 
+	ctx := r.Context()
+	rec := a.record(ctx, owner, in.Chat, "", in.Question)
+	defer rec.finish(ctx)
 	s, end := begin(w)
 	defer end()
-	if card != nil {
-		s.send(offered{Type: "offer", Contact: card["contact"], Plan: card["plan"], Request: text})
+	s.send(rec.opening())
+	send := func(e any) {
+		rec.saw(e)
+		s.send(e)
+	}
+	done := func() {
+		if !rec.finish(ctx) && rec.message != 0 {
+			s.send(chatLine{Type: "unsaved"})
+		}
 		s.send(line{Type: "done"})
+	}
+	if card != nil {
+		rec.detail.Card = cardKind(card["contact"], card["plan"])
+		s.send(offered{Type: "offer", Contact: card["contact"], Plan: card["plan"], Request: text})
+		done()
 		return
 	}
-	ctx := r.Context()
 	select {
 	case a.one <- struct{}{}:
 	default:
@@ -119,13 +137,13 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 	if _, err := time.Parse(time.DateOnly, today); err != nil {
 		today = time.Now().Format(time.DateOnly)
 	}
-	talked, err := a.talk(ctx, model, in.Question, in.History, today, s.send)
+	talked, err := a.talk(ctx, model, in.Question, history, today, send)
 	if !talked && err == nil {
-		err = a.lookThrough(ctx, r, model, in.Question, in.History, today, func(e any) {
+		err = a.lookThrough(ctx, r, model, in.Question, history, today, func(e any) {
 			if step, ok := e.(think.Event); ok && step.Type == "step" {
 				used = append(used, step.Tool)
 			}
-			s.send(e)
+			send(e)
 		})
 		if len(used) == 0 {
 			used = []string{"nothing"}
@@ -142,9 +160,9 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 		if errors.Is(err, context.DeadlineExceeded) {
 			code = "timeout"
 		}
-		s.send(think.Event{Type: "error", Code: code})
+		send(think.Event{Type: "error", Code: code})
 	}
-	s.send(line{Type: "done"})
+	done()
 }
 
 // lookThrough lets the model look, with the person's own session and tools.

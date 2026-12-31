@@ -1504,8 +1504,6 @@
     "fileBig": "Ce fichier est trop volumineux (20 Mo au maximum).",
     "noText": "Ce fichier ne contient pas de texte. C’est peut-être une numérisation.",
     "unreadable": "Impossible de lire ce fichier. Il est peut-être endommagé ou protégé par mot de passe.",
-    "contactHint": "Vous pouvez aussi ajouter un contact en le disant, par exemple : « Ajoute Sara de Acme, 403 555 0100 ».",
-    "planHint": "Vous pouvez aussi planifier en le disant, par exemple : « Meeting with Sara Friday at 3pm » ou « Remind me to order toner tomorrow ».",
     "introThink": "Posez une question sur votre travail : le wiki, vos fichiers, agenda, tâches et contacts. Il peut se tromper ; vérifiez ce qu’il a utilisé."
   },
   "summary": {
@@ -2019,7 +2017,38 @@
     "errorModel": "Le modèle s’est arrêté. Ce qui a été trouvé est ci-dessous.",
     "errorTimeout": "Cela a pris trop de temps. Ce qui a été trouvé est ci-dessous.",
     "needsBigger": "Pour chercher plus loin, il faut le modèle Standard ou mieux.",
-    "you": "Vous :",
-    "fresh": "Nouvelle conversation"
+    "you": "Vous :"
+  },
+  "chats": {
+    "title": "Discussions",
+    "new": "Nouvelle discussion",
+    "today": "Aujourd’hui",
+    "earlier": "Plus tôt",
+    "older": "Voir les plus anciennes",
+    "options": "Options de {title}",
+    "name": "Nom de la discussion",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "rename": "Renommer",
+    "delete": "Supprimer",
+    "sure": "Supprimer cette discussion ?",
+    "copy": "Copier",
+    "copied": "Copié",
+    "unsaved": "Cette réponse n’a pas été enregistrée.",
+    "gone": "Cette discussion a été supprimée. Reposez la question pour en commencer une nouvelle.",
+    "card": {
+      "contact": "Une fiche de contact était proposée ici. Redemandez pour avoir le formulaire.",
+      "event": "Un événement était proposé ici. Redemandez pour avoir le formulaire.",
+      "task": "Une tâche était proposée ici. Redemandez pour avoir le formulaire."
+    },
+    "examples": {
+      "wiki": "Que dit le wiki sur les congés ?",
+      "files": "Quels fichiers ai-je modifiés la semaine dernière ?",
+      "calendar": "Qu’ai-je demain dans mon agenda ?",
+      "tasks": "Quelles sont mes tâches ?",
+      "contacts": "Qui est dans mes contacts ?",
+      "write": "Écris un court rappel à un collègue"
+    },
+    "working": "La réponse à cette question est en cours. Rouvrez la discussion dans un instant."
   }
 }

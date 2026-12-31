@@ -49,7 +49,7 @@ it('shows what it looks at, then the answer with what it used', async () => {
   const w = await page()
   await ask(w, 'how do I ask for leave?')
   expect(s.spy.mock.calls[0][0]).toBe('/portal/ai/think')
-  expect(s.spy.mock.calls[0][1]).toMatchObject({ question: 'how do I ask for leave?', history: [] })
+  expect(s.spy.mock.calls[0][1]).toMatchObject({ question: 'how do I ask for leave?' })
   await s.send({ type: 'step', tool: 'wiki' }, found)
   expect(w.text()).toContain('Wiki pages')
   expect(w.find('button.stop').exists()).toBe(true)
@@ -59,7 +59,7 @@ it('shows what it looks at, then the answer with what it used', async () => {
   expect(w.get('details').text()).toContain('Wiki page Leave: Two weeks before.')
   expect(w.find('button.stop').exists()).toBe(false)
   await ask(w, 'and part-time?')
-  expect(s.spy.mock.calls[1][1]).toMatchObject({ history: [{ question: 'how do I ask for leave?', answer: 'Two weeks before [1].' }] })
+  expect(s.spy.mock.calls[1][1]).toMatchObject({ question: 'and part-time?' })
   expect(post).not.toHaveBeenCalled()
 })
 

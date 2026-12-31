@@ -46,7 +46,8 @@ func (f *fixture) staffAsk(token, question string) (int, []map[string]any) {
 	lines := bufio.NewScanner(res.Body)
 	for lines.Scan() {
 		var e map[string]any
-		if json.Unmarshal(lines.Bytes(), &e) == nil && e["type"] != nil {
+		// The line naming the chat is tested with the history.
+		if json.Unmarshal(lines.Bytes(), &e) == nil && e["type"] != nil && e["type"] != "chat" {
 			events = append(events, e)
 		}
 	}
@@ -192,9 +193,9 @@ func (f *fixture) staffPost(body string) {
 // asked: left to itself it looks ahead.
 func TestStaffPastQuestionReadsThePast(t *testing.T) {
 	for question, wanted := range map[string]bool{
-		"what did I have last week in my calendar?": true,
-		"Which meetings did I have yesterday?":      true,
-		"what is in my calendar this week?":         false,
+		"what did I have last week in my calendar?":   true,
+		"Which meetings did I have yesterday?":        true,
+		"what is in my calendar this week?":           false,
 		"how many days of leave did I get last year?": false,
 	} {
 		f, state := staffed(t)

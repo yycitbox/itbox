@@ -35,6 +35,16 @@ func pickReply(checkup, person, feature string) string {
 	return fmt.Sprintf(`{"checkup":%q,"person":%q,"feature":%q}`, checkup, person, feature)
 }
 
+// asked is an administrator's chat with one question already in it.
+func (f *fixture) asked(question string) int64 {
+	f.t.Helper()
+	chat, _, _, err := f.a.Chats.Start(f.t.Context(), "admin:boss@example.test", 0, "", question)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return chat.ID
+}
+
 // check asks as the admin and returns the reply as text too.
 func (f *fixture) check(body string, replies ...string) (map[string]any, string) {
 	f.t.Helper()
@@ -109,7 +119,7 @@ func TestCheckAsksWhichPerson(t *testing.T) {
 
 func TestCheckRemembersTheEarlierQuestion(t *testing.T) {
 	f := asking(t)
-	out, raw := f.check(`{"question":"and what can he use?","previous":"why can't Ali log in"}`, pickReply("person_access", "Ali", ""))
+	out, raw := f.check(fmt.Sprintf(`{"question":"and what can he use?","chat":%d}`, f.asked("why can't Ali log in")), pickReply("person_access", "Ali", ""))
 	if out["person"] != "Ali Rezaei" {
 		t.Errorf("got %s", raw)
 	}
@@ -168,7 +178,7 @@ func TestThePickPromptNamesNoModuleInPassing(t *testing.T) {
 func TestCheckDoesNotCarryAPersonOverToAnotherQuestion(t *testing.T) {
 	f := asking(t)
 	for _, q := range []string{"why can't Nima log in", "nobody can log in"} {
-		out, raw := f.check(`{"question":"`+q+`","previous":"why can't Ali log in"}`, pickReply("sign_in", "Ali", ""))
+		out, raw := f.check(fmt.Sprintf(`{"question":%q,"chat":%d}`, q, f.asked("why can't Ali log in")), pickReply("sign_in", "Ali", ""))
 		if out["outcome"] != "no_person" {
 			t.Errorf("%s: %s", q, raw)
 		}

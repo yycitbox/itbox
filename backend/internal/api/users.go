@@ -469,6 +469,9 @@ func registerUsers(api huma.API, s *Server) {
 		if err := s.leaveTaskBoards(ctx, strings.ToLower(in.Body.Username)); err != nil {
 			log.Printf("clear task boards for new user %s: %v", in.Body.Username, err)
 		}
+		if err := s.forgetChats(ctx, in.Body.Username); err != nil {
+			log.Printf("clear assistant chats for new user %s: %v", in.Body.Username, err)
+		}
 		if err := s.forgetMail(ctx, strings.ToLower(in.Body.Username)); err != nil {
 			log.Printf("clear mail accounts for new user %s: %v", in.Body.Username, err)
 		}
@@ -681,6 +684,9 @@ func registerUsers(api huma.API, s *Server) {
 		// again, and a later user of this name can't inherit the boards.
 		if err := s.leaveTaskBoards(ctx, in.Username); err != nil {
 			return nil, internalError("remove user from task boards", err)
+		}
+		if err := s.forgetChats(ctx, in.Username); err != nil {
+			return nil, internalError("remove user's assistant chats", err)
 		}
 		if err := s.forgetMail(ctx, strings.ToLower(in.Username)); err != nil {
 			return nil, internalError("remove user's mail accounts", err)

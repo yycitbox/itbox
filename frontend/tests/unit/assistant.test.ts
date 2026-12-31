@@ -9,7 +9,7 @@ import TranscriptSummary from '../../src/components/TranscriptSummary.vue'
 
 afterEach(() => vi.restoreAllMocks())
 
-const global = { stubs: { RouterLink: RouterLinkStub } }
+const global = { stubs: { RouterLink: RouterLinkStub }, plugins: [createPinia()] }
 const ask = async (w: ReturnType<typeof mount>, text: string) => {
   await w.get('textarea').setValue(text)
   await w.get('form').trigger('submit')
@@ -18,14 +18,14 @@ const ask = async (w: ReturnType<typeof mount>, text: string) => {
 
 it('answers with links to the pages, and sends the earlier exchange along', async () => {
   vi.spyOn(api, 'get').mockResolvedValue({ ready: true })
-  const post = vi.spyOn(api, 'post').mockResolvedValue({ answer: 'Three weeks.', sources: [{ path: 'hr/leave', title: 'Leave' }] })
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ chat: 5, title: 'How early?', answer: 'Three weeks.', sources: [{ path: 'hr/leave', title: 'Leave' }] })
   const w = mount(Assistant, { global })
   await flushPromises()
   await ask(w, 'How early?')
   expect(w.text()).toContain('Three weeks.')
   expect(w.findComponent(RouterLinkStub).props('to')).toEqual({ name: 'portal-wiki', params: { pathMatch: ['hr', 'leave'] } })
   await ask(w, 'And part-time?')
-  expect(post).toHaveBeenLastCalledWith('/portal/ai/ask', { question: 'And part-time?', today: expect.any(String), history: [{ question: 'How early?', answer: 'Three weeks.' }] })
+  expect(post).toHaveBeenLastCalledWith('/portal/ai/ask', { question: 'And part-time?', today: expect.any(String), chat: 5 })
 })
 
 it('says plainly why there is no answer, and keeps the question', async () => {
@@ -44,11 +44,11 @@ it('asks about one file and shows the paragraphs it read', async () => {
   const post = vi.spyOn(api, 'post').mockResolvedValue({ answer: '90 days.', partial: true, passages: [{ page: 4, text: 'Ninety days notice.' }] })
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/portal/assistant', name: 'portal-assistant', component: Assistant }] })
   await router.push('/portal/assistant?file=ann/contract.pdf')
-  const w = mount(Assistant, { global: { plugins: [router] } })
+  const w = mount(Assistant, { global: { plugins: [router, createPinia()] } })
   await flushPromises()
   expect(w.text()).toContain('contract.pdf')
   await ask(w, 'Notice?')
-  expect(post).toHaveBeenCalledWith('/portal/ai/file-ask', { path: 'ann/contract.pdf', question: 'Notice?', history: [] })
+  expect(post).toHaveBeenCalledWith('/portal/ai/file-ask', { path: 'ann/contract.pdf', question: 'Notice?' })
   expect(w.text()).toContain('Page 4')
   expect(w.text()).toContain('Ninety days notice.')
 })

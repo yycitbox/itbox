@@ -1,0 +1,93 @@
+// Past chats with the assistant: the list beside the screen, and what can be
+// done to it. Staff and the administrator have their own.
+import { reactive } from 'vue'
+import { api } from './api/client'
+import type { Fact, Finding } from './aiFacts'
+
+export interface Chat { id: number; title: string; file?: string; updated: string }
+export interface SavedDetail {
+  facts?: Fact[]
+  quick?: Finding[]
+  check?: unknown
+  sources?: { path: string; title: string }[]
+  passages?: { page?: number; text: string }[]
+  partial?: boolean
+  unchecked?: boolean
+  general?: boolean
+  code?: string
+  card?: string
+}
+export interface SavedMessage { id: number; question: string; answer: string; detail: SavedDetail; state: 'working' | 'done' | 'stopped' | 'error'; created: string }
+
+export function useChats(base: '/portal/ai/chats' | '/ai/chats') {
+  const chats = reactive({
+    list: [] as Chat[],
+    more: false,
+    // The open chat; 0 is a new one.
+    current: 0,
+    async load() {
+      await chats.page(0)
+    },
+    async older() {
+      await chats.page(chats.list.length)
+    },
+    async page(offset: number) {
+      try {
+        const res = await api.get<{ chats: Chat[]; more: boolean }>(`${base}?offset=${offset}`)
+        const found = res.chats ?? []
+        chats.list = offset ? [...chats.list, ...found.filter((c) => !chats.list.some((x) => x.id === c.id))] : found
+        chats.more = !!res.more
+      } catch {
+        // Without the list the assistant still answers.
+      }
+    },
+    async open(id: number) {
+      return api.get<{ chat: Chat; messages: SavedMessage[] }>(`${base}/${id}`)
+    },
+    // A question was saved: its chat is the open one, and the last used.
+    started(id: number, title: string) {
+      chats.current = id
+      chats.list = [{ id, title, updated: new Date().toISOString() }, ...chats.list.filter((c) => c.id !== id)]
+    },
+    fresh() {
+      chats.current = 0
+    },
+    forget(id: number) {
+      chats.list = chats.list.filter((c) => c.id !== id)
+      if (chats.current === id) chats.current = 0
+    },
+    async rename(id: number, title: string) {
+      await api.patch(`${base}/${id}`, { title })
+      const chat = chats.list.find((c) => c.id === id)
+      if (chat) chat.title = title
+    },
+    async remove(id: number) {
+      await api.delete(`${base}/${id}`)
+      chats.forget(id)
+    },
+  })
+  return chats
+}
+
+// copyText also works where the page is served over plain http, where the
+// browser gives no clipboard.
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // Refused: the older way below.
+  }
+  const box = document.createElement('textarea')
+  box.className = 'copying'
+  box.value = text
+  box.style.position = 'fixed'
+  box.style.opacity = '0'
+  document.body.appendChild(box)
+  box.select()
+  const done = document.execCommand?.('copy') ?? false
+  box.remove()
+  return done
+}
