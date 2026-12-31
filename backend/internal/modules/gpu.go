@@ -8,8 +8,16 @@ package modules
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log"
+	"math"
+	"os"
 	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
 
 	"it-platform/backend/internal/syslog"
 )
@@ -59,6 +67,185 @@ func gpuOverride(g GPU) string {
 // one. Second servers have no card support.
 func wantsGPU(manifest *Manifest, config map[string]string, remote bool) bool {
 	return manifest.GPU != nil && config[gpuKey] == "1" && !remote
+}
+
+// Card is what Docker can do with this server's graphics card.
+type Card struct {
+	State    string
+	Name     string
+	MemoryGB float64
+}
+
+const (
+	CardNone      = "none"       // no NVIDIA driver
+	CardNoToolkit = "no_toolkit" // a driver, but Docker can't use the card
+	CardReady     = "ready"
+)
+
+// The NVIDIA driver puts this under /proc, which containers see.
+var gpuDriverFile = "/proc/driver/nvidia/version"
+
+// detectCard asks only when there is a driver, so a server without a card
+// downloads nothing. Of several cards the biggest is reported.
+func detectCard(ctx context.Context, driver bool, probe func(context.Context) (string, error)) Card {
+	if !driver {
+		return Card{State: CardNone}
+	}
+	out, err := probe(ctx)
+	if err != nil {
+		log.Printf("graphics card: %v", err)
+		return Card{State: CardNoToolkit}
+	}
+	best := Card{State: CardNoToolkit}
+	for _, line := range strings.Split(out, "\n") {
+		name, memory, ok := strings.Cut(line, ",")
+		mib, err := strconv.ParseFloat(strings.TrimSpace(memory), 64)
+		if gb := math.Round(mib/1024*10) / 10; ok && err == nil && gb > best.MemoryGB {
+			best = Card{CardReady, strings.TrimSpace(name), gb}
+		}
+	}
+	return best
+}
+
+// cardCache keeps one answer for a while: finding out runs a container.
+type cardCache struct {
+	mu   sync.Mutex
+	at   time.Time
+	card Card
+}
+
+func (m *Manager) lookForCard(ctx context.Context) Card {
+	m.seenCard.mu.Lock()
+	defer m.seenCard.mu.Unlock()
+	if time.Since(m.seenCard.at) < time.Minute {
+		return m.seenCard.card
+	}
+	// A first look downloads a small image; a caller that gives up must not
+	// stop that and leave a wrong answer behind.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Minute)
+	defer cancel()
+	_, err := os.Stat(gpuDriverFile)
+	m.seenCard.card = detectCard(ctx, err == nil, m.docker.GPUProbe)
+	m.seenCard.at = time.Now()
+	return m.seenCard.card
+}
+
+func (m *Manager) card(ctx context.Context) Card {
+	if m.DetectCard == nil {
+		return Card{State: CardNone}
+	}
+	return m.DetectCard(ctx)
+}
+
+// GPUStatus is how a module stands with the graphics card.
+type GPUStatus struct {
+	Supported bool
+	On        bool
+	Card      Card
+}
+
+// GPUError is why the card could not be switched; Message is for the admin.
+type GPUError struct {
+	Invalid bool // the module can't use a card at all, as opposed to not now
+	Message string
+}
+
+func (e *GPUError) Error() string { return e.Message }
+
+// The card version of an engine is several GB bigger.
+const gpuDiskBytes = 8 << 30
+
+func (m *Manager) gpuManifest(ctx context.Context, moduleID string) (*Manifest, Status, error) {
+	manifest, ok := m.registry.Get(moduleID)
+	if !ok || manifest.GPU == nil {
+		return nil, Status{}, &GPUError{true, "This module can't use a graphics card."}
+	}
+	st, installed, err := m.GetInstalled(ctx, moduleID)
+	if err != nil {
+		return nil, Status{}, err
+	}
+	_, remote, err := m.placement(ctx, moduleID)
+	if err != nil {
+		return nil, Status{}, err
+	}
+	if !installed || remote {
+		return nil, Status{}, &GPUError{true, "The module must be installed on this server."}
+	}
+	return manifest, st, nil
+}
+
+// GPUStatus says whether the module can use a card, whether that is on, and
+// what the server has.
+func (m *Manager) GPUStatus(ctx context.Context, moduleID string) (GPUStatus, error) {
+	_, st, err := m.gpuManifest(ctx, moduleID)
+	var refused *GPUError
+	if errors.As(err, &refused) {
+		return GPUStatus{Card: Card{State: CardNone}}, nil
+	}
+	if err != nil {
+		return GPUStatus{}, err
+	}
+	return GPUStatus{Supported: true, On: st.Config[gpuKey] == "1", Card: m.card(ctx)}, nil
+}
+
+// SetGPU switches the card on or off for a module and sets it up again in the
+// background. A disabled module stays disabled.
+func (m *Manager) SetGPU(ctx context.Context, moduleID string, on bool) error {
+	manifest, _, err := m.gpuManifest(ctx, moduleID)
+	if err != nil {
+		return err
+	}
+	done, err := m.beginOp(moduleID)
+	if err != nil {
+		return &GPUError{false, manifest.Name + " is already being changed. Try again in a moment."}
+	}
+	started := false
+	defer func() {
+		if !started {
+			done()
+		}
+	}()
+	value := "0"
+	if on {
+		value = "1"
+		switch m.card(ctx).State {
+		case CardNone:
+			return &GPUError{false, "No NVIDIA graphics card or driver was found. Install the NVIDIA driver on the server."}
+		case CardNoToolkit:
+			return &GPUError{false, "Docker can't use the graphics card. Install the NVIDIA Container Toolkit on the server."}
+		}
+		freeSpace := m.FreeDisk
+		if freeSpace == nil {
+			freeSpace = freeDisk
+		}
+		if free, ok := freeSpace(); ok && free < gpuDiskBytes {
+			return &GPUError{false, fmt.Sprintf("The graphics card version needs about %s of free disk space; this server has %s free.", humanMB(gpuDiskBytes), humanMB(free))}
+		}
+	}
+	// Read again: we hold the module now.
+	st, _, err := m.GetInstalled(ctx, moduleID)
+	if err != nil {
+		return err
+	}
+	var raw []byte
+	if err := m.db.QueryRow(ctx, `UPDATE installed_modules SET config = config || jsonb_build_object($2::text, $3::text), updated_at = now() WHERE module_id = $1 RETURNING config`,
+		moduleID, gpuKey, value).Scan(&raw); err != nil {
+		return fmt.Errorf("save the graphics card setting: %w", err)
+	}
+	config := map[string]string{}
+	if err := json.Unmarshal(raw, &config); err != nil {
+		return err
+	}
+	started = true
+	go func() {
+		defer done()
+		ctx, cancel := longOp()
+		defer cancel()
+		if err := m.doInstall(ctx, moduleID, manifest, config, st.Status != "stopped"); err != nil {
+			m.markError(moduleID, err)
+		}
+	}()
+	return nil
 }
 
 func warnNoCard(manifest *Manifest) {

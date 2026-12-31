@@ -2,6 +2,7 @@ package modules
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -112,7 +113,12 @@ func gpuModule(t *testing.T) (m *Manager, usable *bool, bad string, override fun
 	usable = new(bool)
 	*usable = true
 	m = &Manager{proxy: proxy.NewManager(nil, t.TempDir(), "fixture"), db: pool, docker: &docker.Client{}, dataDir: t.TempDir(),
-		registry: &Registry{byID: map[string]*Manifest{"demo": manifest}}, gpuUsable: func(context.Context) bool { return *usable }}
+		registry: &Registry{byID: map[string]*Manifest{"demo": manifest}}, DetectCard: func(context.Context) Card {
+			if *usable {
+				return Card{State: CardReady}
+			}
+			return Card{State: CardNoToolkit}
+		}}
 	bin := t.TempDir()
 	bad = filepath.Join(bin, "bad")
 	stub := "#!/bin/sh\nif [ \"$1\" = compose ] && [ -f " + bad + " ] && [ -f docker-compose.override.yaml ]; then exit 1; fi\nexit 0\n"
@@ -191,5 +197,31 @@ func TestEnableFallsBackWhenTheCardBroke(t *testing.T) {
 	}
 	if override() || gpuSetting(t, m) != "1 running" {
 		t.Errorf("override %v, %s", override(), gpuSetting(t, m))
+	}
+}
+
+func TestDetectCard(t *testing.T) {
+	ran := false
+	probe := func(out string, err error) func(context.Context) (string, error) {
+		return func(context.Context) (string, error) { ran = true; return out, err }
+	}
+	if c := detectCard(t.Context(), false, probe("x, 1", nil)); c.State != CardNone || ran {
+		t.Errorf("no driver: %+v, probed %v", c, ran)
+	}
+	for name, p := range map[string]func(context.Context) (string, error){
+		"probe fails":   probe("", errors.New("could not select device driver")),
+		"not that form": probe("something else\n", nil),
+		"empty":         probe("", nil),
+	} {
+		if c := detectCard(t.Context(), true, p); c.State != CardNoToolkit {
+			t.Errorf("%s: %+v", name, c)
+		}
+	}
+	if c := detectCard(t.Context(), true, probe("NVIDIA GeForce RTX 3090, 24576\n", nil)); c != (Card{CardReady, "NVIDIA GeForce RTX 3090", 24}) {
+		t.Errorf("one card: %+v", c)
+	}
+	two := "Tesla T4, 15360\nNVIDIA GeForce RTX 4090, 24564\n"
+	if c := detectCard(t.Context(), true, probe(two, nil)); c.Name != "NVIDIA GeForce RTX 4090" || c.MemoryGB != 24 {
+		t.Errorf("two cards: %+v", c)
 	}
 }

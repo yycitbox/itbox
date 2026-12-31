@@ -592,3 +592,18 @@ func (c *Client) StartUpdater(ctx context.Context, name, image, dir string, env 
 	}
 	return c.run(ctx, "", append(args, image)...)
 }
+
+// GPUProbe lists the NVIDIA cards a container gets, one "name, memory in MiB"
+// line each. It fails when Docker can't give a container a card.
+func (c *Client) GPUProbe(ctx context.Context) (string, error) {
+	var out, stderr bytes.Buffer
+	cmd := exec.CommandContext(ctx, "docker", "run", "--rm", "--network", "none", "--gpus", "all", "--entrypoint", "nvidia-smi",
+		"ubuntu:24.04", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits")
+	cmd.Env = c.env()
+	cmd.Stdout = &out
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		return "", fmt.Errorf("look for a graphics card: %w: %s", err, stderr.String())
+	}
+	return out.String(), nil
+}

@@ -66,8 +66,11 @@ type Manager struct {
 	// SnapshotDir is where pre-update database snapshots go.
 	SnapshotDir string
 
-	// gpuUsable says whether Docker can use a graphics card right now.
-	gpuUsable func(context.Context) bool
+	// DetectCard says what Docker can do with a graphics card right now, and
+	// FreeDisk how much room there is (nil: ask the system).
+	DetectCard func(context.Context) Card
+	FreeDisk   func() (int64, bool)
+	seenCard   cardCache
 
 	// Servers knows the second servers; nil means there are none.
 	Servers *servers.Service
@@ -141,6 +144,7 @@ func NewManager(ctx context.Context, registry *Registry, dockerClient *docker.Cl
 	}
 
 	mgr := &Manager{registry: registry, docker: dockerClient, proxy: proxyManager, db: db, dataDir: dataDir, baseDomain: baseDomain, theme: theme, databaseURL: databaseURL, registryClient: registryClient}
+	mgr.DetectCard = mgr.lookForCard
 	if err := mgr.initTimeZone(ctx); err != nil {
 		return nil, err
 	}
@@ -666,7 +670,7 @@ func (m *Manager) doInstall(ctx context.Context, moduleID string, manifest *Mani
 		override = publishOnLink(manifest, worker.LinkIP())
 	}
 	card := wantsGPU(manifest, config, remote)
-	if card && (m.gpuUsable == nil || !m.gpuUsable(ctx)) {
+	if card && m.card(ctx).State != CardReady {
 		card = false
 		warnNoCard(manifest)
 	}
