@@ -175,7 +175,12 @@ function short(f: Fact): string {
   const text = f.params?.text
   return factText(text && text.length > 300 ? { ...f, params: { ...f.params, text: `${text.slice(0, 300)}…` } } : f, 'aiThink')
 }
-const pagesRead = (facts: Fact[]) => [...new Map(facts.filter((f) => f.code === 'wiki_page' && f.params?.path).map((f) => [f.params!.path, { path: f.params!.path, title: f.params!.title }])).values()]
+// A page is linked when the answer says it used it, as in "[2]" or "[1, 2]".
+function pagesUsed(x: Turn) {
+  const cited = new Set([...(x.answer ?? '').matchAll(/\[([\d, ]+)\]/g)].flatMap((m) => m[1].split(',').map(Number)))
+  const pages = x.looked!.facts.filter((f) => f.code === 'wiki_page' && f.params?.path && cited.has(f.n))
+  return [...new Map(pages.map((f) => [f.params!.path, { path: f.params!.path, title: f.params!.title }])).values()]
+}
 
 const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: path.split('/') } })
 </script>
@@ -227,9 +232,9 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
               {{ p.text }}
             </blockquote>
           </details>
-          <p v-if="x.looked && pagesRead(x.looked.facts).length" class="sources">
+          <p v-if="x.looked && pagesUsed(x).length" class="sources">
             {{ t('assistant.sources') }}
-            <router-link v-for="s in pagesRead(x.looked.facts)" :key="s.path" :to="wikiPage(s.path)"><bdi>{{ s.title }}</bdi></router-link>
+            <router-link v-for="s in pagesUsed(x)" :key="s.path" :to="wikiPage(s.path)"><bdi>{{ s.title }}</bdi></router-link>
           </p>
           <p v-if="x.sources?.length" class="sources">
             {{ t('assistant.sources') }}

@@ -24,7 +24,8 @@ var howTo = Tool{
 
 type howNote struct {
 	title, needs, text string
-	keywords           []string
+	// The subject says which note is meant; the keywords help.
+	subject, keywords []string
 	// Said only when a feature is, or is not, there for this person.
 	with, without map[string]string
 }
@@ -46,6 +47,8 @@ func howNotes() ([]howNote, error) {
 		for _, l := range strings.Split(head, "\n") {
 			if v, ok := strings.CutPrefix(l, "# "); ok {
 				n.title = v
+			} else if v, ok := strings.CutPrefix(l, "Subject:"); ok {
+				n.subject = platform.Words(v)
 			} else if v, ok := strings.CutPrefix(l, "Keywords:"); ok {
 				n.keywords = platform.Words(v)
 			} else if v, ok := strings.CutPrefix(l, "Needs:"); ok {
@@ -76,8 +79,11 @@ func runHowTo(ctx context.Context, c *call) error {
 	most := 0
 	for _, n := range notes {
 		score := 0
-		for _, w := range n.keywords {
-			if slices.Contains(asked, w) {
+		for _, w := range asked {
+			switch {
+			case slices.Contains(n.subject, w):
+				score += 3
+			case slices.Contains(n.keywords, w):
 				score++
 			}
 		}

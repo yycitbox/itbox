@@ -25,11 +25,11 @@ const (
 // names are the features as people know them.
 var featureNames = map[string]string{
 	"wiki": "Wiki", "chat": "Chat", "tasks": "Tasks", "ai-assistant": "AI Assistant", "fileshare-webdav": "Files",
-	"calendar-radicale": "Calendar", "contacts-radicale": "Contacts", "email": "Email", "meeting-transcripts": "Meeting Transcripts",
+	"calendar-radicale": "Calendar", "contacts-radicale": "Contacts", "email": "Email", "meeting-transcripts": "Meeting Transcripts", "voip": "Phone",
 }
 
 // The features a member of staff has pages for, in the order they are told.
-var staffFeatures = []string{"wiki", "fileshare-webdav", "calendar-radicale", "contacts-radicale", "tasks", "chat", "email", "meeting-transcripts"}
+var staffFeatures = []string{"wiki", "fileshare-webdav", "calendar-radicale", "contacts-radicale", "tasks", "chat", "email", "meeting-transcripts", "voip"}
 
 func featureName(id string) string {
 	if n := featureNames[id]; n != "" {
@@ -82,35 +82,138 @@ func runWiki(ctx context.Context, c *call) error {
 
 var staffFiles = Tool{
 	Name: "files", Role: platform.Staff, run: runFiles,
-	About:  "find your files and folders by name; their contents are not read",
-	Params: []Param{{Name: "name", About: "part of the name", Required: true}},
+	About: "your files and folders: listed, or found by name; their contents are not read",
+	Params: []Param{
+		{Name: "name", About: "part of a name; empty to list the folders"},
+		{Name: "show", About: "recent for the newest, trash for deleted; empty otherwise"},
+	},
+}
+
+type entry struct {
+	Name  string `json:"name"`
+	Label string `json:"label"`
+	Dir   bool   `json:"dir"`
+}
+
+func named(all []entry) []string {
+	var names []string
+	for _, e := range all {
+		if e.Dir {
+			e.Name += "/"
+		}
+		names = append(names, e.Name)
+	}
+	return names
+}
+
+// folder is what one folder holds; the empty path is the top.
+func (c *call) folder(ctx context.Context, path string) ([]entry, bool) {
+	var page struct {
+		Items []entry `json:"items"`
+	}
+	ok := c.read(ctx, "files", "/api/portal/files?path="+url.QueryEscape(path), &page)
+	return page.Items, ok
+}
+
+const maxFolders = 8
+
+func (c *call) listFiles(ctx context.Context) {
+	top, ok := c.folder(ctx, "")
+	if !ok {
+		return
+	}
+	for i, f := range top {
+		if i == maxFolders {
+			c.add(platform.StatusUnknown, "search_partial")
+			break
+		}
+		items, ok := c.folder(ctx, f.Name)
+		if !ok {
+			continue
+		}
+		title := f.Label
+		if title == "" {
+			title = f.Name
+		}
+		if len(items) == 0 {
+			c.add(platform.StatusInfo, "folder_empty", "folder", title)
+			continue
+		}
+		c.add(platform.StatusInfo, "folder_list", "folder", title, "names", joined(named(items)))
+	}
+}
+
+// closeFiles are the names that are nearly what was asked for, a folder deep.
+func (c *call) closeFiles(ctx context.Context, wanted []string) []string {
+	top, ok := c.folder(ctx, "")
+	if !ok {
+		return nil
+	}
+	var close, inside []string
+	look := func(path string) {
+		items, _ := c.folder(ctx, path)
+		for _, f := range items {
+			full := path + "/" + f.Name
+			if closeTo(wanted, f.Name) {
+				close = append(close, full)
+			}
+			if f.Dir {
+				inside = append(inside, full)
+			}
+		}
+	}
+	for _, f := range top[:min(len(top), maxFolders)] {
+		look(f.Name)
+	}
+	for _, path := range inside[:min(len(inside), 2*maxFolders)] {
+		look(path)
+	}
+	return close[:min(len(close), 3)]
 }
 
 func runFiles(ctx context.Context, c *call) error {
 	if !c.allowed(ctx, "files", "fileshare-webdav") {
 		return nil
 	}
+	switch c.args["show"] {
+	case "trash", "recent":
+		var page struct {
+			Items []entry `json:"items"`
+			Files []entry `json:"files"`
+		}
+		show := c.args["show"]
+		if !c.read(ctx, "files", "/api/portal/files/"+show, &page) {
+			return nil
+		}
+		all := append(page.Items, page.Files...)
+		code := map[string]string{"trash": "trash_list", "recent": "recent_list"}[show]
+		if len(all) == 0 {
+			c.add(platform.StatusInfo, "no_"+code)
+			return nil
+		}
+		c.add(platform.StatusInfo, code, "names", joined(named(all)))
+		return nil
+	}
+	words := platform.Words(c.args["name"])
+	narrow := slices.DeleteFunc(slices.Clone(words), func(w string) bool { return slices.Contains(anyFile, w) })
+	wanted := slices.DeleteFunc(slices.Clone(narrow), func(w string) bool { return slices.Contains(kinds, w) })
+	if len(wanted) == 0 {
+		c.listFiles(ctx)
+		return nil
+	}
 	var found struct {
-		Results []struct {
-			Name string `json:"name"`
-		} `json:"results"`
-		Partial bool `json:"partial"`
+		Results []entry `json:"results"`
+		Partial bool    `json:"partial"`
 	}
 	// The platform looks for one unbroken piece of a name, so it is asked for
 	// the longest word and the rest are checked here.
-	words := platform.Words(c.args["name"])
-	ask := c.args["name"]
-	if len(words) > 0 {
-		ask = slices.MaxFunc(words, func(a, b string) int { return len(a) - len(b) })
-	}
+	ask := slices.MaxFunc(wanted, func(a, b string) int { return len(a) - len(b) })
 	if !c.read(ctx, "files", "/api/portal/files/search?q="+url.QueryEscape(ask), &found) {
 		return nil
 	}
-	found.Results = slices.DeleteFunc(found.Results, func(f struct {
-		Name string `json:"name"`
-	}) bool {
+	found.Results = slices.DeleteFunc(found.Results, func(f entry) bool {
 		path := strings.ToLower(f.Name)
-		return slices.ContainsFunc(words, func(w string) bool { return !strings.Contains(path, w) })
+		return slices.ContainsFunc(narrow, func(w string) bool { return !strings.Contains(path, w) })
 	})
 	for i, f := range found.Results {
 		if i == maxFound {
@@ -124,16 +227,25 @@ func runFiles(ctx context.Context, c *call) error {
 	}
 	if len(found.Results) == 0 {
 		c.add(platform.StatusInfo, "no_file_found", "name", c.args["name"])
+		// What is nearly that, or what there is: better than a bare no.
+		if close := c.closeFiles(ctx, wanted); len(close) > 0 {
+			for _, path := range close {
+				c.add(platform.StatusInfo, "file_close", "path", path)
+			}
+		} else {
+			c.listFiles(ctx)
+		}
 	}
 	return nil
 }
 
 var staffCalendar = Tool{
 	Name: "calendar", Role: platform.Staff, run: runCalendar,
-	About: "what is coming in your calendar and the company's",
+	About: "events in your calendar and the company's, ahead or past",
 	Params: []Param{
 		{Name: "words", About: "only events with these words; empty for all"},
-		{Name: "days", About: "how far ahead, 1 to 60; 14 if empty"},
+		{Name: "days", About: "how far, 1 to 60; 14 if empty"},
+		{Name: "past", About: "yes to look back instead of ahead"},
 	},
 }
 
@@ -147,6 +259,10 @@ func runCalendar(ctx context.Context, c *call) error {
 	}
 	now := time.Now()
 	from := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local)
+	to := from.AddDate(0, 0, days)
+	if c.args["past"] == "yes" {
+		from, to = from.AddDate(0, 0, -days), from.AddDate(0, 0, 1)
+	}
 	type event struct {
 		Title  string `json:"title"`
 		Start  string `json:"start"`
@@ -156,7 +272,7 @@ func runCalendar(ctx context.Context, c *call) error {
 		Available bool    `json:"available"`
 		Events    []event `json:"events"`
 	}
-	path := "/api/portal/calendar/events?start=" + url.QueryEscape(from.UTC().Format(time.RFC3339)) + "&end=" + url.QueryEscape(from.AddDate(0, 0, days).UTC().Format(time.RFC3339))
+	path := "/api/portal/calendar/events?start=" + url.QueryEscape(from.UTC().Format(time.RFC3339)) + "&end=" + url.QueryEscape(to.UTC().Format(time.RFC3339))
 	if !c.read(ctx, "calendar", path, &page) {
 		return nil
 	}
@@ -194,7 +310,8 @@ func runCalendar(ctx context.Context, c *call) error {
 
 var staffTasks = Tool{
 	Name: "tasks", Role: platform.Staff, run: runTasks,
-	About: "the task cards assigned to you, and when they are due",
+	About:  "task cards on your boards: yours, a colleague's, or all of them, and when they are due",
+	Params: []Param{{Name: "who", About: "empty for your own, all for everyone's, or a colleague's username"}},
 }
 
 func runTasks(ctx context.Context, c *call) error {
@@ -215,9 +332,13 @@ func runTasks(ctx context.Context, c *call) error {
 		c.failed("tasks", err)
 		return nil
 	}
-	type mine struct{ title, board, column, due string }
+	who := strings.ToLower(c.args["who"])
+	own := who == "" || who == "me" || who == "my" || strings.EqualFold(who, me.Username)
+	everyone := who == "all" || who == "everyone"
+	type mine struct{ title, board, column, due, who string }
 	var found []mine
 	unread := false
+	var names []string
 	for i, b := range boards {
 		if i == 20 {
 			log.Printf("tool: tasks: only the first 20 boards read")
@@ -240,10 +361,14 @@ func runTasks(ctx context.Context, c *call) error {
 			unread = true
 			continue
 		}
+		names = append(names, board.Name)
 		for _, column := range board.Columns {
 			for _, card := range column.Cards {
-				if strings.EqualFold(card.Assignee, me.Username) {
-					found = append(found, mine{card.Title, board.Name, column.Name, card.Due})
+				assigned := strings.ToLower(card.Assignee)
+				wanted := everyone || own && strings.EqualFold(assigned, me.Username) ||
+					!own && assigned != "" && slices.ContainsFunc(platform.Words(who), func(w string) bool { return slices.Contains(platform.Words(assigned), w) })
+				if wanted {
+					found = append(found, mine{card.Title, board.Name, column.Name, card.Due, card.Assignee})
 				}
 			}
 		}
@@ -258,19 +383,35 @@ func runTasks(ctx context.Context, c *call) error {
 		}
 		return strings.Compare(a.due, b.due)
 	})
+	if everyone && len(names) > 0 {
+		c.add(platform.StatusInfo, "my_boards", "names", joined(names))
+	}
 	for i, t := range found {
 		if i == maxFound {
 			c.add(platform.StatusUnknown, "left_out", "count", strconv.Itoa(len(found)-maxFound))
 			break
 		}
-		if t.due == "" {
-			c.add(platform.StatusInfo, "my_task_no_date", "title", t.title, "board", t.board, "column", t.column)
-		} else {
-			c.add(platform.StatusInfo, "my_task", "title", t.title, "board", t.board, "column", t.column, "due", t.due)
+		code, params := "my_task", []string{"title", t.title, "board", t.board, "column", t.column}
+		if !own {
+			code = "board_task"
+			if t.who == "" {
+				t.who = "—"
+			}
+			params = append(params, "who", t.who)
 		}
+		if t.due == "" {
+			code += "_no_date"
+		} else {
+			params = append(params, "due", t.due)
+		}
+		c.add(platform.StatusInfo, code, params...)
 	}
-	if len(found) == 0 && !unread {
+	switch {
+	case len(found) > 0 || unread:
+	case own:
 		c.add(platform.StatusInfo, "no_tasks")
+	default:
+		c.add(platform.StatusInfo, "no_board_task", "name", c.args["who"])
 	}
 	return nil
 }
@@ -278,7 +419,7 @@ func runTasks(ctx context.Context, c *call) error {
 var staffContacts = Tool{
 	Name: "contacts", Role: platform.Staff, run: runContacts,
 	About:  "phone numbers and addresses from your address book and the company's",
-	Params: []Param{{Name: "name", About: "a person or a company", Required: true}},
+	Params: []Param{{Name: "name", About: "a person or a company; empty to list everyone"}},
 }
 
 func runContacts(ctx context.Context, c *call) error {
@@ -312,9 +453,25 @@ func runContacts(ctx context.Context, c *call) error {
 		return strings.Join(v, ", ")
 	}
 	wanted := platform.Words(c.args["name"])
+	if len(wanted) == 0 {
+		var names []string
+		for _, p := range page.Contacts {
+			names = append(names, p.Name)
+		}
+		if len(names) == 0 {
+			c.add(platform.StatusInfo, "no_contacts")
+			return nil
+		}
+		c.add(platform.StatusInfo, "contact_list", "count", strconv.Itoa(len(names)), "names", joined(names))
+		return nil
+	}
 	found := 0
+	var close []string
 	for _, p := range page.Contacts {
 		if !within(wanted, platform.Words(p.Name+" "+p.Organization)) {
+			if closeTo(wanted, p.Name+" "+p.Organization) {
+				close = append(close, p.Name)
+			}
 			continue
 		}
 		if found++; found > maxFound {
@@ -328,13 +485,16 @@ func runContacts(ctx context.Context, c *call) error {
 	}
 	if found == 0 {
 		c.add(platform.StatusInfo, "no_contact", "name", c.args["name"])
+		if len(close) > 0 {
+			c.add(platform.StatusInfo, "contact_close", "names", joined(close))
+		}
 	}
 	return nil
 }
 
 var myFeatures = Tool{
 	Name: "my_features", Role: platform.Staff, run: runMyFeatures,
-	About: "which features you have, and whether each is working now",
+	About: "who you are and your groups, which features you have, and whether each is working",
 }
 
 // have asks which features are running for this person, and which their
@@ -359,6 +519,13 @@ func (c *call) have(ctx context.Context) (up map[string]bool, denied []string, o
 }
 
 func runMyFeatures(ctx context.Context, c *call) error {
+	var me struct {
+		Username string   `json:"username"`
+		Groups   []string `json:"groups"`
+	}
+	if c.read(ctx, "modules", "/api/portal/me", &me) {
+		c.add(platform.StatusInfo, "you_are", "name", me.Username, "names", strings.Join(me.Groups, ", "))
+	}
 	up, denied, ok := c.have(ctx)
 	if !ok {
 		return nil

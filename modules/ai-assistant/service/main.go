@@ -30,6 +30,8 @@ func main() {
 	a.Transcripts = "http://itp-meeting-transcripts-app-1:8080"
 	a.Mail = "http://itp-email-app-1:8080"
 	a.Tasks = "http://itp-tasks-app-1:8080"
+	a.Chat = "http://itp-chat-chat-1:8080"
+	a.Phone = "http://itp-voip-voip-1:8080"
 	a.Recover(ctx)
 	go a.Download(ctx)
 	go a.Run(ctx)

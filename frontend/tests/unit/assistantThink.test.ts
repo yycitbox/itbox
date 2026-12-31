@@ -116,3 +116,12 @@ it('marks an answer that is not from company data', async () => {
   expect(w.text()).toContain('not from your company')
   expect(w.find('details').exists()).toBe(false)
 })
+
+it('links only the wiki pages the answer cites', async () => {
+  const s = stream()
+  const w = await page()
+  await ask(w, 'where is my contract?')
+  await s.send(found, { type: 'facts', tool: 'files', facts: [{ n: 2, tool: 'files', status: 'info', code: 'file_found', params: { path: 'ann/contract.pdf' } }] }, { type: 'opinion', text: 'It is at ann/contract.pdf [2].' }, { type: 'done' })
+  await s.end()
+  expect(w.find('.sources').exists()).toBe(false)
+})

@@ -35,6 +35,7 @@ type Tool struct {
 var all = []Tool{
 	findPerson, access, features, health, searchLog, moduleLog, whoChanged, backups, updates, servers, vpn, guide,
 	staffWiki, staffFiles, staffCalendar, staffTasks, staffContacts, myFeatures, howTo,
+	staffWikiPages, staffChat, staffEmail, staffMeetings, staffPhone,
 }
 
 // The model is told why a call was refused, so it can try again.

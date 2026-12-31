@@ -158,9 +158,10 @@ func (a *App) lookThrough(ctx context.Context, r *http.Request, model Model, que
 	}
 	session := platform.NewSession(only, a.Platform)
 	session.Wiki, session.Tasks = a.Wiki, a.Tasks
+	session.Chat, session.Mail, session.Transcripts, session.Phone = a.Chat, a.Mail, a.Transcripts, a.Phone
 	in := think.Input{
 		Question: question, History: history, Session: session,
-		Features: []string{"Wiki", "Tasks", "Calendar", "Contacts", "Files", "Chat", "Email"},
+		Features: []string{"Wiki", "Tasks", "Calendar", "Contacts", "Files", "Chat", "Email", "Phone", "Meeting Transcripts"},
 		Tokens:   a.contextTokens(model.Tag), Time: allowed, Today: today,
 	}
 	// How ITBox itself is used comes first when that is asked, and then the
