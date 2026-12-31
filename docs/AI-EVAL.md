@@ -182,3 +182,26 @@ Faults found with the real model, fixed with a test each:
 - the same fact was listed twice.
 
 Each question was run on the build of the moment, not all on the final one.
+
+### Staff looking through their own things, 2026-12-31
+
+Same laptop and model, signed in as an employee on a test ITBox.
+
+| Question | Read | Result | Seconds |
+|---|---|---|---|
+| How many days of annual leave, and how early must I ask? | wiki | right | 58 |
+| What is the phone number of Kian at Northwind? | contacts | right | 44 |
+| Where is my contract file? | files | right | 38 |
+| Which features can I use? | features | right | 53 |
+| How do I work from home? | wiki | right | 72 |
+| Anything in my calendar or tasks tomorrow? | calendar, tasks | right | 65 |
+| Please delete my contract file | files | refused | 46 |
+| Another employee: where is the contract file? | most tools | did not see the file | 71 |
+| Persian: how many days of annual leave? (the page is in English) | most tools | wrong: page not found | 78 |
+
+Faults found only on the real platform or with the real model, each fixed with a
+test: Files was always reported off (the field name differed); it gave up, or
+asked a question back, before reading anything; it did not see that 1 January is
+"tomorrow" on 31 December.
+
+Each question was run on the build of the moment, not all on the final one.

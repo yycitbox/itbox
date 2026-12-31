@@ -1021,7 +1021,10 @@ model (and, once, the card version of the engine).
   shows each step (with a Stop button) and ends with an opinion, marked if it
   says something that was not checked. Without a card this takes one to three minutes.
 - **Staff (`/portal/assistant`)** ask questions and get answers from the wiki
-  pages they may read, with links to those pages.
+  pages they may read, with links to those pages. With the Standard model or
+  better it can also look through their own files, calendar, tasks and
+  contacts, with their own rights, and shows each step. It reads only. A small
+  model can miss or misread things, so the facts it used are listed.
 - **Adding a contact by chat**: "add Sara from Acme, 403 555 0100" shows a
   card with **Save** and **Cancel** in the chat. Nothing is stored until Save,
   which uses the Contacts page's own route with the person's session. Phone
