@@ -29,6 +29,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/ai/status", a.admin(a.adminStatus))
 	mux.HandleFunc("PUT /api/ai/model", a.admin(a.setModel))
 	mux.HandleFunc("POST /api/ai/check", a.admin(a.check))
+	mux.HandleFunc("POST /api/ai/think", a.admin(a.think))
 	mux.HandleFunc("GET /api/portal/ai/status", a.employee(a.portalStatus))
 	mux.HandleFunc("POST /api/portal/ai/ask", a.employee(a.ask))
 	mux.HandleFunc("POST /api/portal/ai/file-ask", a.employee(a.askFile))
@@ -124,6 +125,10 @@ func (a *App) hardware(r *http.Request) Hardware {
 	if err == nil && status == http.StatusOK && card.Supported && card.On && card.Active && card.State == "ready" {
 		h.CardGB = card.MemoryGB
 	}
+	// An answer, not a failure to ask, changes what the model is run with.
+	if err == nil && (status == http.StatusOK || status == http.StatusNotFound) {
+		a.card.Store(h.CardGB > 0)
+	}
 	return h
 }
 
@@ -158,6 +163,7 @@ func (a *App) adminStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	reply(w, http.StatusOK, map[string]any{
 		"hardware": hw, "models": choices, "chosen": id, "state": state, "progress": progress,
+		"think":       ok && canThink(chosen),
 		"recommended": recommend(hw, func(m Model) bool { return have[m.Tag] }),
 	})
 }

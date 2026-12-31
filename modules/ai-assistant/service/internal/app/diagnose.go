@@ -134,23 +134,30 @@ func who(users []user, said, question, previous string) []string {
 
 // Diagnose answers one question with the admin's own access, changing nothing.
 func (a *App) Diagnose(ctx context.Context, r *http.Request, tag, question, previous string) (Diagnosis, error) {
+	d, _, err := a.diagnose(ctx, r, tag, question, previous, true)
+	return d, err
+}
+
+// diagnose also gives back what was read; with word off the findings are not
+// put into words.
+func (a *App) diagnose(ctx context.Context, r *http.Request, tag, question, previous string, word bool) (Diagnosis, *snapshot, error) {
 	d := Diagnosis{Findings: []Finding{}}
 	if isCommand(question) {
 		d.Outcome = "change"
-		return d, nil
+		return d, nil, nil
 	}
 	s := a.read(ctx, r)
 	got, err := a.choose(ctx, tag, question, previous, s.modules)
 	if err != nil {
-		return d, err
+		return d, s, err
 	}
 	switch {
 	case got.Checkup == "change":
 		d.Outcome = "change"
-		return d, nil
+		return d, s, nil
 	case !slices.Contains(checkupIDs, got.Checkup):
 		d.Outcome = "cannot"
-		return d, nil
+		return d, s, nil
 	}
 	d.Outcome, d.Checkup = "checked", got.Checkup
 
@@ -162,7 +169,7 @@ func (a *App) Diagnose(ctx context.Context, r *http.Request, tag, question, prev
 		switch len(found) {
 		case 0:
 			d.Outcome = "no_person"
-			return d, nil
+			return d, s, nil
 		case 1:
 			person = found[0]
 			u, _ := s.person(person)
@@ -173,7 +180,7 @@ func (a *App) Diagnose(ctx context.Context, r *http.Request, tag, question, prev
 				u, _ := s.person(username)
 				d.Choices = append(d.Choices, name(u))
 			}
-			return d, nil
+			return d, s, nil
 		}
 	}
 	checkup := got.Checkup
@@ -184,12 +191,15 @@ func (a *App) Diagnose(ctx context.Context, r *http.Request, tag, question, prev
 			m, ok := s.module(got.Feature)
 			if !ok {
 				d.Outcome = "no_feature"
-				return d, nil
+				return d, s, nil
 			}
 			feature, d.Feature = m.ID, m.Name
 		}
 	}
 	d.Findings = run(checkup, s, person, feature)
+	if !word {
+		return d, s, nil
+	}
 
 	var facts strings.Builder
 	for _, f := range d.Findings {
@@ -198,12 +208,12 @@ func (a *App) Diagnose(ctx context.Context, r *http.Request, tag, question, prev
 	answer, err := a.generate(ctx, tag, []message{{"system", wordPrompt}, {"user", "QUESTION: " + question + "\n\nFACTS:\n" + facts.String()}}, 250)
 	if err != nil {
 		if ctx.Err() != nil {
-			return d, ctx.Err()
+			return d, s, ctx.Err()
 		}
 		log.Printf("check: wording: %v", err) // the findings stand on their own
 	}
 	d.Answer = answer
-	return d, nil
+	return d, s, nil
 }
 
 // check is the admin's "why doesn't it work?" box.

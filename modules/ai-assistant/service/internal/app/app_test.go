@@ -71,6 +71,9 @@ type fixture struct {
 	// What the model says next, in turn; "!" makes the engine fail. With
 	// none left it says "Three weeks."
 	replies []string
+	tags    string // the models the engine has
+	// before is called for each question to the model, before it answers.
+	before func(*http.Request, string)
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -122,7 +125,7 @@ func newFixture(t *testing.T) *fixture {
 		t.Fatal(err)
 	}
 	dbx.EnableSystemLog(db, "ai-assistant")
-	f := &fixture{t: t, have: true}
+	f := &fixture{t: t, have: true, tags: `{"name":"qwen3.5:2b"}`}
 	serve := func(h http.HandlerFunc) string {
 		s := httptest.NewServer(h)
 		t.Cleanup(s.Close)
@@ -137,17 +140,23 @@ func newFixture(t *testing.T) *fixture {
 	a := New(db)
 	a.Hardware = func() Hardware { return officeServer }
 	a.Engine = serve(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		f.mu.Lock()
+		before := f.before
+		f.mu.Unlock()
+		if before != nil && r.URL.Path == "/api/chat" {
+			before(r, string(body))
+		}
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		switch r.URL.Path {
 		case "/api/tags":
 			if f.have {
-				fmt.Fprint(w, `{"models":[{"name":"qwen3.5:2b"}]}`)
+				fmt.Fprintf(w, `{"models":[%s]}`, f.tags)
 			} else {
 				fmt.Fprint(w, `{"models":[]}`)
 			}
 		case "/api/chat":
-			body, _ := io.ReadAll(r.Body)
 			f.sent = append(f.sent, string(body))
 			content := " Three weeks. "
 			if len(f.replies) > 0 {
