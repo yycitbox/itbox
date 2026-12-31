@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
-import { createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
+import { usePortalStore } from '../../src/stores/portal'
+import { usePortalModulesStore } from '../../src/stores/portalModules'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { api, ApiError } from '../../src/api/client'
 import Assistant from '../../src/views/portal/Assistant.vue'
@@ -252,4 +254,45 @@ it.each([
 ])('keeps the numbers of steps: %j', (text, numbers) => {
   const w = mount(AnswerText, { props: { text } })
   expect(w.findAll('ol li').map((li) => li.attributes('value'))).toEqual(numbers)
+})
+
+it('names the screen after the open chat', async () => {
+  const w = await page()
+  expect(w.get('h1').text()).toBe('Assistant')
+  await open(w)
+  expect(w.get('h1').text()).toBe('Leave rules')
+})
+
+it('puts the Copy button back after a moment', async () => {
+  const w = await page()
+  await open(w)
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: async () => {} } })
+  vi.useFakeTimers()
+  await w.get('button.copy').trigger('click')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(w.get('button.copy').text()).toBe('Copied')
+  await vi.advanceTimersByTimeAsync(2500)
+  expect(w.get('button.copy').text()).toBe('Copy')
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+it('greets the person by name in an empty chat', async () => {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  usePortalStore().username = 'ann'
+  vi.spyOn(api, 'get').mockImplementation(async (path: string) => (path === '/portal/ai/status' ? { ready: true, think: true } : { chats: [], more: false }))
+  const w = mount(Assistant, { global: { stubs: { RouterLink: RouterLinkStub }, plugins: [pinia] } })
+  await flushPromises()
+  expect(w.get('.log').text()).toContain('How can I help, ann?')
+})
+
+it('offers a small model only what it can answer', async () => {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  usePortalModulesStore().modules = { wiki: true, tasks: true }
+  vi.spyOn(api, 'get').mockImplementation(async (path: string) => (path === '/portal/ai/status' ? { ready: true, think: false } : { chats: [], more: false }))
+  const w = mount(Assistant, { global: { stubs: { RouterLink: RouterLinkStub }, plugins: [pinia] } })
+  await flushPromises()
+  expect(w.findAll('button.example').map((b) => b.text())).toEqual(['What does the wiki say about leave?'])
 })

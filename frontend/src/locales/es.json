@@ -2049,6 +2049,8 @@
       "contacts": "¿Quién está en mis contactos?",
       "write": "Escribe un recordatorio corto para un compañero"
     },
-    "working": "Esta pregunta aún se está respondiendo. Vuelve a abrir el chat en un momento."
+    "working": "Esta pregunta aún se está respondiendo. Vuelve a abrir el chat en un momento.",
+    "greeting": "¿En qué puedo ayudarte, {name}?",
+    "disclaimer": "El asistente puede equivocarse. Comprueba lo importante."
   }
 }

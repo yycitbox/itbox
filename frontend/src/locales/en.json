@@ -2049,6 +2049,8 @@
       "contacts": "Who is in my contacts?",
       "write": "Write a short reminder to a colleague"
     },
-    "working": "This question is still being answered. Open the chat again in a moment."
+    "working": "This question is still being answered. Open the chat again in a moment.",
+    "greeting": "How can I help, {name}?",
+    "disclaimer": "The assistant can be wrong. Check what matters."
   }
 }
