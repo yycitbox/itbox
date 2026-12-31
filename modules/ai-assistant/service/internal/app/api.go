@@ -40,10 +40,10 @@ func (a *App) Handler() http.Handler {
 	for prefix, owned := range map[string]func(func(http.ResponseWriter, *http.Request, string)) http.HandlerFunc{
 		"/api/portal/ai/chats": a.staffChats, "/api/ai/chats": a.adminChats,
 	} {
-		mux.HandleFunc("GET "+prefix, owned(a.listChats))
-		mux.HandleFunc("GET "+prefix+"/{id}", owned(a.openChat))
-		mux.HandleFunc("PATCH "+prefix+"/{id}", owned(a.renameChat))
-		mux.HandleFunc("DELETE "+prefix+"/{id}", owned(a.deleteChat))
+		mux.HandleFunc(http.MethodGet+" "+prefix, owned(a.listChats))
+		mux.HandleFunc(http.MethodGet+" "+prefix+"/{id}", owned(a.openChat))
+		mux.HandleFunc(http.MethodPatch+" "+prefix+"/{id}", owned(a.renameChat))
+		mux.HandleFunc(http.MethodDelete+" "+prefix+"/{id}", owned(a.deleteChat))
 	}
 	for _, method := range []string{"GET", "POST", "PUT"} {
 		mux.HandleFunc(method+" /api/portal/ai/summaries/{id}", a.employee(a.portalSummary))
