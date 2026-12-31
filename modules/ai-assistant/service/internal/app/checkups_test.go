@@ -138,3 +138,14 @@ func TestEveryFindingReadsAsASentence(t *testing.T) {
 		}
 	}
 }
+
+// The pages translate the value, so they get the code; the model gets words.
+func TestDestinationIsSentAsACode(t *testing.T) {
+	found := run("backup", office(), "", "")
+	if got := found[1].Params["destination"]; got != "sftp" {
+		t.Errorf("param %q", got)
+	}
+	if got := english(found[1]); !strings.Contains(got, "on an SFTP server") {
+		t.Errorf("sentence %q", got)
+	}
+}

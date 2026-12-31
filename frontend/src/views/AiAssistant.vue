@@ -3,6 +3,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '../api/client'
 import { t } from '../i18n'
+import AiCheck from '../components/AiCheck.vue'
 
 interface Model { id: string; tag: string; download_gb: number; needs_gb: number; downloaded: boolean; unfit?: 'memory' | 'disk' }
 interface Status {
@@ -65,6 +66,7 @@ const canSave = computed(() => !!picked.value && picked.value !== status.value?.
     <p v-if="!status && !problem" role="status">{{ t('common.loading') }}</p>
 
     <template v-if="status">
+      <AiCheck v-if="status.state === 'ready'" />
       <section class="card">
         <h2>{{ t('ai.server') }}</h2>
         <p>{{ t('ai.hardware', { memory: status.hardware.memory_gb, threads: status.hardware.threads, disk: Math.floor(status.hardware.free_disk_gb) }) }}</p>

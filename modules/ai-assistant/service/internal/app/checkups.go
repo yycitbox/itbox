@@ -76,6 +76,8 @@ var sentences = map[string]string{
 	"platform_unreadable":        "Whether a newer ITBox exists could not be read.",
 }
 
+var places = map[string]string{"local": "on this server", "aws": "in AWS", "sftp": "on an SFTP server"}
+
 var fixes = map[string]string{
 	"enable_user":            "Enable the account under Users.",
 	"wait_or_reset_password": "Wait five minutes, or reset the password under Users.",
@@ -102,6 +104,9 @@ func english(f Finding) string {
 		return f.Code
 	}
 	for k, v := range f.Params {
+		if k == "destination" {
+			v = places[v]
+		}
 		s = strings.ReplaceAll(s, "{"+k+"}", v)
 	}
 	if fix := fixes[f.Fix]; fix != "" {
@@ -428,8 +433,7 @@ func (f *findings) backup(s *snapshot) {
 		} else {
 			f.add(statusOK, "schedule", "", "schedule", s.schedule)
 		}
-		where := map[string]string{"local": "on this server", "aws": "in AWS", "sftp": "on an SFTP server"}[s.destination]
-		f.add(statusOK, "destination", "", "destination", where)
+		f.add(statusOK, "destination", "", "destination", s.destination)
 	}
 	if f.readable(s, partRuns) {
 		i := slices.IndexFunc(s.runs, func(r backupRun) bool { return r.Kind == "backup" })
