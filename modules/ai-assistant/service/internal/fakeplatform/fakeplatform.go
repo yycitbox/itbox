@@ -4,7 +4,12 @@ package fakeplatform
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
 )
 
 // AdminSession is the only admin cookie the fake accepts; StorageKey is the
@@ -64,22 +69,77 @@ type Update struct {
 	Available bool   `json:"available"`
 }
 
-type State struct {
-	Users       []User         `json:"users"`
-	NoDir       bool           `json:"no_directory"`
-	Off         []Off          `json:"off"`
-	Governed    []string       `json:"governed"` // module ids that have tick boxes
-	Modules     []Module       `json:"modules"`
-	Checks      []Check        `json:"checks"`
-	Schedule    string         `json:"schedule"`
-	Destination string         `json:"destination"`
-	Runs        []Run          `json:"runs"` // newest first
-	Log         []Event        `json:"log"`  // newest first
-	Platform    Update         `json:"platform"`
-	Fail        map[string]int `json:"fail"` // path -> status to answer with
+type Sample struct {
+	Time string  `json:"t"`
+	Disk float64 `json:"disk"`
+	Mem  float64 `json:"mem"`
 }
 
-func (s *State) page(path string) any {
+type AuditEntry struct {
+	At        string `json:"at"`
+	Actor     string `json:"actor"`
+	ActorKind string `json:"actor_kind"`
+	Action    string `json:"action"`
+	Target    string `json:"target"`
+	Status    int    `json:"status"`
+}
+
+type Server struct {
+	Name       string   `json:"name"`
+	Address    string   `json:"address"`
+	Status     string   `json:"status"` // waiting, online, offline
+	Modules    []string `json:"modules"`
+	FreeDiskGB float64  `json:"free_disk_gb"`
+}
+
+type VPNUser struct {
+	Username     string `json:"username"`
+	Name         string `json:"name"`
+	HasAccess    bool   `json:"has_access"`
+	KeyExpiresAt string `json:"key_expires_at"`
+}
+
+type Group struct {
+	Name string `json:"name"`
+}
+
+type Device struct {
+	Name      string  `json:"name"`
+	Connected bool    `json:"connected"`
+	LastSeen  string  `json:"last_seen"`
+	Groups    []Group `json:"groups"`
+}
+
+type VPN struct {
+	Available bool      `json:"available"`
+	Users     []VPNUser `json:"users"`
+	Devices   []Device  `json:"devices"`
+}
+
+type State struct {
+	Users       []User            `json:"users"`
+	NoDir       bool              `json:"no_directory"`
+	Off         []Off             `json:"off"`
+	Governed    []string          `json:"governed"` // module ids that have tick boxes
+	Modules     []Module          `json:"modules"`
+	Checks      []Check           `json:"checks"`
+	Schedule    string            `json:"schedule"`
+	Destination string            `json:"destination"`
+	Runs        []Run             `json:"runs"` // newest first
+	Log         []Event           `json:"log"`  // newest first
+	Platform    Update            `json:"platform"`
+	History     []Sample          `json:"history"`
+	ModuleLogs  map[string]string `json:"module_logs"` // module id -> its log
+	Audit       []AuditEntry      `json:"audit"`       // newest first
+	Servers     []Server          `json:"servers"`
+	VPN         VPN               `json:"vpn"`
+	Fail        map[string]int    `json:"fail"` // path -> status to answer with
+
+	mu   sync.Mutex
+	Seen []string `json:"-"` // "METHOD path?query" of every request
+}
+
+func (s *State) page(path string, query url.Values) any {
 	type m = map[string]any
 	switch path {
 	case "/api/users":
@@ -109,16 +169,45 @@ func (s *State) page(path string) any {
 	case "/api/backup/history":
 		return m{"runs": s.Runs}
 	case "/api/system-log":
-		return m{"entries": s.Log}
+		return m{"entries": s.logged(query)}
+	case "/api/health/history":
+		return m{"samples": s.History}
+	case "/api/audit":
+		return m{"entries": s.Audit, "total": len(s.Audit)}
+	case "/api/servers":
+		return m{"servers": s.Servers}
+	case "/api/vpn/users":
+		return s.VPN
 	case "/api/platform/update":
 		return s.Platform
 	}
 	return nil
 }
 
+// logged filters the system log as the platform does.
+func (s *State) logged(q url.Values) []Event {
+	found := []Event{}
+	for _, e := range s.Log {
+		level := q.Get("level")
+		if level == "error" && e.Level != "error" || level == "warn" && e.Level == "info" ||
+			q.Get("source") != "" && e.Source != q.Get("source") ||
+			!strings.Contains(strings.ToLower(e.Message), strings.ToLower(q.Get("search"))) {
+			continue
+		}
+		found = append(found, e)
+	}
+	if limit, err := strconv.Atoi(q.Get("limit")); err == nil && limit > 0 && limit < len(found) {
+		found = found[:limit]
+	}
+	return found
+}
+
 // Handler serves the pages: only to the admin, and only for reading.
 func (s *State) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		s.Seen = append(s.Seen, r.Method+" "+r.URL.RequestURI())
+		s.mu.Unlock()
 		if c, err := r.Cookie("itp_session"); err != nil || c.Value != AdminSession {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
@@ -131,7 +220,14 @@ func (s *State) Handler() http.Handler {
 			w.WriteHeader(status)
 			return
 		}
-		page := s.page(r.URL.Path)
+		if id, ok := strings.CutPrefix(r.URL.Path, "/api/modules/"); ok {
+			if id, ok = strings.CutSuffix(id, "/logs"); ok {
+				w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+				io.WriteString(w, s.ModuleLogs[id])
+				return
+			}
+		}
+		page := s.page(r.URL.Path, r.URL.Query())
 		if page == nil {
 			w.WriteHeader(http.StatusNotFound)
 			return
