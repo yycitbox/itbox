@@ -28,6 +28,7 @@ func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/ai/status", a.admin(a.adminStatus))
 	mux.HandleFunc("PUT /api/ai/model", a.admin(a.setModel))
+	mux.HandleFunc("POST /api/ai/check", a.admin(a.check))
 	mux.HandleFunc("GET /api/portal/ai/status", a.employee(a.portalStatus))
 	mux.HandleFunc("POST /api/portal/ai/ask", a.employee(a.ask))
 	mux.HandleFunc("POST /api/portal/ai/file-ask", a.employee(a.askFile))

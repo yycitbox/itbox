@@ -68,6 +68,9 @@ type fixture struct {
 	mu   sync.Mutex
 	sent []string // what the model was given
 	have bool     // the engine has the model
+	// What the model says next, in turn; "!" makes the engine fail. With
+	// none left it says "Three weeks."
+	replies []string
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -104,6 +107,7 @@ func newFixture(t *testing.T) *fixture {
 		CREATE TABLE sessions (token text, admin_user_id int, expires_at timestamptz);
 		CREATE TABLE employee_sessions (token text, username text, expires_at timestamptz);
 		CREATE TABLE disabled_users (username text);
+		CREATE TABLE system_log (level text, source text, message text);
 		CREATE FUNCTION itp_admin_email(t text) RETURNS SETOF text LANGUAGE sql SET search_path FROM CURRENT AS
 			'SELECT a.email FROM sessions s JOIN admin_users a ON a.id = s.admin_user_id WHERE s.token = t AND s.expires_at > now()';
 		CREATE FUNCTION itp_employee_username(t text) RETURNS SETOF text LANGUAGE sql SET search_path FROM CURRENT AS
@@ -117,6 +121,7 @@ func newFixture(t *testing.T) *fixture {
 	if err := dbx.Migrate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
+	dbx.EnableSystemLog(db, "ai-assistant")
 	f := &fixture{t: t, have: true}
 	serve := func(h http.HandlerFunc) string {
 		s := httptest.NewServer(h)
@@ -144,7 +149,15 @@ func newFixture(t *testing.T) *fixture {
 		case "/api/chat":
 			body, _ := io.ReadAll(r.Body)
 			f.sent = append(f.sent, string(body))
-			fmt.Fprint(w, `{"message":{"role":"assistant","content":" Three weeks. "}}`)
+			content := " Three weeks. "
+			if len(f.replies) > 0 {
+				content, f.replies = f.replies[0], f.replies[1:]
+			}
+			if content == "!" {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			json.NewEncoder(w).Encode(map[string]any{"message": message{Role: "assistant", Content: content}})
 		}
 	})
 	a.Platform = serve(func(w http.ResponseWriter, r *http.Request) {
