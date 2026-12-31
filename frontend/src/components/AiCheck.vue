@@ -174,7 +174,7 @@ function startOver() {
               <li v-for="(f, n) in found(turn.looked)" :key="n" :class="f.status">
                 <span class="number">[{{ n + 1 }}]</span>
                 <span role="img" :aria-label="t(`aiCheck.status.${f.status}`)">{{ marks[f.status] }}</span>
-                <span dir="auto">{{ f.words }} <em v-if="f.fix">{{ t(`aiCheck.fix.${f.fix}`) }}</em></span>
+                <span>{{ f.words }} <em v-if="f.fix">{{ t(`aiCheck.fix.${f.fix}`) }}</em></span>
               </li>
             </ol>
           </component>
@@ -189,7 +189,7 @@ function startOver() {
               <ul>
                 <li v-for="(f, n) in turn.result.findings" :key="n" :class="f.status">
                   <span role="img" :aria-label="t(`aiCheck.status.${f.status}`)">{{ marks[f.status] }}</span>
-                  <span dir="auto">{{ text(f) }} <em v-if="f.fix">{{ t(`aiCheck.fix.${f.fix}`) }}</em></span>
+                  <span>{{ text(f) }} <em v-if="f.fix">{{ t(`aiCheck.fix.${f.fix}`) }}</em></span>
                 </li>
               </ul>
             </component>

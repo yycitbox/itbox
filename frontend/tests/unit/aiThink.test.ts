@@ -238,3 +238,15 @@ it('keeps the answers of a small model too', async () => {
   expect(w.text()).toContain('First answer.')
   expect(w.text()).toContain('Second answer.')
 })
+
+// A fact is worded by the page, so it reads in the page's direction even when
+// it starts with a Latin name. The model's own words choose for themselves.
+it('lets facts follow the page direction', async () => {
+  const s = stream()
+  const w = page()
+  await ask(w, 'q')
+  await s.send(quick, facts, opinion, { type: 'done' })
+  await s.end()
+  expect(w.findAll('li [dir]')).toHaveLength(0)
+  expect(w.get('p.answer').attributes('dir')).toBe('auto')
+})
