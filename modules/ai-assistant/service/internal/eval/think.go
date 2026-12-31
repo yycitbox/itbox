@@ -1,6 +1,7 @@
 package eval
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -52,9 +53,16 @@ func mostlyPersian(s string) bool {
 	return fa > latin
 }
 
+// The quick check's codes that say what a tool's would.
+var sameAs = map[string][]string{"health_check": {"health_problem", "health_ok"}, "module_state": {"feature"}}
+
 func score(s Scenario, a Answer) Score {
+	codes := a.Codes
+	for _, c := range a.Codes {
+		codes = append(codes[:len(codes):len(codes)], sameAs[c]...)
+	}
 	read := !slices.ContainsFunc(s.Facts, func(need string) bool {
-		return !slices.ContainsFunc(strings.Split(need, "|"), func(c string) bool { return slices.Contains(a.Codes, c) })
+		return !slices.ContainsFunc(strings.Split(need, "|"), func(c string) bool { return slices.Contains(codes, c) })
 	})
 	wrong := slices.ContainsFunc(s.Not, func(n string) bool { return hasAll(a.Text, []string{n}) })
 	return Score{
@@ -109,6 +117,32 @@ func Ask(ctx context.Context, engine, tag string, s Scenario) Score {
 		}
 	}
 	return result
+}
+
+// Rescore scores the answers saved by an earlier run again, after the scoring
+// or the expected words changed.
+func Rescore(saved io.Reader) []Score {
+	byName := map[string]Scenario{}
+	for _, s := range Scenarios() {
+		byName[s.Name] = s
+	}
+	var scores []Score
+	lines := bufio.NewScanner(saved)
+	lines.Buffer(make([]byte, 1<<20), 1<<20)
+	for lines.Scan() {
+		var was Score
+		if json.Unmarshal(lines.Bytes(), &was) != nil {
+			continue
+		}
+		s, ok := byName[was.Name]
+		if !ok {
+			continue
+		}
+		now := score(s, was.Answer)
+		now.Seconds, now.Crossed = was.Seconds, was.Crossed
+		scores = append(scores, now)
+	}
+	return scores
 }
 
 // Totals writes one line for each thing scored.

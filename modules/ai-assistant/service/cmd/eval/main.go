@@ -21,7 +21,22 @@ func main() {
 	persian := flag.Bool("persian", false, "use the Persian questions")
 	think := flag.Bool("think", false, "put the scenarios to the model, the way the service would")
 	only := flag.String("only", "", "with -think: just the scenarios whose name has this")
+	rescore := flag.String("rescore", "", "score the answers saved by an earlier -think run again")
 	flag.Parse()
+	if *rescore != "" {
+		saved, err := os.Open(*rescore)
+		if err != nil {
+			log.Fatal(err)
+		}
+		scores := eval.Rescore(saved)
+		for _, s := range scores {
+			if !s.Read || !s.Named || !s.Grounded || !s.Language {
+				fmt.Printf("%-18s read %v named %v grounded %v language %v tools %v %s\n  %s\n", s.Name, s.Read, s.Named, s.Grounded, s.Language, s.Answer.Tools, s.Answer.Error, s.Answer.Text)
+			}
+		}
+		eval.Totals(os.Stdout, scores)
+		return
+	}
 	if *think {
 		scenarios(*engine, *model, *only)
 		return

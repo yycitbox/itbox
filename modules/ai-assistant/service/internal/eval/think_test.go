@@ -86,3 +86,23 @@ func TestScore(t *testing.T) {
 		t.Error("English answer to a Persian question")
 	}
 }
+
+// The quick check says the same things under its own codes.
+func TestScoreCountsTheQuickCheck(t *testing.T) {
+	s := Scenario{Question: "q", Facts: []string{"health_problem", "feature"}, Cause: []string{"x"}}
+	if got := score(s, Answer{Codes: []string{"health_check", "module_state"}, Text: "x"}); !got.Read {
+		t.Errorf("%+v", got)
+	}
+}
+
+// Saved answers are scored again without asking the model.
+func TestRescore(t *testing.T) {
+	saved := `{"Name":"locked","Seconds":3,"Answer":{"Codes":["locked"],"Text":"Mina is locked."}}
+{"slowest":"not a score"}
+a line of totals
+`
+	got := Rescore(strings.NewReader(saved))
+	if len(got) != 1 || !got[0].Named || !got[0].Read || got[0].Seconds != 3 {
+		t.Errorf("%+v", got)
+	}
+}
