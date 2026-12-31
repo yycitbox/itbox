@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { api, ApiError } from '../../src/api/client'
 import Assistant from '../../src/views/portal/Assistant.vue'
 import AnswerText from '../../src/components/AnswerText.vue'
@@ -191,4 +192,23 @@ it('shows lists and bold, and markup only as text', () => {
   expect(w.find('img').exists()).toBe(false)
   expect(w.text()).toContain('<img src=x>')
   expect(w.get('.cite').text()).toBe('[1]')
+})
+
+it('goes back to the chat before with Back', async () => {
+  vi.spyOn(api, 'get').mockImplementation(async (path: string) => {
+    if (path === '/portal/ai/status') return { ready: true, think: true }
+    if (path.startsWith('/portal/ai/chats?')) return { chats: [{ ...first }, { ...second }], more: false }
+    return path.endsWith('/3') ? saved([message({})]) : saved([message({ question: 'which printer?' })], second)
+  })
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/portal/assistant', component: Assistant }] })
+  await router.push('/portal/assistant')
+  const w = mount(Assistant, { global: { stubs: { RouterLink: RouterLinkStub }, plugins: [router, createPinia()] } })
+  await flushPromises()
+  await open(w)
+  await open(w, 'Printers')
+  expect(router.currentRoute.value.query.chat).toBe('2')
+  router.back()
+  await flushPromises()
+  expect(router.currentRoute.value.query.chat).toBe('3')
+  expect(w.get('.log').text()).toContain('how do I ask for leave?')
 })

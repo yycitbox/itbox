@@ -63,18 +63,23 @@ function leave() {
   listOpen.value = false
 }
 
-// The open chat is in the address, so a reload and Back keep it.
-function address(chat: number) {
-  if (query('chat') === (chat ? String(chat) : '')) return
-  router?.replace({ query: chat ? { chat: String(chat) } : {} })
+// The open chat is in the address, so a reload keeps it and Back goes to the
+// one before. A new chat getting its number is the same place.
+function address(chat: number, to: 'push' | 'replace' = 'replace') {
+  if (query('chat') === (chat ? String(chat) : '') && (chat || !query('file'))) return
+  router?.[to]({ query: chat ? { chat: String(chat) } : {} })
 }
 
-function fresh() {
+function leaveChat() {
   leave()
   chats.fresh()
   chatFile.value = ''
   turns.value = []
-  router?.replace({ query: {} })
+}
+
+function fresh() {
+  leaveChat()
+  address(0, 'push')
 }
 
 async function openChat(id: number) {
@@ -82,12 +87,12 @@ async function openChat(id: number) {
   const mine = shown
   chats.current = id
   turns.value = []
+  address(id, 'push')
   try {
     const found = await chats.open(id)
     if (mine !== shown) return
     chatFile.value = found.chat.file ?? ''
     turns.value = found.messages.map(turnFrom)
-    address(id)
     scroll()
   } catch (e) {
     if (mine !== shown) return
@@ -137,7 +142,7 @@ function turnFrom(m: SavedMessage): Turn {
 }
 
 // Another file is another conversation.
-watch(() => query('file'), (now) => now && fresh())
+watch(() => query('file'), (now) => now && leaveChat())
 // Back and forward move between chats.
 watch(() => query('chat'), (now) => {
   const id = Number(now) || 0
