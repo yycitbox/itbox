@@ -94,3 +94,40 @@ Causes were real; the light model, on the laptop. 11 to 20 s per question.
 
 The two Wiki questions were not repeated after the fix, and the review fixes
 have not been tried on a running ITBox. **Persian does not work with this model.**
+
+### Rented server, 2026-12-30
+
+RTX 3090 (24 GB) with 9 shared processor cores (Xeon E5-2673 v4). "Right" is the
+right check; 36 main questions, 18 fresh, 15 Persian.
+
+With the graphics card:
+
+| Model | Main | Fresh | Persian | Facts (main, fresh, Persian) | Median |
+|---|---|---|---|---|---|
+| qwen3.5:2b | 31 | 15 | 11 | 30, 14, 8 | 1 s |
+| qwen3.5:4b | 35 | 18 | 15 | 33, 16, 13 | 1 s |
+| qwen3.5:9b | 35 | 18 | 14 | 34, 17, 13 | 2 s |
+| qwen3.5:27b | 36 | 18 | 15 | 33, 18, 13 | 3 s |
+
+The `-loop` design, 27 questions:
+
+| Model | Right check | Facts | Median |
+|---|---|---|---|
+| qwen3.5:4b | 26 | 24 | 1 s |
+| qwen3.5:9b | 25 | 23 | 2 s |
+| qwen3.5:27b | 27 | 25 | 3 s |
+
+Without the card, main questions only:
+
+| Model | Right check | Facts | Median | Slowest |
+|---|---|---|---|---|
+| qwen3.5:2b | 31 | 29 | 12 s | 89 s (loading) |
+| qwen3.5:4b | 35 | 33 | 21 s | 26 s |
+
+qwen3.5:9b was not measured without the card. Model memory shown by the engine
+with a 4,096-token context: 2.4 GB (2B), 3.1 GB (4B).
+
+Findings were right more often than the wording: qwen3.5:4b made at least five
+false or misleading statements in its answers (advised giving access to people
+who already had it, said no crash was detected although the log had errors,
+answered one Persian question in English).
