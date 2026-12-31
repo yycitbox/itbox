@@ -341,7 +341,7 @@ func runMyFeatures(ctx context.Context, c *call) error {
 	var page struct {
 		Modules  map[string]bool `json:"modules"`
 		Denied   []string        `json:"denied"`
-		Files    string          `json:"file_share_hostname"`
+		Files    string          `json:"fileshare_hostname"`
 		Calendar bool            `json:"calendar_available"`
 		Contacts bool            `json:"contacts_available"`
 	}

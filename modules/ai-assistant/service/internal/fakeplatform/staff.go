@@ -103,7 +103,7 @@ func (s *State) staffPage(r *http.Request) (any, int) {
 		if up("fileshare-webdav") {
 			files = "files.company.test"
 		}
-		return m{"modules": modules, "denied": me.Denied, "file_share_hostname": files,
+		return m{"modules": modules, "denied": me.Denied, "fileshare_hostname": files,
 			"calendar_available": up("calendar-radicale"), "contacts_available": up("contacts-radicale")}, http.StatusOK
 	case path == "/api/portal/wiki/passages":
 		found := []Page{}
