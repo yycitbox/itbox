@@ -14,8 +14,13 @@ func main() {
 	engine := flag.String("engine", "http://127.0.0.1:11434", "address of the model runner")
 	model := flag.String("model", "qwen3.5:2b", "model to measure")
 	loop := flag.Bool("loop", false, "measure the model choosing what to read, for comparison")
+	fresh := flag.Bool("fresh", false, "use the second set of questions")
 	flag.Parse()
-	set, err := eval.Load()
+	load := eval.Load
+	if *fresh {
+		load = eval.LoadFresh
+	}
+	set, err := load()
 	if err != nil {
 		log.Fatal(err)
 	}

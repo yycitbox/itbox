@@ -100,3 +100,12 @@ func TestLoopReadsThenAnswers(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+// Some refusals say which check they were about; that isn't scored.
+func TestScoringARefusal(t *testing.T) {
+	set := one(t, "Why can't Bahram log in?")
+	got := Run(t.Context(), engine(t, `{"checkup":"sign_in","person":"Bahram","feature":""}`), "m", set)[0]
+	if !got.Outcome || !got.Name || !got.Facts {
+		t.Errorf("got %+v", got)
+	}
+}

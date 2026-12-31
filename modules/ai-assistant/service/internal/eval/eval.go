@@ -21,6 +21,9 @@ import (
 //go:embed cases.json
 var casesJSON []byte
 
+//go:embed fresh.json
+var freshJSON []byte
+
 type Case struct {
 	State    string `json:"state"`
 	Question string `json:"question"`
@@ -49,6 +52,18 @@ type Result struct {
 func Load() (Set, error) {
 	var set Set
 	err := json.Unmarshal(casesJSON, &set)
+	return set, err
+}
+
+// LoadFresh is the second set: never tuned against, so its score shows how the
+// model does on questions the prompts weren't written for.
+func LoadFresh() (Set, error) {
+	set, err := Load()
+	if err != nil {
+		return set, err
+	}
+	set.Cases = nil
+	err = json.Unmarshal(freshJSON, &set.Cases)
 	return set, err
 }
 
@@ -94,7 +109,8 @@ func Run(ctx context.Context, engine, tag string, set Set) []Result {
 		if err != nil {
 			res.Error = err.Error()
 		} else {
-			res.Outcome = got.Outcome == c.Outcome && got.Checkup == c.Checkup
+			// Which check was meant matters only when one was to be run.
+			res.Outcome = got.Outcome == c.Outcome && (c.Outcome != "checked" || got.Checkup == c.Checkup)
 			// A question not checked has nothing to name.
 			res.Name = res.Outcome && got.Person == fullName(state, c.Person) && got.Feature == moduleName(state, c.Feature)
 			if c.Outcome != "checked" {
