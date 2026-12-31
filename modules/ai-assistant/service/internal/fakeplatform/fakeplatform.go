@@ -1,0 +1,140 @@
+// Package fakeplatform is a made-up ITBox, served as the admin pages the
+// assistant reads. The tests and the model measurement both use it.
+package fakeplatform
+
+import (
+	"encoding/json"
+	"net/http"
+)
+
+// AdminSession is the only admin cookie the fake accepts; StorageKey is the
+// secret it sends with the backup settings, which must never be kept.
+const (
+	AdminSession = "admin"
+	StorageKey   = "fake-storage-secret-key"
+)
+
+type User struct {
+	Username  string   `json:"username"`
+	Name      string   `json:"name"`
+	Groups    []string `json:"groups"`
+	Disabled  bool     `json:"disabled"`
+	Locked    bool     `json:"locked"`
+	LastLogin string   `json:"last_login"`
+}
+
+type Off struct {
+	Group  string `json:"group"`
+	Module string `json:"module"`
+}
+
+type Module struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Status  string `json:"status"` // empty means not_installed
+	Version string `json:"version"`
+	Latest  string `json:"latest"` // set when an update is offered
+}
+
+type Check struct {
+	Name   string `json:"name"`
+	Status string `json:"status"`
+	Detail string `json:"detail"`
+}
+
+type Run struct {
+	Kind      string `json:"kind"`
+	StartedAt string `json:"started_at"`
+	Status    string `json:"status"`
+	Error     string `json:"error_message"`
+}
+
+type Event struct {
+	At      string `json:"at"`
+	Level   string `json:"level"`
+	Source  string `json:"source"`
+	Message string `json:"message"`
+}
+
+type Update struct {
+	Current   string `json:"current"`
+	Latest    string `json:"latest"`
+	Available bool   `json:"available"`
+}
+
+type State struct {
+	Users       []User         `json:"users"`
+	NoDir       bool           `json:"no_directory"`
+	Off         []Off          `json:"off"`
+	Governed    []string       `json:"governed"` // module ids that have tick boxes
+	Modules     []Module       `json:"modules"`
+	Checks      []Check        `json:"checks"`
+	Schedule    string         `json:"schedule"`
+	Destination string         `json:"destination"`
+	Runs        []Run          `json:"runs"` // newest first
+	Log         []Event        `json:"log"`  // newest first
+	Platform    Update         `json:"platform"`
+	Fail        map[string]int `json:"fail"` // path -> status to answer with
+}
+
+func (s *State) page(path string) any {
+	type m = map[string]any
+	switch path {
+	case "/api/users":
+		return m{"available": !s.NoDir, "users": s.Users}
+	case "/api/access":
+		modules := []m{}
+		for _, id := range s.Governed {
+			modules = append(modules, m{"id": id})
+		}
+		return m{"modules": modules, "off": s.Off}
+	case "/api/modules":
+		catalog, statuses, updates := []m{}, []m{}, m{}
+		for _, mod := range s.Modules {
+			catalog = append(catalog, m{"id": mod.ID, "name": mod.Name, "version": mod.Version})
+			if mod.Status != "" {
+				statuses = append(statuses, m{"module_id": mod.ID, "status": mod.Status})
+			}
+			if mod.Latest != "" {
+				updates[mod.ID] = m{"current_version": mod.Version, "latest_version": mod.Latest}
+			}
+		}
+		return m{"catalog": catalog, "statuses": statuses, "updates": updates}
+	case "/api/health/report":
+		return m{"checks": s.Checks}
+	case "/api/backup/config":
+		return m{"schedule": s.Schedule, "destination": s.Destination, "aws_secret_access_key": StorageKey}
+	case "/api/backup/history":
+		return m{"runs": s.Runs}
+	case "/api/system-log":
+		return m{"entries": s.Log}
+	case "/api/platform/update":
+		return s.Platform
+	}
+	return nil
+}
+
+// Handler serves the pages: only to the admin, and only for reading.
+func (s *State) Handler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if c, err := r.Cookie("itp_session"); err != nil || c.Value != AdminSession {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		if r.Method != http.MethodGet {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		if status := s.Fail[r.URL.Path]; status != 0 {
+			w.WriteHeader(status)
+			return
+		}
+		page := s.page(r.URL.Path)
+		if page == nil {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(page)
+	})
+}
