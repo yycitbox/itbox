@@ -1447,11 +1447,16 @@
       "better": {
         "name": "Better",
         "about": "The best answers, but slow without a very fast processor."
+      },
+      "large": {
+        "name": "Large",
+        "about": "The strongest. Needs a graphics card with 24 GB of memory."
       }
     },
     "unfit": {
       "memory": "This server doesn’t have enough memory for it.",
-      "disk": "There isn’t enough free disk space to download it."
+      "disk": "There isn’t enough free disk space to download it.",
+      "card": "It needs a large enough graphics card, switched on."
     },
     "state": {
       "none": "The assistant is off until a model is chosen.",
@@ -1459,6 +1464,17 @@
       "downloading": "Downloading the model: {percent}%. This needs the internet and can take a while.",
       "ready": "The assistant is ready.",
       "failed": "The download failed. It will be tried again; check the server’s internet connection."
+    },
+    "card": {
+      "title": "Graphics card",
+      "none": "No NVIDIA graphics card was found. The assistant runs on the processor.",
+      "no_toolkit": "A graphics card is here but Docker cannot use it. Install the NVIDIA Container Toolkit on the server.",
+      "found": "{name}, {memory} GB of memory.",
+      "use": "Use the graphics card",
+      "stop": "Stop using it",
+      "download": "Switching it on the first time downloads several GB.",
+      "onProcessor": "It is running on the processor for now.",
+      "failed": "Couldn’t change the graphics card setting."
     }
   },
   "assistant": {

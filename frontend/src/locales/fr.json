@@ -1447,11 +1447,16 @@
       "better": {
         "name": "Avancé",
         "about": "Les meilleures réponses, mais lent sans un processeur très rapide."
+      },
+      "large": {
+        "name": "Grand",
+        "about": "Le plus puissant. Il lui faut une carte graphique avec 24 Go de mémoire."
       }
     },
     "unfit": {
       "memory": "Ce serveur n’a pas assez de mémoire.",
-      "disk": "Il n’y a pas assez d’espace disque pour le télécharger."
+      "disk": "Il n’y a pas assez d’espace disque pour le télécharger.",
+      "card": "Il lui faut une carte graphique assez grande et activée."
     },
     "state": {
       "none": "L’assistant est désactivé tant qu’aucun modèle n’est choisi.",
@@ -1459,6 +1464,17 @@
       "downloading": "Téléchargement du modèle : {percent} %. Il faut Internet et cela peut prendre un moment.",
       "ready": "L’assistant est prêt.",
       "failed": "Le téléchargement a échoué. Il sera retenté ; vérifiez la connexion Internet du serveur."
+    },
+    "card": {
+      "title": "Carte graphique",
+      "none": "Aucune carte graphique NVIDIA n’a été trouvée. L’assistant fonctionne sur le processeur.",
+      "no_toolkit": "Une carte graphique est présente, mais Docker ne peut pas l’utiliser. Installez NVIDIA Container Toolkit sur le serveur.",
+      "found": "{name}, {memory} Go de mémoire.",
+      "use": "Utiliser la carte graphique",
+      "stop": "Ne plus l’utiliser",
+      "download": "La première activation télécharge plusieurs Go.",
+      "onProcessor": "Il fonctionne pour l’instant sur le processeur.",
+      "failed": "Impossible de modifier le réglage de la carte graphique."
     }
   },
   "assistant": {
