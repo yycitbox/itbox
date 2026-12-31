@@ -109,6 +109,9 @@ func English(f platform.Finding) string {
 	}
 	var pairs []string
 	for k, v := range f.Params {
+		if k == "destination" && places[v] != "" {
+			v = places[v]
+		}
 		pairs = append(pairs, "{"+k+"}", v)
 	}
 	// One pass, so a value holding {…} stays as it is.

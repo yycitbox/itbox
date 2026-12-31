@@ -39,11 +39,7 @@ func runBackups(ctx context.Context, c *call) error {
 			status = platform.StatusProblem
 		}
 		c.add(status, "schedule", "schedule", settings.Schedule)
-		place := places[settings.Destination]
-		if place == "" {
-			place = settings.Destination
-		}
-		c.add(platform.StatusInfo, "destination", "destination", place)
+		c.add(platform.StatusInfo, "destination", "destination", settings.Destination)
 	}
 	var history struct {
 		Runs []platform.BackupRun `json:"runs"` // newest first
