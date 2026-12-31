@@ -10,6 +10,9 @@ import (
 // language, and sentences words them in English for the model.
 var codes = []string{
 	"log_line", "left_out", "unreadable", "not_allowed", "no_feature",
+	"no_directory", "no_account", "more_accounts", "which_person", "account", "disabled", "not_disabled", "locked", "not_locked",
+	"last_sign_in", "never_signed_in", "access_allowed", "access_refused", "access_not_by_group", "people_allowed", "people_refused",
+	"not_installed", "not_installed_list", "server_unreachable", "feature", "feature_on_server",
 }
 
 var sentences = map[string]string{
@@ -18,6 +21,29 @@ var sentences = map[string]string{
 	"unreadable":  "Could not be read: {part}.",
 	"not_allowed": "You are not allowed to read: {part}.",
 	"no_feature":  "There is no feature {feature}. Installed: {names}.",
+
+	"no_directory":        "No directory of accounts is installed or running.",
+	"no_account":          "No account matches {name}.",
+	"more_accounts":       "{count} accounts match; the first {shown} are shown.",
+	"which_person":        "More than one account matches {name}: {names}.",
+	"account":             "Account: {person} ({username}), groups: {groups}.",
+	"disabled":            "The account of {person} is disabled.",
+	"not_disabled":        "The account of {person} is not disabled.",
+	"locked":              "The account of {person} is locked after too many wrong passwords.",
+	"not_locked":          "The account of {person} is not locked.",
+	"last_sign_in":        "{person} last signed in on {when}.",
+	"never_signed_in":     "{person} has never signed in to the portal.",
+	"access_allowed":      "{person} may use {module}.",
+	"access_refused":      "{person} may not use {module}: none of their groups ({groups}) allows it.",
+	"access_not_by_group": "Access to {module} is not controlled by groups, so this does not show who has it.",
+	"people_allowed":      "People who may use {module} ({count}): {names}.",
+	"people_refused":      "People who may not use {module} ({count}): {names}.",
+
+	"not_installed":      "{module} is not installed.",
+	"not_installed_list": "Not installed: {names}.",
+	"server_unreachable": "{module} runs on the second server {server}, which does not answer.",
+	"feature":            "{module} is {status}, version {version}.",
+	"feature_on_server":  "{module} is {status}, version {version}, on the second server {server}.",
 }
 
 // English is a fact as the model reads it.
