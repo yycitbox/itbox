@@ -111,3 +111,10 @@ func TestStaffCalendarSaysWhenThePastWasEmpty(t *testing.T) {
 	empty.Staff.Events = nil
 	has(t, staffRun(t, empty, "calendar", args("past", "yes", "days", "7")), "last 7 days")
 }
+
+// Words that say when are not words an event is named by.
+func TestStaffCalendarIgnoresWhenWords(t *testing.T) {
+	for _, words := range []string{"tomorrow", "today", "this week", "فردا"} {
+		has(t, staffRun(t, busy(), "calendar", args("words", words)), "Staff meeting")
+	}
+}

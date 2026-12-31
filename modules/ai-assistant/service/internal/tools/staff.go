@@ -249,6 +249,9 @@ var staffCalendar = Tool{
 	},
 }
 
+// Words that say when: an event is not named by them.
+var whenWords = []string{"today", "tomorrow", "yesterday", "tonight", "this", "next", "last", "week", "month", "upcoming", "امروز", "فردا", "دیروز", "هفته", "hoy", "mañana", "semana", "aujourd", "hui", "demain", "semaine"}
+
 func runCalendar(ctx context.Context, c *call) error {
 	days, err := c.days(14, maxAhead)
 	if err != nil {
@@ -283,7 +286,8 @@ func runCalendar(ctx context.Context, c *call) error {
 	slices.SortStableFunc(page.Events, func(a, b event) int { return strings.Compare(a.Start, b.Start) })
 	found := 0
 	for _, e := range page.Events {
-		if words := c.args["words"]; words != "" && !within(platform.Words(words), platform.Words(e.Title)) {
+		named := slices.DeleteFunc(platform.Words(c.args["words"]), func(w string) bool { return slices.Contains(whenWords, w) })
+		if len(named) > 0 && !within(named, platform.Words(e.Title)) {
 			continue
 		}
 		if found++; found > maxFound {
