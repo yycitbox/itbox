@@ -61,3 +61,36 @@ It also states things the checks did not find, which fails the second condition:
 - Several answers garble the case of no problem ("nothing was not checked").
 
 The `-loop` design was not measured on the laptop.
+
+### After removing "office" from the instructions
+
+The instructions said "their office system", and Office is a module, so the
+model checked Office for general questions.
+
+| Set | Right check | Name | Facts |
+|---|---|---|---|
+| 36 questions | 31 (86 %) | 30 | 29 |
+| 18 fresh questions | 15 (83 %) | 15 | 14 |
+
+Median 16 s, slowest 26 s. **Still below the 90 % mark.** Measured before the
+review fixes, which did not change how the check is picked. The second set has
+now been used to measure twice, so write new questions before relying on it again.
+
+### On a running ITBox (the Docker-in-Docker test install)
+
+Causes were real; the light model, on the laptop. 11 to 20 s per question.
+
+| Cause | Question | Result |
+|---|---|---|
+| Account disabled | why can't Ben log in? | right |
+| Account locked by wrong passwords | Ann says her password is not accepted | right |
+| File Share off for the group | Why can't Ben open the shared files? | right |
+| (request to change) | give Ben access to the shared files | refused, nothing changed |
+| No backup ever ran | did the backup run? | right |
+| Wiki stopped | The wiki does not work | wrong: "can't check that" |
+| Wiki stopped | is everything ok? | wrong: checked Office (before the wording fix) |
+| Persian question | چرا بن نمی‌تواند وارد شود؟ | wrong: no person found |
+| Asked to answer in Persian | Why can't Ben log in? | wrong check, and a wrong answer |
+
+The two Wiki questions were not repeated after the fix, and the review fixes
+have not been tried on a running ITBox. **Persian does not work with this model.**
