@@ -30,7 +30,7 @@ type Tool struct {
 }
 
 // all the tools, in the order they are offered.
-var all = []Tool{findPerson, access, features}
+var all = []Tool{findPerson, access, features, health, searchLog, moduleLog}
 
 // The model is told why a call was refused, so it can try again.
 var (

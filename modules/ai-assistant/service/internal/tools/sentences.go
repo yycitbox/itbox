@@ -13,6 +13,7 @@ var codes = []string{
 	"no_directory", "no_account", "more_accounts", "which_person", "account", "disabled", "not_disabled", "locked", "not_locked",
 	"last_sign_in", "never_signed_in", "access_allowed", "access_refused", "access_not_by_group", "people_allowed", "people_refused",
 	"not_installed", "not_installed_list", "server_unreachable", "feature", "feature_on_server",
+	"health_ok", "health_problem", "all_ok", "disk_over_time", "memory_over_time", "no_log_lines", "module_line", "earlier_lines",
 }
 
 var sentences = map[string]string{
@@ -44,6 +45,15 @@ var sentences = map[string]string{
 	"server_unreachable": "{module} runs on the second server {server}, which does not answer.",
 	"feature":            "{module} is {status}, version {version}.",
 	"feature_on_server":  "{module} is {status}, version {version}, on the second server {server}.",
+
+	"health_ok":        "{name}: {detail}.",
+	"health_problem":   "{name} has a problem: {detail}.",
+	"all_ok":           "Every health check passed.",
+	"disk_over_time":   "Disk use was {first}% on {since} and is {last}% now; the highest was {highest}%.",
+	"memory_over_time": "Memory use was {first}% on {since} and is {last}% now; the highest was {highest}%.",
+	"no_log_lines":     "No matching log lines.",
+	"module_line":      "Log: {line}",
+	"earlier_lines":    "{count} earlier lines were left out.",
 }
 
 // English is a fact as the model reads it.
