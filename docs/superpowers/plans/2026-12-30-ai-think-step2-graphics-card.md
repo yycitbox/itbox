@@ -17,6 +17,7 @@
 - The normal engine image is unchanged. The card image is `ollama/ollama:0.40.17`, the same version as the normal one.
 - A card that cannot be used must never leave the assistant stopped: it runs on the processor and the system log says why.
 - Only an administrator sees or changes the switch; changing it is in the audit log.
+- The override's `!reset` needs Docker Compose 2.24 or newer. On an older one the start fails and the module falls back to the processor.
 - AI module version becomes `1.3.0`. A platform without this feature must still run that module.
 - Page text in en, es, fr and fa.
 - The longer model memory (16,000 / 8,000 tokens) belongs to step 3, not here.
