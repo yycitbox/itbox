@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -27,19 +28,35 @@ type Diagnosis struct {
 
 const (
 	pickPrompt = `Pick the one check that answers the administrator's question about their office system.
-sign_in: a person cannot log in or sign in. "Ali can't log in"
-cannot_use: one person cannot use or open one part of the system. "Sara can't open files"
-person_access: which parts one person can use. "What can Reza access?"
-who_can: which people can use one part. "Who has VPN?"
-not_working: one part of the system is broken for everyone. "Calls don't work"
-health: whether anything at all is wrong. "Any problems?"
-backup: whether backups run. "Did last night's backup run?"
-resources: disk or memory space. "Is the disk full?"
-errors: what went wrong recently. "What went wrong today?"
-updates: whether something is out of date. "Is anything old?"
-change: they ask for something to be done or changed, such as adding, giving, deleting, resetting or restarting.
-none: nothing above fits.
-person is a name from the question, or empty. feature is the part of the system they mean, or empty.
+
+First: is a person named?
+
+If a person is named:
+sign_in: the trouble is with logging in, signing in, a password or being locked out.
+cannot_use: the trouble is with one part: they can't open, see or use it, or get an error there.
+person_access: ONLY when the question asks for the list of what this person can use and reports no trouble.
+
+If no person is named:
+who_can: the question asks who, or which people, can use one part.
+not_working: one part is broken or does not work.
+health: whether anything at all is wrong or worth worrying about.
+backup: about backups.
+resources: about disk space, storage or memory.
+errors: what failed or crashed, with no part named.
+updates: whether something is old, out of date or should be updated.
+
+Otherwise:
+change: they tell you to do something: give, add, reset, delete, restart or disable.
+none: anything that is not about this system's health or accounts, such as writing, translating or the weather.
+
+Examples:
+"Kamran's password is refused" -> sign_in, person Kamran
+"Leila gets an error in chat" -> cannot_use, person Leila, feature chat
+"what may Leila use?" -> person_access, person Leila
+"who can open tasks?" -> who_can, feature tasks
+"video calls keep failing" -> not_working, feature video-jitsi
+
+person is a name copied from the question, or empty. feature is the id of the part they mean, or empty.
 Features:
 `
 	wordPrompt = `Answer the administrator in two or three short sentences, using only the facts below. ` +
@@ -86,9 +103,18 @@ func (a *App) choose(ctx context.Context, tag, question, previous string, module
 	return got, nil
 }
 
+// command is a sentence that tells the assistant to do something.
+var commandStart = regexp.MustCompile(`(?i)^\s*(please |pls )?((can|could|will) you )?(please )?(give|add|create|reset|restart|delete|remove|disable|enable|install|uninstall|unlock|stop|start|change|update|grant|revoke|turn (on|off))\b`)
+
+func isCommand(s string) bool { return commandStart.MatchString(s) }
+
 // Diagnose answers one question with the admin's own access, changing nothing.
 func (a *App) Diagnose(ctx context.Context, r *http.Request, tag, question, previous string) (Diagnosis, error) {
 	d := Diagnosis{Findings: []Finding{}}
+	if isCommand(question) {
+		d.Outcome = "change"
+		return d, nil
+	}
 	s := a.read(ctx, r)
 	got, err := a.choose(ctx, tag, question, previous, s.modules)
 	if err != nil {

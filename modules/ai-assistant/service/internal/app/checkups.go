@@ -45,14 +45,14 @@ var sentences = map[string]string{
 	"directory_running":          "The directory that holds the accounts is {status}.",
 	"access_allowed":             "{person} is allowed to use {module}.",
 	"access_refused":             "{person} may not use {module}: none of their groups ({groups}) allows it.",
-	"access_not_by_group":        "Access to {module} is not controlled by groups.",
+	"access_not_by_group":        "Access to {module} is not controlled by groups, so this does not show who has it.",
 	"module_state":               "{module} is {status}.",
 	"not_installed":              "{module} is not installed.",
 	"folder_rules_not_checked":   "Permissions on single folders were not checked.",
 	"page_rules_not_checked":     "Permissions on single wiki pages were not checked.",
 	"people_allowed":             "People who may use {module} ({count}): {names}.",
 	"people_refused":             "People who may not use {module} ({count}): {names}.",
-	"health_check":               "Health check {name}: {detail}.",
+	"health_check":               "{name}: {detail}.",
 	"log_line":                   "System log, {at}, {source}: {message}",
 	"all_ok":                     "Every health check passed.",
 	"schedule":                   "Automatic backups are set to: {schedule}.",
@@ -100,6 +100,9 @@ var findingCodes = []string{
 
 func english(f Finding) string {
 	s := sentences[f.Code]
+	if f.Code == "health_check" && f.Status != statusOK {
+		s = "{name} has a problem: {detail}."
+	}
 	if s == "" {
 		return f.Code
 	}

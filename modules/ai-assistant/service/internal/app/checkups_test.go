@@ -149,3 +149,19 @@ func TestDestinationIsSentAsACode(t *testing.T) {
 		t.Errorf("sentence %q", got)
 	}
 }
+
+func TestSentencesTheModelCanWord(t *testing.T) {
+	bad := english(Finding{Status: statusProblem, Code: "health_check", Params: map[string]string{"name": "Wiki", "detail": "restarting"}})
+	if bad != "Wiki has a problem: restarting." {
+		t.Errorf("got %q", bad)
+	}
+	good := english(Finding{Status: statusOK, Code: "health_check", Params: map[string]string{"name": "Wiki", "detail": "Running"}})
+	if good != "Wiki: Running." {
+		t.Errorf("got %q", good)
+	}
+	// "Not controlled by groups" was read as "everyone has it".
+	open := english(Finding{Status: statusOK, Code: "access_not_by_group", Params: map[string]string{"module": "VPN"}})
+	if !strings.Contains(open, "does not show who has it") {
+		t.Errorf("got %q", open)
+	}
+}

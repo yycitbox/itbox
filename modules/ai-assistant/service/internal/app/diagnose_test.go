@@ -81,7 +81,7 @@ func TestCheckExplainsWhatItFound(t *testing.T) {
 func TestCheckStopsBeforeGuessing(t *testing.T) {
 	f := asking(t)
 	for _, c := range []struct{ question, pick, outcome string }{
-		{"give Sara access", pickReply("change", "Sara", ""), "change"},
+		{"Sara needs access, sort it out", pickReply("change", "Sara", ""), "change"},
 		{"what is the weather", pickReply("none", "", ""), "cannot"},
 		{"why can't Nima log in", pickReply("sign_in", "Nima", ""), "no_person"},
 		{"nobody can log in", pickReply("sign_in", "Ali", ""), "no_person"}, // invented
@@ -135,5 +135,22 @@ func TestCheckWritesOneLogLineWithoutTheQuestion(t *testing.T) {
 	err := f.a.DB.QueryRow(t.Context(), `SELECT count(*)::text, max(message) FROM system_log`).Scan(&lines, &message)
 	if err != nil || lines != "1" || !strings.HasPrefix(message, "Checked backup in ") || strings.Contains(message, "SECRETWORD") {
 		t.Errorf("log: %v lines=%s %q", err, lines, message)
+	}
+}
+
+// A request to do something is recognised without asking the model, which
+// takes it for a question too often.
+func TestCommandsAreNeverChecked(t *testing.T) {
+	f := asking(t)
+	for _, q := range []string{"Give Sara access to the shared files", "please reset Ali's password", "restart the phone system", "can you add a user called Nima?"} {
+		out, raw := f.check(`{"question":"` + q + `"}`)
+		if out["outcome"] != "change" || len(f.sent) != 0 {
+			t.Errorf("%s: %d calls, %s", q, len(f.sent), raw)
+		}
+	}
+	for _, q := range []string{"Is the disk full?", "why does adding a file fail for Sara", "Updates?", "did the restart work"} {
+		if isCommand(q) {
+			t.Errorf("%q is a question", q)
+		}
 	}
 }
