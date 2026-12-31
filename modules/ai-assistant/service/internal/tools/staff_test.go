@@ -26,12 +26,13 @@ func desk() *fakeplatform.State {
 func member(t *testing.T, state *fakeplatform.State) platform.Session {
 	s := on(t, state, "itp_employee_session")
 	s.Wiki, s.Tasks = s.Base, s.Base
+	s.Chat, s.Mail, s.Transcripts, s.Phone = s.Base, s.Base, s.Base, s.Base
 	return s
 }
 
 var staffSample = map[string]map[string]string{
 	"wiki": {"words": "leave"}, "files": {"name": "budget"}, "calendar": {}, "tasks": {}, "contacts": {"name": "ali"}, "my_features": {},
-	"howto": {"topic": "share a file"},
+	"howto": {"topic": "share a file"}, "wiki_pages": {}, "chat": {}, "email": {}, "meetings": {}, "phone": {},
 }
 
 func staffRun(t *testing.T, state *fakeplatform.State, name string, args map[string]string) string {
@@ -69,7 +70,7 @@ func TestStaffToolsSayWhenNothingIsFound(t *testing.T) {
 // Only the employee's own session, only GET, and no staff tool for anyone else.
 func TestStaffRights(t *testing.T) {
 	staff := For(platform.Staff)
-	if len(staff) != 7 {
+	if len(staff) != 12 {
 		t.Fatalf("%d staff tools", len(staff))
 	}
 	for _, tool := range staff {

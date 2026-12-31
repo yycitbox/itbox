@@ -27,8 +27,8 @@ func TestHowToWithoutTheFeature(t *testing.T) {
 func TestHowToFindsTheSubject(t *testing.T) {
 	for topic, want := range map[string]string{
 		"how do I connect the drive on my computer?": "Connect as a drive",
-		"can you delete my contract file?":          "cannot delete",
-		"how do I delete a folder?":                 "Trash",
+		"can you delete my contract file?":           "cannot delete",
+		"how do I delete a folder?":                  "Trash",
 		"how can I get back a deleted file?":         "Restore",
 		"how do I change my password?":               "Your account and password",
 		"how do I add the calendar to my phone?":     "Subscribe from phone/computer",
@@ -56,5 +56,19 @@ func TestHowToNotesAreNotCut(t *testing.T) {
 		got := staffRun(t, all, "howto", asked(n.title))
 		has(t, got, n.title)
 		hasNot(t, got, "…", "left out")
+	}
+}
+
+func TestHowToCoversTheOtherPages(t *testing.T) {
+	for topic, want := range map[string]string{
+		"how do I send a chat message?":          "Direct Messages",
+		"how do I connect my email?":             "Write",
+		"how do I forward my phone calls?":       "Do not disturb",
+		"how do I get a meeting transcript?":     "Closed captions",
+		"how do I change the language?":          "Your account and password",
+		"how do I add contacts to my phone?":     "Add to phone/computer",
+		"how do I add the calendar to my phone?": "Subscribe from phone/computer",
+	} {
+		has(t, staffRun(t, busy(), "howto", asked(topic)), want)
 	}
 }

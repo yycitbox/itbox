@@ -106,7 +106,12 @@ func TestCheckups(t *testing.T) {
 			"not_disabled:ok access_unreadable:unknown module_state:ok page_rules_not_checked:unknown"},
 		{"modules unreadable", func(s *snapshot) { s.failed[partModules] = true; s.modules = nil }, "not_working", "", "wiki", "modules_unreadable:unknown"},
 		{"health unreadable", func(s *snapshot) { s.failed[partHealth] = true; s.checks = nil }, "health", "", "", "health_unreadable:unknown"},
-		{"backup unreadable", func(s *snapshot) { s.failed[partSchedule] = true; s.failed[partRuns] = true; s.failed[partHealth] = true; s.runs, s.checks = nil, nil }, "backup", "", "",
+		{"backup unreadable", func(s *snapshot) {
+			s.failed[partSchedule] = true
+			s.failed[partRuns] = true
+			s.failed[partHealth] = true
+			s.runs, s.checks = nil, nil
+		}, "backup", "", "",
 			"backup_settings_unreadable:unknown backup_history_unreadable:unknown health_unreadable:unknown"},
 		{"log unreadable", func(s *snapshot) { s.failed[partLog] = true }, "errors", "", "", "log_unreadable:unknown"},
 		{"platform unreadable", func(s *snapshot) { s.failed[partPlatform] = true }, "updates", "", "", "platform_unreadable:unknown"},
@@ -114,7 +119,9 @@ func TestCheckups(t *testing.T) {
 			"platform_unreadable:unknown modules_current:unknown"},
 		{"nothing newer known", nil, "updates", "", "", "platform_current:ok modules_current:unknown"},
 		// 4: a module on a second server that doesn't answer can't be "started".
-		{"second server down", func(s *snapshot) { s.modules[3] = module{ID: "voip", Name: "Phone System", Status: "stopped", Server: "hall", Offline: true} }, "not_working", "", "voip",
+		{"second server down", func(s *snapshot) {
+			s.modules[3] = module{ID: "voip", Name: "Phone System", Status: "stopped", Server: "hall", Offline: true}
+		}, "not_working", "", "voip",
 			"server_unreachable:problem"},
 		{"disk with a second server", func(s *snapshot) { s.modules[3].Server = "hall" }, "resources", "", "", "health_check:ok health_check:ok main_server_only:unknown"},
 		// 5: old log lines are records, not today's faults.

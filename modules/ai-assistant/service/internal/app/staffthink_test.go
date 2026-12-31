@@ -148,10 +148,10 @@ func TestStaffHowQuestionReadsTheHowTo(t *testing.T) {
 	for question, wanted := range map[string]bool{
 		"how can I share a file with Ben?":         true,
 		"Can I share a file with Ben?":             true,
-		"can you delete my contract file?":        true,
-		"می‌توانی فایل قرارداد من را حذف کنی؟": true,
-		"¿Puedes borrar mi archivo?": true,
-		"Peux-tu supprimer mon fichier ?": true,
+		"can you delete my contract file?":         true,
+		"می‌توانی فایل قرارداد من را حذف کنی؟":     true,
+		"¿Puedes borrar mi archivo?":               true,
+		"Peux-tu supprimer mon fichier ?":          true,
 		"¿Cómo comparto un archivo con Ben?":       true,
 		"Comment partager un fichier avec Ben ?":   true,
 		"چطور یک فایل را با Ben به اشتراک بگذارم؟": true,
@@ -186,4 +186,27 @@ func (f *fixture) staffPost(body string) {
 	}
 	io.ReadAll(res.Body)
 	res.Body.Close()
+}
+
+// A question about days gone by reads the past calendar before the model is
+// asked: left to itself it looks ahead.
+func TestStaffPastQuestionReadsThePast(t *testing.T) {
+	for question, wanted := range map[string]bool{
+		"what did I have last week in my calendar?": true,
+		"Which meetings did I have yesterday?":      true,
+		"what is in my calendar this week?":         false,
+		"how many days of leave did I get last year?": false,
+	} {
+		f, state := staffed(t)
+		state.Staff.Running["calendar-radicale"] = true
+		f.replies = []string{isWork, enough, "Nothing [1]."}
+		_, events := f.staffAsk("staff", question)
+		read := false
+		for _, e := range events {
+			read = read || e["type"] == "facts" && e["tool"] == "calendar"
+		}
+		if read != wanted {
+			t.Errorf("%q: past calendar read = %v, want %v", question, read, wanted)
+		}
+	}
 }

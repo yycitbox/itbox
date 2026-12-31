@@ -22,6 +22,37 @@ type Staff struct {
 	Events   []Appointment   `json:"events"`
 	Contacts []Contact       `json:"contacts"`
 	Boards   []Board         `json:"boards"`
+
+	Groups      []string          `json:"groups"`
+	Trash       []string          `json:"trash"`
+	Unread      map[string]int    `json:"unread"` // thread key -> count
+	ChatGroups  map[string]string `json:"chat_groups"`
+	Messages    []Message         `json:"messages"`
+	Mail        []Letter          `json:"mail"` // empty with no account
+	MailAccount bool              `json:"mail_account"`
+	Meetings    []Meeting         `json:"meetings"`
+	Extension   string            `json:"extension"`
+	Phones      map[string]string `json:"phones"` // name -> number
+}
+
+type Message struct {
+	From    string `json:"sender_username"`
+	Group   string `json:"group_name"`
+	Content string `json:"content"`
+	At      string `json:"created_at"`
+}
+
+type Letter struct {
+	From    string `json:"from_name"`
+	Subject string `json:"subject"`
+	Date    string `json:"date"`
+	Seen    bool   `json:"seen"`
+	Snippet string `json:"snippet"`
+}
+
+type Meeting struct {
+	StartedAt string   `json:"started_at"`
+	Speakers  []string `json:"speakers"`
 }
 
 type Page struct {
@@ -90,7 +121,7 @@ func (s *State) staffPage(r *http.Request) (any, int) {
 		}
 		return nil, http.StatusNoContent
 	case path == "/api/portal/me":
-		return m{"username": me.Username}, http.StatusOK
+		return m{"username": me.Username, "groups": me.Groups}, http.StatusOK
 	case path == "/api/portal/modules":
 		// Only features with their own service are listed, the never
 		// installed ones too; the platform's own pages are named apart.
@@ -122,6 +153,68 @@ func (s *State) staffPage(r *http.Request) (any, int) {
 			}
 		}
 		return gate("fileshare-webdav", m{"results": found, "partial": false})
+	case path == "/api/portal/files":
+		return gate("fileshare-webdav", m{"items": listing(me.Files, r.URL.Query().Get("path"))})
+	case path == "/api/portal/files/recent":
+		found := []m{}
+		for _, f := range me.Files {
+			found = append(found, m{"name": f})
+		}
+		return gate("fileshare-webdav", m{"files": found})
+	case path == "/api/portal/files/trash":
+		found := []m{}
+		for _, f := range me.Trash {
+			found = append(found, m{"name": f})
+		}
+		return gate("fileshare-webdav", m{"items": found})
+	case path == "/api/portal/wiki/pages":
+		return gate("wiki", m{"pages": me.Pages})
+	case path == "/api/portal/chat/unread":
+		return gate("chat", m{"counts": me.Unread})
+	case path == "/api/portal/chat/groups":
+		list := []m{}
+		for id, name := range me.ChatGroups {
+			n, _ := strconv.Atoi(id)
+			list = append(list, m{"id": n, "name": name})
+		}
+		return gate("chat", m{"groups": list})
+	case path == "/api/portal/chat/search":
+		found := []Message{}
+		for _, msg := range me.Messages {
+			if matches(msg.Content, q) {
+				found = append(found, msg)
+			}
+		}
+		return gate("chat", m{"messages": found})
+	case path == "/api/portal/email/setup":
+		accounts := []m{}
+		if me.MailAccount {
+			accounts = append(accounts, m{"id": 1})
+		}
+		return gate("email", m{"configured": true, "accounts": accounts})
+	case path == "/api/portal/email/accounts/1/folders":
+		return gate("email", []m{{"id": 7, "role": "inbox"}})
+	case path == "/api/portal/email/messages":
+		found := []Letter{}
+		for _, l := range me.Mail {
+			if q == "" && r.URL.Query().Get("folder") == "7" || q != "" && matches(l.From+" "+l.Subject+" "+l.Snippet, q) {
+				found = append(found, l)
+			}
+		}
+		return gate("email", m{"messages": found})
+	case path == "/api/portal/transcripts/list":
+		return gate("meeting-transcripts", m{"transcripts": me.Meetings})
+	case path == "/api/portal/voip/me":
+		if me.Extension == "" {
+			return gate("voip", m{"extension": nil})
+		}
+		return gate("voip", m{"extension": m{"number": me.Extension, "password": "sip-secret-1234"}})
+	case path == "/api/portal/voip/directory":
+		list := []m{}
+		for name, number := range me.Phones {
+			list = append(list, m{"name": name, "number": number})
+		}
+		return gate("voip", m{"entries": list})
 	case path == "/api/portal/calendar/events":
 		return gate("calendar-radicale", m{"available": me.Running["calendar-radicale"], "events": me.Events})
 	case path == "/api/portal/contacts":
@@ -141,4 +234,24 @@ func (s *State) staffPage(r *http.Request) (any, int) {
 		}
 	}
 	return nil, http.StatusNotFound
+}
+
+// listing is what a folder of the share holds; the top holds the folders.
+func listing(paths []string, folder string) []map[string]any {
+	seen, items := map[string]bool{}, []map[string]any{}
+	for _, p := range paths {
+		if folder != "" {
+			rest, ok := strings.CutPrefix(p, folder+"/")
+			if !ok {
+				continue
+			}
+			p = rest
+		}
+		name, _, deeper := strings.Cut(p, "/")
+		if !seen[name] {
+			seen[name] = true
+			items = append(items, map[string]any{"name": name, "dir": deeper})
+		}
+	}
+	return items
 }

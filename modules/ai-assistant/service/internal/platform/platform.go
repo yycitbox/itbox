@@ -41,8 +41,10 @@ type Session struct {
 	Base string
 	// Where the wiki and tasks services are: they are asked directly.
 	Wiki, Tasks string
-	Role        Role
-	cookie      *http.Cookie
+	// And those of the other features read directly.
+	Chat, Mail, Transcripts, Phone string
+	Role                           Role
+	cookie                         *http.Cookie
 }
 
 // NewSession takes the session of whoever sent r.

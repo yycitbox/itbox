@@ -116,3 +116,27 @@ it('marks an answer that is not from company data', async () => {
   expect(w.text()).toContain('not from your company')
   expect(w.find('details').exists()).toBe(false)
 })
+
+it('links only the wiki pages the answer cites', async () => {
+  const s = stream()
+  const w = await page()
+  await ask(w, 'where is my contract?')
+  await s.send(found, { type: 'facts', tool: 'files', facts: [{ n: 2, tool: 'files', status: 'info', code: 'file_found', params: { path: 'ann/contract.pdf' } }] }, { type: 'opinion', text: 'It is at ann/contract.pdf [2].' }, { type: 'done' })
+  await s.end()
+  expect(w.find('.sources').exists()).toBe(false)
+})
+
+// Which assistant answers is only known once the server has said: a question
+// sent before that would go to the wrong one.
+it('does not send a question before it knows which assistant answers', async () => {
+  let answer: (v: unknown) => void = () => {}
+  vi.spyOn(api, 'get').mockReturnValue(new Promise((r) => (answer = r)) as never)
+  const post = vi.spyOn(api, 'post')
+  const spy = vi.spyOn(api, 'stream')
+  const w = mount(Assistant, { global })
+  await ask(w, 'send me a list of my files')
+  expect(post).not.toHaveBeenCalled()
+  expect(spy).not.toHaveBeenCalled()
+  expect(w.get('textarea').element.value).toBe('send me a list of my files')
+  answer({ ready: true, think: true })
+})

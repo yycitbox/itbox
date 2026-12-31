@@ -121,7 +121,8 @@ async function lookThrough(text: string, turn: Turn) {
 
 async function ask() {
   const text = question.value.trim()
-  if (!text || busy.value) return
+  // Which assistant answers is not known until the server has said.
+  if (!text || busy.value || (!file.value && ready.value === null)) return
   // The last two answers give a follow-up question its meaning.
   const history = turns.value
     .filter((x) => x.answer)
@@ -175,7 +176,12 @@ function short(f: Fact): string {
   const text = f.params?.text
   return factText(text && text.length > 300 ? { ...f, params: { ...f.params, text: `${text.slice(0, 300)}…` } } : f, 'aiThink')
 }
-const pagesRead = (facts: Fact[]) => [...new Map(facts.filter((f) => f.code === 'wiki_page' && f.params?.path).map((f) => [f.params!.path, { path: f.params!.path, title: f.params!.title }])).values()]
+// A page is linked when the answer says it used it, as in "[2]" or "[1, 2]".
+function pagesUsed(x: Turn) {
+  const cited = new Set([...(x.answer ?? '').matchAll(/\[([\d, ]+)\]/g)].flatMap((m) => m[1].split(',').map(Number)))
+  const pages = x.looked!.facts.filter((f) => f.code === 'wiki_page' && f.params?.path && cited.has(f.n))
+  return [...new Map(pages.map((f) => [f.params!.path, { path: f.params!.path, title: f.params!.title }])).values()]
+}
 
 const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: path.split('/') } })
 </script>
@@ -227,9 +233,9 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
               {{ p.text }}
             </blockquote>
           </details>
-          <p v-if="x.looked && pagesRead(x.looked.facts).length" class="sources">
+          <p v-if="x.looked && pagesUsed(x).length" class="sources">
             {{ t('assistant.sources') }}
-            <router-link v-for="s in pagesRead(x.looked.facts)" :key="s.path" :to="wikiPage(s.path)"><bdi>{{ s.title }}</bdi></router-link>
+            <router-link v-for="s in pagesUsed(x)" :key="s.path" :to="wikiPage(s.path)"><bdi>{{ s.title }}</bdi></router-link>
           </p>
           <p v-if="x.sources?.length" class="sources">
             {{ t('assistant.sources') }}
@@ -249,7 +255,7 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
         :placeholder="t('assistant.question')"
         @keydown.enter.exact.prevent="ask"
       ></textarea>
-      <button type="submit" :disabled="busy || !question.trim() || ready === false">{{ t('assistant.ask') }}</button>
+      <button type="submit" :disabled="busy || !question.trim() || ready === false || (!file && ready === null)">{{ t('assistant.ask') }}</button>
     </form>
   </div>
 </template>
