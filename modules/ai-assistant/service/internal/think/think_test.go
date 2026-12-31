@@ -473,3 +473,15 @@ func TestStaffLoop(t *testing.T) {
 		}
 	}
 }
+
+// Once the quick check found who or what is meant, a question back would only
+// hand the looking to the person.
+func TestNoAskingOnceTheCheckSettledIt(t *testing.T) {
+	s := &script{replies: []string{`{"next":"answer","args":{},"text":""}`, "Disabled."}}
+	in := input(t, office())
+	in.Question, in.Settled = "Ali says his password does not work", true
+	run(t, s, in)
+	if strings.Contains(s.forms[0], `"ask"`) {
+		t.Errorf("asking offered: %s", s.forms[0])
+	}
+}

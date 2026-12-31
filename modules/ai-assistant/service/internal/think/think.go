@@ -52,6 +52,7 @@ type Input struct {
 	Unclear          bool          // the quick check found the name is shared
 	Tokens           int           // the model's memory
 	Time             time.Duration // for the whole question
+	Settled          bool          // the quick check found who or what is meant
 	Today            string        // the asker's date, said to the model if set
 }
 
@@ -146,8 +147,9 @@ func (l *looking) dated(prompt string) string {
 	return "Today is " + day.Format("Monday, 2006-01-02") + ".\n" + prompt
 }
 
-// clear reports whether there is nothing to ask the person: the question names
-// a feature, and no tool has found who or what is meant to be uncertain.
+// clear reports whether there is nothing to ask the person: the quick check
+// found its subject or the question names a feature, and no tool has found who
+// or what is meant to be uncertain.
 func (l *looking) clear() bool {
 	accounts := 0
 	for _, f := range l.facts {
@@ -159,6 +161,9 @@ func (l *looking) clear() bool {
 		return f.Code == "which_person" || f.Code == "no_account" || f.Code == "no_feature"
 	}) {
 		return false
+	}
+	if l.in.Settled {
+		return true
 	}
 	asked := strings.ToLower(l.in.Question)
 	return slices.ContainsFunc(l.in.Features, func(name string) bool {

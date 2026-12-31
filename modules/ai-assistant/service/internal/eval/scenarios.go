@@ -2,6 +2,7 @@ package eval
 
 import (
 	"encoding/json"
+	"slices"
 
 	"it-platform/ai/internal/fakeplatform"
 	"it-platform/ai/internal/think"
@@ -108,6 +109,8 @@ func diskFull(s *state) {
 
 func wikiOff(s *state) {
 	feature(s, "wiki").Status = "stopped"
+	// The platform has no health line for a feature that is switched off.
+	s.Checks = slices.DeleteFunc(s.Checks, func(c fakeplatform.Check) bool { return c.Name == "Wiki" })
 	did(s, "07:30:00", "disable-module", "wiki", 200)
 }
 
@@ -115,6 +118,11 @@ func serverGone(s *state) {
 	chat := feature(s, "chat")
 	chat.Server, chat.Offline = "hall", true
 	s.Servers = []fakeplatform.Server{{Name: "hall", Address: "10.0.0.9", Status: "offline", Modules: []string{"chat"}}}
+}
+
+func neverBackedUp(s *state) {
+	s.Runs = nil
+	check(s, "Backup", "warn", "No backup has ever run")
 }
 
 func backupFailed(s *state) {
@@ -158,7 +166,7 @@ func Scenarios() []Scenario {
 		{Name: "server-not-joined", Question: "I added a second server, why can't I use it?", plant: func(s *state) { s.Servers = []fakeplatform.Server{{Name: "hall", Status: "waiting"}} }, Facts: []string{"server_waiting"}, Cause: []string{"join|waiting"}},
 		{Name: "backup-failed", Question: "did the backup run last night?", plant: backupFailed, Facts: []string{"backup_failed"}, Cause: []string{"fail"}},
 		{Name: "backup-why", Question: "why do the backups keep failing?", plant: backupFailed, Facts: []string{"backup_failed"}, Cause: []string{"key|denied|refused|permission"}},
-		{Name: "backup-never", Question: "are we backed up?", plant: func(s *state) { s.Runs = nil }, Facts: []string{"never_ran"}, Cause: []string{"no backup|never|not been|has not"}},
+		{Name: "backup-never", Question: "are we backed up?", plant: neverBackedUp, Facts: []string{"never_ran"}, Cause: []string{"no backup|never|not been|has not"}},
 		{Name: "update-platform", Question: "is anything out of date?", plant: func(s *state) { s.Platform = fakeplatform.Update{Current: "1.6.1", Latest: "1.7.0", Available: true} }, Facts: []string{"platform_update"}, Cause: []string{"1.7|update"}},
 		{Name: "update-module", Question: "should I update any feature?", plant: func(s *state) { feature(s, "wiki").Latest = "1.1.0" }, Facts: []string{"module_update"}, Cause: []string{"wiki"}},
 		{Name: "certificate", Question: "what failed today?", plant: func(s *state) { logged(s, "error", "fileshare-webdav", "TLS certificate expired, clients refused") }, Facts: []string{"log_line"}, Cause: []string{"certificate"}},

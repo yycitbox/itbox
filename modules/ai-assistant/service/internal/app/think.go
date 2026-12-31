@@ -205,6 +205,7 @@ func (a *App) lookInto(ctx context.Context, r *http.Request, model Model, questi
 	// The other outcomes (which Sara? no such feature?) are left to the
 	// looking, which can ask.
 	in.Unclear = d.Outcome == "which_person"
+	in.Settled = d.Outcome == "checked"
 	if d.Outcome == "checked" {
 		send(line{Type: "quick", Checkup: d.Checkup, Person: d.Person, Feature: d.Feature, Findings: d.Findings})
 		for _, f := range d.Findings {

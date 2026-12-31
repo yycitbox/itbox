@@ -293,3 +293,16 @@ func TestLogNamesToolsNotTheQuestion(t *testing.T) {
 		t.Errorf("logged %q", message)
 	}
 }
+
+// The check found its subject, so the model is not offered a question back.
+func TestThinkOffersNoQuestionAfterACheck(t *testing.T) {
+	f := thinking(t)
+	f.replies = []string{pickReply("backup", "", ""), enough, "Yes [1]."}
+	var sent []string
+	f.before = func(_ *http.Request, body string) { sent = append(sent, body) }
+	_, lines := f.stream(t.Context(), "admin", `{"question":"why do they keep failing?"}`)
+	rest(t, lines)
+	if len(sent) < 2 || strings.Contains(sent[1], `"ask"`) {
+		t.Errorf("asking offered: %v", sent)
+	}
+}

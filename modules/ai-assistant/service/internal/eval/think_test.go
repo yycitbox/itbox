@@ -106,3 +106,25 @@ a line of totals
 		t.Errorf("%+v", got)
 	}
 }
+
+// The made-up company must not say two things at once: the real platform has
+// no health line for a stopped feature, and no last backup if none ever ran.
+func TestScenarioStatesDoNotContradictThemselves(t *testing.T) {
+	for _, s := range Scenarios() {
+		state := s.State()
+		down := map[string]bool{}
+		for _, m := range state.Modules {
+			if m.Status == "stopped" {
+				down[m.Name] = true
+			}
+		}
+		for _, c := range state.Checks {
+			if down[c.Name] {
+				t.Errorf("%s: %s is stopped but has a health line: %s", s.Name, c.Name, c.Detail)
+			}
+			if c.Name == "Backup" && len(state.Runs) == 0 && state.Destination != "" && c.Status == "ok" {
+				t.Errorf("%s: no run, but backup says %s", s.Name, c.Detail)
+			}
+		}
+	}
+}
