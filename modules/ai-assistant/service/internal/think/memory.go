@@ -3,6 +3,7 @@ package think
 import (
 	"fmt"
 	"strings"
+	"time"
 	"unicode"
 
 	"it-platform/ai/internal/platform"
@@ -14,6 +15,20 @@ import (
 type step struct {
 	call  string   // the model's reply
 	lines []string // what it was told
+}
+
+// near says in words which of the facts' dates are about today: a small model
+// cannot tell that 1 January is the day after 31 December.
+func (l *looking) near(text string) string {
+	today, err := time.Parse(time.DateOnly, l.in.Today)
+	if err != nil {
+		return text
+	}
+	for days, word := range map[int]string{-1: "yesterday", 0: "today", 1: "tomorrow"} {
+		date := today.AddDate(0, 0, days).Format(time.DateOnly)
+		text = strings.ReplaceAll(text, date, date+" ("+word+")")
+	}
+	return text
 }
 
 func line(f Fact, english string) string {

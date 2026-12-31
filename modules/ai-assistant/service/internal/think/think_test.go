@@ -503,3 +503,31 @@ func TestSearchIsNotNarrowedToNothing(t *testing.T) {
 		}
 	}
 }
+
+// A small model sometimes answers before reading anything at all.
+func TestAnsweringWithNothingReadIsSentBack(t *testing.T) {
+	answer := `{"next":"answer","args":{},"text":""}`
+	s := &script{replies: []string{answer, call("health", ""), answer, "Disk."}}
+	if got := types(run(t, s, input(t, office()))); got != "step facts opinion" {
+		t.Error(got)
+	}
+	s = &script{replies: []string{answer, answer}}
+	if got := types(run(t, s, input(t, office()))); got != "no_facts" || len(s.sent) != 2 {
+		t.Error(got, len(s.sent))
+	}
+}
+
+// A small model cannot tell that 1 January is the day after 31 December.
+func TestDatesNearTodayAreSaidInWords(t *testing.T) {
+	in := input(t, office())
+	in.Today = "2026-12-31"
+	in.Quick = []Known{{Text: "To do: toner, due 2027-01-01; report due 2026-12-31; lease due 2026-12-30; plan due 2027-01-05."}}
+	s := &script{replies: []string{`{"next":"answer","args":{},"text":""}`, "Yes."}}
+	run(t, s, in)
+	got := text(s.sent[len(s.sent)-1])
+	for _, want := range []string{"2027-01-01 (tomorrow)", "2026-12-31 (today)", "2026-12-30 (yesterday)", "plan due 2027-01-05."} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in %s", want, got)
+		}
+	}
+}
