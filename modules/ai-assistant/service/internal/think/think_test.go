@@ -535,3 +535,21 @@ func TestDatesNearTodayAreSaidInWords(t *testing.T) {
 		}
 	}
 }
+
+// A member of staff's question back comes only after looking: before that the
+// model asked what it could read for itself.
+func TestStaffAreNotAskedBeforeAnythingIsRead(t *testing.T) {
+	state := office()
+	state.Staff = fakeplatform.Staff{Username: "sara.k"}
+	server := httptest.NewServer(state.Handler())
+	t.Cleanup(server.Close)
+	r, _ := http.NewRequest("GET", server.URL, nil)
+	r.AddCookie(&http.Cookie{Name: "itp_employee_session", Value: fakeplatform.StaffSession})
+	in := Input{Question: "what is Kian's number?", Session: platform.NewSession(r, server.URL), Tokens: 8000, Time: time.Minute}
+	in.Session.Wiki = server.URL
+	s := &script{replies: []string{call("contacts", `"name":"Kian"`), `{"next":"ask","args":{},"text":"Which Kian?"}`}}
+	run(t, s, in)
+	if strings.Contains(s.forms[0], `"ask"`) || !strings.Contains(s.forms[1], `"ask"`) {
+		t.Errorf("first %s\nafter %s", s.forms[0], s.forms[1])
+	}
+}

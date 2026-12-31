@@ -304,9 +304,11 @@ func Run(ctx context.Context, m Model, in Input, emit func(Event)) error {
 
 	calls, bad, sentBack := 0, 0, false
 	for calls < maxCalls && gather.Err() == nil {
-		may := !l.clear()
+		read := len(l.facts) > 0 || calls > 0
+		// Staff are asked only after looking.
+		may := !l.clear() && (read || l.in.Session.Role != platform.Staff)
 		// Nothing read yet means nothing to answer from.
-		system, schema := offered(l.in.Session.Role, may, len(l.facts) > 0 || calls > 0)
+		system, schema := offered(l.in.Session.Role, may, read)
 		system = l.dated(system)
 		out, err := m(gather, l.stepMessages(system), stepTokens, schema)
 		if err != nil {
