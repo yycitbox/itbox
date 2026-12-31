@@ -121,7 +121,8 @@ async function lookThrough(text: string, turn: Turn) {
 
 async function ask() {
   const text = question.value.trim()
-  if (!text || busy.value) return
+  // Which assistant answers is not known until the server has said.
+  if (!text || busy.value || (!file.value && ready.value === null)) return
   // The last two answers give a follow-up question its meaning.
   const history = turns.value
     .filter((x) => x.answer)
@@ -254,7 +255,7 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
         :placeholder="t('assistant.question')"
         @keydown.enter.exact.prevent="ask"
       ></textarea>
-      <button type="submit" :disabled="busy || !question.trim() || ready === false">{{ t('assistant.ask') }}</button>
+      <button type="submit" :disabled="busy || !question.trim() || ready === false || (!file && ready === null)">{{ t('assistant.ask') }}</button>
     </form>
   </div>
 </template>

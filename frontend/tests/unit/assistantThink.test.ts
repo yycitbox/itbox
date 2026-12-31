@@ -125,3 +125,18 @@ it('links only the wiki pages the answer cites', async () => {
   await s.end()
   expect(w.find('.sources').exists()).toBe(false)
 })
+
+// Which assistant answers is only known once the server has said: a question
+// sent before that would go to the wrong one.
+it('does not send a question before it knows which assistant answers', async () => {
+  let answer: (v: unknown) => void = () => {}
+  vi.spyOn(api, 'get').mockReturnValue(new Promise((r) => (answer = r)) as never)
+  const post = vi.spyOn(api, 'post')
+  const spy = vi.spyOn(api, 'stream')
+  const w = mount(Assistant, { global })
+  await ask(w, 'send me a list of my files')
+  expect(post).not.toHaveBeenCalled()
+  expect(spy).not.toHaveBeenCalled()
+  expect(w.get('textarea').element.value).toBe('send me a list of my files')
+  answer({ ready: true, think: true })
+})
