@@ -97,10 +97,12 @@ func messages(ctx context.Context, q querier, chat int64, last int) ([]Message, 
 // the new message's number and what was said before.
 func (s Store) Start(ctx context.Context, owner string, chat int64, file, question string) (c Chat, message int64, before []Message, err error) {
 	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
-		row := tx.QueryRow(ctx, `UPDATE ai_chats SET updated_at = now() WHERE id = $1 AND owner = $2 RETURNING `+chatColumns, chat, owner)
+		var row pgx.Row
 		if chat == 0 {
 			row = tx.QueryRow(ctx, `INSERT INTO ai_chats (owner, title, file) VALUES ($1, $2, $3) RETURNING `+chatColumns,
 				owner, cut(question, maxTitle), file)
+		} else {
+			row = tx.QueryRow(ctx, `UPDATE ai_chats SET updated_at = now() WHERE id = $1 AND owner = $2 RETURNING `+chatColumns, chat, owner)
 		}
 		if err := row.Scan(&c.ID, &c.Title, &c.File, &c.Updated); errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
