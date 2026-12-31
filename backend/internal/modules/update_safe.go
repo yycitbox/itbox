@@ -119,7 +119,8 @@ func (m *Manager) applyBundle(ctx context.Context, moduleID, version string, bun
 	start := status.Status != "stopped"
 	err = m.doInstall(ctx, moduleID, manifest, status.Config, start)
 	if err == nil && start {
-		err = m.WaitHealthy(ctx, moduleID, healthTimeout(manifest))
+		// Fetching a card image can outlast the caller's time; this has its own.
+		err = m.WaitHealthy(context.WithoutCancel(ctx), moduleID, healthTimeout(manifest))
 	}
 	if err == nil {
 		return nil

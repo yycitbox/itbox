@@ -6,7 +6,7 @@ import AiAssistant from '../../src/views/AiAssistant.vue'
 
 afterEach(() => vi.restoreAllMocks())
 
-const ready = { supported: true, on: false, state: 'ready', name: 'NVIDIA RTX 3090', memory_gb: 24 }
+const ready = { supported: true, on: false, state: 'ready', name: 'NVIDIA RTX 3090', memory_gb: 24, active: false, changing: false }
 const show = async (card: object) => {
   vi.spyOn(api, 'get').mockResolvedValue(card)
   const w = mount(AiCard)
@@ -40,7 +40,7 @@ it('offers a ready card, and switches it on', async () => {
   expect(w.text()).toContain('several GB')
   expect(w.get('button').text()).toBe('Use the graphics card')
   const put = vi.spyOn(api, 'put').mockResolvedValue(undefined)
-  vi.spyOn(api, 'get').mockResolvedValue({ ...ready, on: true })
+  vi.spyOn(api, 'get').mockResolvedValue({ ...ready, on: true, active: true })
   await w.get('button').trigger('click')
   await flushPromises()
   expect(put).toHaveBeenCalledWith('/modules/ai-assistant/gpu', { on: true })
@@ -49,7 +49,9 @@ it('offers a ready card, and switches it on', async () => {
 })
 
 it('switches a card off', async () => {
-  const w = await show({ ...ready, on: true })
+  const w = await show({ ...ready, on: true, active: true })
+  expect(w.text()).not.toContain('on the processor')
+  expect(w.findAll('button')).toHaveLength(1)
   const put = vi.spyOn(api, 'put').mockResolvedValue(undefined)
   await w.get('button').trigger('click')
   await flushPromises()
@@ -61,6 +63,34 @@ it('says why a switched-on card is not used, and lets it be switched off', async
   expect(w.text()).toContain('Install the NVIDIA Container Toolkit')
   expect(w.text()).toContain('It is running on the processor for now.')
   expect(w.get('button').text()).toBe('Stop using it')
+})
+
+it('says when the card was switched on but is not in use, and can try again', async () => {
+  const w = await show({ ...ready, on: true })
+  expect(w.text()).toContain('It is running on the processor for now.')
+  expect(w.text()).toContain('system log')
+  expect(w.findAll('button').map((b) => b.text())).toEqual(['Stop using it', 'Try again'])
+  const put = vi.spyOn(api, 'put').mockResolvedValue(undefined)
+  await w.findAll('button')[1].trigger('click')
+  await flushPromises()
+  expect(put).toHaveBeenCalledWith('/modules/ai-assistant/gpu', { on: true })
+})
+
+it('waits while the assistant is being set up, then reloads the models', async () => {
+  vi.useFakeTimers()
+  const w = await show({ ...ready, on: true, changing: true })
+  expect(w.text()).toContain('several minutes')
+  expect(w.find('button').exists()).toBe(false)
+  expect(w.text()).not.toContain('on the processor')
+  // The platform may not answer for a moment while things restart.
+  vi.spyOn(api, 'get').mockRejectedValueOnce(new ApiError(502, 'bad gateway')).mockResolvedValue({ ...ready, on: true, active: true })
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(w.text()).toContain('several minutes')
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(w.text()).toContain('Stop using it')
+  expect(w.emitted('changed')).toHaveLength(1)
+  w.unmount()
+  vi.useRealTimers()
 })
 
 it('shows why a change was refused', async () => {

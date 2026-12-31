@@ -112,7 +112,7 @@ func TestGPUEndpoints(t *testing.T) {
 		t.Errorf("plain on: %d", code)
 	}
 	code, body := f.call("GET", "/api/modules/ai/gpu", f.admin, "")
-	for _, want := range []string{`"supported":true`, `"on":false`, `"state":"ready"`, `"name":"RTX"`, `"memory_gb":24`} {
+	for _, want := range []string{`"supported":true`, `"on":false`, `"active":false`, `"changing":false`, `"state":"ready"`, `"name":"RTX"`, `"memory_gb":24`} {
 		if code != 200 || !strings.Contains(body, want) {
 			t.Errorf("get: %d %s lacks %s", code, body, want)
 		}
@@ -123,8 +123,9 @@ func TestGPUEndpoints(t *testing.T) {
 			t.Errorf("%s: %d %s", state, code, body)
 		}
 	}
-	f.card, f.free = modules.Card{State: modules.CardReady}, 2<<30
-	if code, body := f.call("PUT", "/api/modules/ai/gpu", f.admin, on); code != http.StatusConflict || !strings.Contains(body, "8") || f.setting(t) != " running" {
+	// The image takes about 8 GB, and the disk must not be left full.
+	f.card, f.free = modules.Card{State: modules.CardReady}, 9<<30
+	if code, body := f.call("PUT", "/api/modules/ai/gpu", f.admin, on); code != http.StatusConflict || !strings.Contains(body, "10.0 GB") || f.setting(t) != " running" {
 		t.Errorf("little disk: %d %s, stored %q", code, body, f.setting(t))
 	}
 	f.free = 100 << 30

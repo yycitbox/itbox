@@ -1474,7 +1474,10 @@
       "stop": "Stop using it",
       "download": "Switching it on the first time downloads several GB.",
       "onProcessor": "It is running on the processor for now.",
-      "failed": "Couldn’t change the graphics card setting."
+      "failed": "Couldn’t change the graphics card setting.",
+      "changing": "The assistant is being set up. This can take several minutes.",
+      "startFailed": "It could not start on the card. The system log says why.",
+      "retry": "Try again"
     }
   },
   "assistant": {

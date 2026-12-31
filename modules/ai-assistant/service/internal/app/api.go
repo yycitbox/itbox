@@ -116,11 +116,12 @@ func (a *App) hardware(r *http.Request) Hardware {
 	var card struct {
 		Supported bool    `json:"supported"`
 		On        bool    `json:"on"`
+		Active    bool    `json:"active"` // false when the engine fell back to the processor
 		State     string  `json:"state"`
 		MemoryGB  float64 `json:"memory_gb"`
 	}
 	status, err := a.asPerson(r.WithContext(ctx), adminCookie, a.Platform+"/api/modules/ai-assistant/gpu", &card)
-	if err == nil && status == http.StatusOK && card.Supported && card.On && card.State == "ready" {
+	if err == nil && status == http.StatusOK && card.Supported && card.On && card.Active && card.State == "ready" {
 		h.CardGB = card.MemoryGB
 	}
 	return h

@@ -66,6 +66,16 @@ func (c *Client) ComposeUp(ctx context.Context, dir, project string) error {
 	return c.run(ctx, dir, "compose", "-p", project, "up", "-d")
 }
 
+// HasImage reports whether the image is already on this server.
+func (c *Client) HasImage(ctx context.Context, image string) bool {
+	return c.run(ctx, "", "image", "inspect", image) == nil
+}
+
+// Pull downloads an image.
+func (c *Client) Pull(ctx context.Context, image string) error {
+	return c.run(ctx, "", "pull", "--quiet", image)
+}
+
 // ComposeDown stops and removes a module's stack's containers and network.
 // Named volumes are preserved (module data is not deleted on disable/uninstall).
 func (c *Client) ComposeDown(ctx context.Context, dir, project string) error {

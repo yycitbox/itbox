@@ -13,7 +13,9 @@ type GPUOutput struct {
 	Body struct {
 		Supported bool    `json:"supported"`
 		On        bool    `json:"on"`
-		State     string  `json:"state"` // none, no_toolkit, ready
+		Active    bool    `json:"active"`   // running on the card now
+		Changing  bool    `json:"changing"` // being set up
+		State     string  `json:"state"`    // none, no_toolkit, ready
 		Name      string  `json:"name"`
 		MemoryGB  float64 `json:"memory_gb"`
 	}
@@ -44,6 +46,7 @@ func registerModuleGPU(api huma.API, s *Server) {
 		}
 		out := &GPUOutput{}
 		out.Body.Supported, out.Body.On = st.Supported, st.On
+		out.Body.Active, out.Body.Changing = st.Active, st.Changing
 		out.Body.State, out.Body.Name, out.Body.MemoryGB = st.Card.State, st.Card.Name, st.Card.MemoryGB
 		return out, nil
 	})

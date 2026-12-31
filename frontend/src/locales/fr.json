@@ -1474,7 +1474,10 @@
       "stop": "Ne plus l’utiliser",
       "download": "La première activation télécharge plusieurs Go.",
       "onProcessor": "Il fonctionne pour l’instant sur le processeur.",
-      "failed": "Impossible de modifier le réglage de la carte graphique."
+      "failed": "Impossible de modifier le réglage de la carte graphique.",
+      "changing": "L’assistant est en cours de préparation. Cela peut prendre plusieurs minutes.",
+      "startFailed": "Il n’a pas pu démarrer sur la carte. Le journal système indique pourquoi.",
+      "retry": "Réessayer"
     }
   },
   "assistant": {

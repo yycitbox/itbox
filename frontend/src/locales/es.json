@@ -1474,7 +1474,10 @@
       "stop": "Dejar de usarla",
       "download": "La primera vez que se activa se descargan varios GB.",
       "onProcessor": "Por ahora funciona con el procesador.",
-      "failed": "No se pudo cambiar el ajuste de la tarjeta gráfica."
+      "failed": "No se pudo cambiar el ajuste de la tarjeta gráfica.",
+      "changing": "Se está preparando el asistente. Puede tardar varios minutos.",
+      "startFailed": "No pudo arrancar en la tarjeta. El registro del sistema dice por qué.",
+      "retry": "Intentar de nuevo"
     }
   },
   "assistant": {

@@ -66,7 +66,7 @@ func onCard(t *testing.T, f *fixture, status int, answer string) {
 	f.a.Platform = server.URL
 }
 
-const cardOn = `{"supported":true,"on":true,"state":"ready","name":"RTX","memory_gb":24}`
+const cardOn = `{"supported":true,"on":true,"active":true,"state":"ready","name":"RTX","memory_gb":24}`
 
 func TestStatusReadsCard(t *testing.T) {
 	f := newFixture(t)
@@ -78,6 +78,8 @@ func TestStatusReadsCard(t *testing.T) {
 		{200, cardOn, "large"},
 		{200, `{"supported":true,"on":false,"state":"ready","memory_gb":24}`, "standard"},
 		{200, `{"supported":true,"on":true,"state":"no_toolkit","memory_gb":0}`, "standard"},
+		// Switched on, but the engine fell back to the processor.
+		{200, `{"supported":true,"on":true,"active":false,"state":"ready","memory_gb":24}`, "standard"},
 		{404, `not found`, "standard"}, // an older platform
 		{200, `nonsense`, "standard"},
 	} {

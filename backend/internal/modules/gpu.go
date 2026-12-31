@@ -13,6 +13,7 @@ import (
 	"log"
 	"math"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -141,6 +142,8 @@ func (m *Manager) card(ctx context.Context) Card {
 type GPUStatus struct {
 	Supported bool
 	On        bool
+	Active    bool // the module is running on the card, not just meant to
+	Changing  bool // the module is being set up, so Active isn't known yet
 	Card      Card
 }
 
@@ -152,8 +155,30 @@ type GPUError struct {
 
 func (e *GPUError) Error() string { return e.Message }
 
-// The card version of an engine is several GB bigger.
-const gpuDiskBytes = 8 << 30
+// The card version of an engine takes over 8 GB, and the disk must not be left
+// full: the database is on it too.
+const gpuDiskBytes = 10 << 30
+
+// A download of several GB, over whatever line the office has.
+const cardPullTime = time.Hour
+
+// onCard reports whether the module was last set up to run on the card. A
+// start that fails on the card writes the files again without it.
+func (m *Manager) onCard(moduleID string) bool {
+	raw, err := os.ReadFile(filepath.Join(m.projectDir(moduleID), "docker-compose.override.yaml"))
+	return err == nil && strings.Contains(string(raw), "driver: nvidia")
+}
+
+// pullCardImage fetches the card image before anything is stopped, with its own
+// time: the caller's is for starting the module.
+func (m *Manager) pullCardImage(ctx context.Context, image string) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cardPullTime)
+	defer cancel()
+	if m.docker.HasImage(ctx, image) {
+		return nil
+	}
+	return m.docker.Pull(ctx, image)
+}
 
 func (m *Manager) gpuManifest(ctx context.Context, moduleID string) (*Manifest, Status, error) {
 	manifest, ok := m.registry.Get(moduleID)
@@ -177,6 +202,7 @@ func (m *Manager) gpuManifest(ctx context.Context, moduleID string) (*Manifest, 
 // GPUStatus says whether the module can use a card, whether that is on, and
 // what the server has.
 func (m *Manager) GPUStatus(ctx context.Context, moduleID string) (GPUStatus, error) {
+	_, changing := m.inFlight.Load(moduleID) // before the rest is read
 	_, st, err := m.gpuManifest(ctx, moduleID)
 	var refused *GPUError
 	if errors.As(err, &refused) {
@@ -185,7 +211,10 @@ func (m *Manager) GPUStatus(ctx context.Context, moduleID string) (GPUStatus, er
 	if err != nil {
 		return GPUStatus{}, err
 	}
-	return GPUStatus{Supported: true, On: st.Config[gpuKey] == "1", Card: m.card(ctx)}, nil
+	return GPUStatus{
+		Supported: true, On: st.Config[gpuKey] == "1", Card: m.card(ctx), Changing: changing,
+		Active: !changing && st.Status == "running" && m.onCard(moduleID),
+	}, nil
 }
 
 // SetGPU switches the card on or off for a module and sets it up again in the
@@ -248,25 +277,61 @@ func (m *Manager) SetGPU(ctx context.Context, moduleID string, on bool) error {
 	return nil
 }
 
-func warnNoCard(manifest *Manifest) {
-	syslog.Warn(manifest.ID, "The graphics card can't be used, so %s runs on the processor.", manifest.Name)
+const noCardFormat = "The graphics card can't be used, so %s runs on the processor. Reason: %s"
+
+func noCardMessage(name, reason string) string { return fmt.Sprintf(noCardFormat, name, reason) }
+
+func warnNoCard(manifest *Manifest, reason string) {
+	log.Print(noCardMessage(manifest.Name, reason))
+	syslog.Warn(manifest.ID, noCardFormat, manifest.Name, reason)
+}
+
+// whyNot words a card that isn't ready.
+func whyNot(c Card) string {
+	if c.State == CardNone {
+		return "no NVIDIA driver was found"
+	}
+	return "Docker can't give a container the card"
+}
+
+// storedSwitch is a module's saved settings, if the card is wanted for it.
+func (m *Manager) storedSwitch(ctx context.Context, manifest *Manifest) (map[string]string, bool) {
+	if manifest.GPU == nil {
+		return nil, false
+	}
+	var raw []byte
+	if err := m.db.QueryRow(ctx, `SELECT config FROM installed_modules WHERE module_id = $1`, manifest.ID).Scan(&raw); err != nil {
+		return nil, false
+	}
+	config := map[string]string{}
+	_, remote, err := m.placement(ctx, manifest.ID)
+	if err != nil || json.Unmarshal(raw, &config) != nil || !wantsGPU(manifest, config, remote) {
+		return nil, false
+	}
+	return config, true
+}
+
+// canReturnToCard reports whether a module that fell back to the processor can
+// go back now, without a long download.
+func (m *Manager) canReturnToCard(ctx context.Context, manifest *Manifest) (map[string]string, bool) {
+	config, wanted := m.storedSwitch(ctx, manifest)
+	if !wanted || m.onCard(manifest.ID) || m.card(ctx).State != CardReady || !m.docker.HasImage(ctx, manifest.GPU.Image) {
+		return nil, false
+	}
+	return config, true
 }
 
 // startWithoutCard starts a module that was set up to use the card, without it.
 // The setting stays on. It does nothing, and says so, for any other module.
-func (m *Manager) startWithoutCard(ctx context.Context, manifest *Manifest) (bool, error) {
-	if manifest.GPU == nil {
-		return false, nil
-	}
-	var raw []byte
-	if err := m.db.QueryRow(ctx, `SELECT config FROM installed_modules WHERE module_id = $1`, manifest.ID).Scan(&raw); err != nil {
-		return false, nil
-	}
-	config := map[string]string{}
-	if err := json.Unmarshal(raw, &config); err != nil || !wantsGPU(manifest, config, false) {
+func (m *Manager) startWithoutCard(ctx context.Context, manifest *Manifest, cause error) (bool, error) {
+	// The failed start may have used up the time.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Minute)
+	defer cancel()
+	config, wanted := m.storedSwitch(ctx, manifest)
+	if !wanted {
 		return false, nil
 	}
 	delete(config, gpuKey) // for this start only
-	warnNoCard(manifest)
+	warnNoCard(manifest, cause.Error())
 	return true, m.doInstall(ctx, manifest.ID, manifest, config, true)
 }
