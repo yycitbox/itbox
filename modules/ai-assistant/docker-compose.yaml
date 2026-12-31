@@ -51,6 +51,9 @@ services:
       OLLAMA_NO_CLOUD: "1"
       # The engine's cache of earlier prompts grows without helping these models.
       LLAMA_ARG_CACHE_RAM: "0"
+      # A graphics card compiles its code on first use. Kept beside the models, or
+      # the first answer after every update takes more than a minute again.
+      CUDA_CACHE_PATH: /root/.ollama/cuda-cache
     volumes:
       - models:/root/.ollama
     networks:
