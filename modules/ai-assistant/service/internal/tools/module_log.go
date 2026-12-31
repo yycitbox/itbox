@@ -68,7 +68,7 @@ func runModuleLog(ctx context.Context, c *call) error {
 	slices.Reverse(newest)
 	c.found = append(c.found, newest...)
 	if len(lines) == 0 {
-		c.add(platform.StatusInfo, "no_log_lines")
+		c.add(platform.StatusInfo, "no_log_lines", "looked", "the last 200 lines")
 	}
 	return nil
 }

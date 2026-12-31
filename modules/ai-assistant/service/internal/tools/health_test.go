@@ -24,10 +24,10 @@ func TestHealth(t *testing.T) {
 	has(t, got, "[problem] Chat has a problem: restarting.", "[problem] Disk space has a problem: 94% used.",
 		"[ok] Memory: 40% used.", "Disk use was 61% on 2026-12-23T00:00:00Z and is 94% now; the highest was 96%.",
 		"Memory use was 40%")
-	hasNot(t, got, "Wiki", "Every health check passed")
+	hasNot(t, got, "Wiki", "Every health check")
 
 	got = facts(t, &fakeplatform.State{Checks: []fakeplatform.Check{{Name: "Wiki", Status: "ok"}}}, "health", nil)
-	has(t, got, "[ok] Every health check passed.")
+	has(t, got, "[ok] Every health check that ran passed")
 }
 
 func TestHealthWithoutHistory(t *testing.T) {

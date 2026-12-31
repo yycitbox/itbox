@@ -1,4 +1,5 @@
 # Wiki
+Keywords: page pages
 
 ## What it does
 Company wiki with history, search and permissions per page. Employees sign in with the company account.

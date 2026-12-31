@@ -19,6 +19,8 @@ var codes = []string{
 	"server_online", "server_offline", "server_waiting", "no_servers",
 	"vpn_unavailable", "device_waiting", "vpn_access", "vpn_access_until", "vpn_no_access", "vpn_nobody",
 	"note", "see_also", "no_note",
+	"admin_sign_in_failed", "admin_sign_in_blocked", "change_failed", "only_newest_lines", "health_unchecked",
+	"device_waiting_of", "vpn_access_key_expired",
 }
 
 var sentences = map[string]string{
@@ -53,16 +55,16 @@ var sentences = map[string]string{
 
 	"health_ok":        "{name}: {detail}.",
 	"health_problem":   "{name} has a problem: {detail}.",
-	"all_ok":           "Every health check passed.",
+	"all_ok":           "Every health check that ran passed; features that are switched off are not checked.",
 	"disk_over_time":   "Disk use was {first}% on {since} and is {last}% now; the highest was {highest}%.",
 	"memory_over_time": "Memory use was {first}% on {since} and is {last}% now; the highest was {highest}%.",
-	"no_log_lines":     "No matching log lines.",
+	"no_log_lines":     "No matching log lines ({looked}).",
 	"module_line":      "Log: {line}",
 	"earlier_lines":    "{count} earlier lines were left out.",
 
 	"change":              "{at}: {actor} did {what}.",
 	"change_refused":      "{at}: {actor} tried {what} and was refused.",
-	"no_changes":          "No matching changes in the audit log.",
+	"no_changes":          "No matching changes in the audit log ({filter}).",
 	"only_newest_changes": "Only the newest {count} of {total} audit entries were looked at.",
 	"schedule":            "Automatic backups are set to: {schedule}.",
 	"destination":         "Backups are kept: {destination}.",
@@ -82,13 +84,21 @@ var sentences = map[string]string{
 	"vpn_unavailable":     "The VPN or the directory is not installed or not running.",
 	"device_waiting":      "Device {device} is waiting for approval (last seen {when}).",
 	"vpn_access":          "{person} has VPN access.",
-	"vpn_access_until":    "{person} has VPN access; the setup key expires {until}.",
+	"vpn_access_until":    "{person} has VPN access. Their setup key only adds a new device and expires {until}.",
 	"vpn_no_access":       "{person} has no VPN access.",
 	"vpn_nobody":          "Nobody has VPN access.",
 
 	"note":     "ITBox notes, {title}: {text}",
 	"see_also": "Other notes: {names}.",
-	"no_note":  "ITBox has no note about {topic}.",
+
+	"admin_sign_in_failed":   "{at}: someone failed to sign in as an administrator.",
+	"admin_sign_in_blocked":  "{at}: someone was blocked from signing in as an administrator after too many tries.",
+	"change_failed":          "{at}: {actor} tried {what} and it failed; it may be partly done.",
+	"only_newest_lines":      "Only the newest {count} of {total} matching log lines were looked at.",
+	"health_unchecked":       "{name} could not be checked: {detail}.",
+	"device_waiting_of":      "Device {device} of {person} is waiting for approval (last seen {when}).",
+	"vpn_access_key_expired": "{person} has VPN access. Their setup key expired on {until}; devices already added keep working.",
+	"no_note":                "ITBox has no note about {topic}.",
 }
 
 // English is a fact as the model reads it.

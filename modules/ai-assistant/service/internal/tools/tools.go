@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -158,6 +159,12 @@ func (c *call) failed(part string, err error) {
 		c.add(platform.StatusUnknown, "not_allowed", "part", part)
 		return
 	}
+	// The address can hold the words searched for, which may be the
+	// question's: they are not logged.
+	var address *url.Error
+	if errors.As(err, &address) {
+		err = address.Err
+	}
 	log.Printf("tool: read %s: %v", part, err)
 	c.add(platform.StatusUnknown, "unreadable", "part", part)
 }
@@ -186,17 +193,48 @@ func (c *call) feature(ctx context.Context, value string) (platform.Module, bool
 	if !ok {
 		return platform.Module{}, false
 	}
+	if m, ok := findModule(modules, value); ok {
+		return m, true
+	}
 	var installed []string
 	for _, m := range modules {
-		if strings.EqualFold(value, m.ID) || strings.EqualFold(value, m.Name) {
-			return m, true
-		}
 		if m.Status != "not_installed" {
 			installed = append(installed, m.Name)
 		}
 	}
 	c.add(platform.StatusUnknown, "no_feature", "feature", value, "names", strings.Join(installed, ", "))
 	return platform.Module{}, false
+}
+
+var bracket = regexp.MustCompile(`^(.*?) \((.*)\)$`)
+
+// findModule takes what people call a feature: its id, its name, either half
+// of "File Share (WebDAV)", or words only one feature has.
+func findModule(modules []platform.Module, said string) (platform.Module, bool) {
+	for _, m := range modules {
+		if strings.EqualFold(said, m.ID) || strings.EqualFold(said, m.Name) {
+			return m, true
+		}
+	}
+	words := platform.Words(said)
+	var found []platform.Module
+	for _, m := range modules {
+		if part := bracket.FindStringSubmatch(m.Name); part != nil && (strings.EqualFold(said, part[1]) || strings.EqualFold(said, part[2])) {
+			return m, true
+		}
+		if within(words, platform.Words(m.Name+" "+m.ID)) {
+			found = append(found, m)
+		}
+	}
+	if len(found) == 1 {
+		return found[0], true
+	}
+	return platform.Module{}, false
+}
+
+// within reports whether there are words and all of them are among all.
+func within(words, all []string) bool {
+	return len(words) > 0 && !slices.ContainsFunc(words, func(w string) bool { return !slices.Contains(all, w) })
 }
 
 // days is how far back the model asked to look.

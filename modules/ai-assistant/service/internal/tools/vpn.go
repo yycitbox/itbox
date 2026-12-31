@@ -2,7 +2,8 @@ package tools
 
 import (
 	"context"
-	"slices"
+	"strings"
+	"time"
 
 	"it-platform/ai/internal/platform"
 )
@@ -40,29 +41,41 @@ func runVPN(ctx context.Context, c *call) error {
 		c.add(platform.StatusUnknown, "vpn_unavailable")
 		return nil
 	}
-	// Waiting devices first: they are what needs doing.
-	for _, d := range page.Devices {
-		approved := slices.ContainsFunc(d.Groups, func(g struct {
-			Name string `json:"name"`
-		}) bool {
-			return g.Name == approvedGroup
-		})
-		if !approved {
-			c.add(platform.StatusProblem, "device_waiting", "device", d.Name, "when", d.LastSeen)
-		}
-	}
 	wanted := map[string]bool{}
+	var users []platform.User
+	for _, u := range page.Users {
+		users = append(users, platform.User{Username: u.Username, Name: u.Name})
+	}
 	if person := c.args["person"]; person != "" {
-		var users []platform.User
-		for _, u := range page.Users {
-			users = append(users, platform.User{Username: u.Username, Name: u.Name})
-		}
 		for _, u := range matching(users, person) {
 			wanted[u.Username] = true
 		}
 		if len(wanted) == 0 {
 			c.add(platform.StatusUnknown, "no_account", "name", person)
 			return nil
+		}
+	}
+	// Waiting devices first: they are what needs doing.
+	for _, d := range page.Devices {
+		approved, owner, username := false, "", ""
+		for _, g := range d.Groups {
+			approved = approved || g.Name == approvedGroup
+			// A device joins its person's own group.
+			if found, ok := strings.CutPrefix(g.Name, "user-"); ok {
+				username, owner = found, found
+			}
+		}
+		for _, u := range users {
+			if u.Username == username {
+				owner = name(u)
+			}
+		}
+		switch {
+		case approved || len(wanted) > 0 && !wanted[username]:
+		case owner != "":
+			c.add(platform.StatusProblem, "device_waiting_of", "device", d.Name, "person", owner, "when", d.LastSeen)
+		default:
+			c.add(platform.StatusProblem, "device_waiting", "device", d.Name, "when", d.LastSeen)
 		}
 	}
 	with := 0
@@ -72,8 +85,13 @@ func runVPN(ctx context.Context, c *call) error {
 		}
 		who := name(platform.User{Username: u.Username, Name: u.Name})
 		switch {
+		// The key only adds a device: one already added does not expire with it.
 		case u.HasAccess && u.KeyExpiresAt != "":
-			c.add(platform.StatusInfo, "vpn_access_until", "person", who, "until", u.KeyExpiresAt)
+			code := "vpn_access_until"
+			if expires, err := time.Parse(time.RFC3339, u.KeyExpiresAt); err == nil && expires.Before(time.Now()) {
+				code = "vpn_access_key_expired"
+			}
+			c.add(platform.StatusInfo, code, "person", who, "until", u.KeyExpiresAt)
 		case u.HasAccess:
 			c.add(platform.StatusInfo, "vpn_access", "person", who)
 		case len(wanted) > 0:

@@ -16,13 +16,25 @@ var backups = Tool{
 var places = map[string]string{"local": "on this server", "aws": "in AWS", "sftp": "on an SFTP server"}
 
 func runBackups(ctx context.Context, c *call) error {
+	// The platform already judges whether the backups are too old, or blocked
+	// until the backup key is saved.
+	var report struct {
+		Checks []platform.Check `json:"checks"`
+	}
+	if c.read(ctx, "health report", "/api/health/report", &report) {
+		for _, check := range report.Checks {
+			if check.Name == "Backup" {
+				c.healthCheck(check)
+			}
+		}
+	}
 	// The settings also hold the storage passwords: these two fields only.
 	var settings struct {
 		Schedule    string `json:"schedule"`
 		Destination string `json:"destination"`
 	}
 	if c.read(ctx, "backup settings", "/api/backup/config", &settings) {
-		status := platform.StatusOK
+		status := platform.StatusInfo
 		if settings.Schedule == "off" {
 			status = platform.StatusProblem
 		}

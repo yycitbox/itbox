@@ -33,7 +33,7 @@ func TestAccessOnePerson(t *testing.T) {
 	all := facts(t, office(), "access", map[string]string{"person": "sara.k"})
 	has(t, all, "may not use Wiki", "may use Chat")
 	hasNot(t, all, "Email")
-	has(t, facts(t, office(), "access", map[string]string{"person": "sara", "feature": "wiki"}), "Sara Karimi, Sara Moradi")
+	has(t, facts(t, office(), "access", map[string]string{"person": "sara", "feature": "wiki"}), "Sara Karimi (sara.k), Sara Moradi (sara.m)")
 	has(t, facts(t, office(), "access", map[string]string{"person": "ali", "feature": "wiki"}), "The account of Ali Rezaei is disabled.")
 	has(t, facts(t, office(), "access", map[string]string{"person": "sara.k", "feature": "voip"}), "not controlled by groups")
 	has(t, facts(t, office(), "access", map[string]string{"person": "sara.k", "feature": "email"}), "Email is not installed.")

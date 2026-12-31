@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"cmp"
 	"context"
 	"embed"
 	"io/fs"
@@ -24,18 +25,19 @@ var guide = Tool{
 // Words too common to say which note is meant.
 var common = []string{"the", "and", "not", "for", "how", "does", "will", "can", "cannot", "with", "why", "what", "work", "working", "start", "use", "our"}
 
-// parse splits a note into its title and its sections, each on one line with
-// the heading in front.
-func parse(text string) (title string, sections []string) {
-	for _, part := range strings.Split(text, "\n## ") {
+// parse splits a note into its title, the words people use for its subject,
+// and its sections, each on one line with the heading in front.
+func parse(text string) (title, keywords string, sections []string) {
+	for i, part := range strings.Split(text, "\n## ") {
 		heading, body, _ := strings.Cut(part, "\n")
-		if t, ok := strings.CutPrefix(heading, "# "); ok {
-			title = t
+		if i == 0 {
+			title = strings.TrimPrefix(heading, "# ")
+			keywords = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(body), "Keywords:"))
 		} else {
 			sections = append(sections, heading+": "+strings.Join(strings.Fields(body), " "))
 		}
 	}
-	return title, sections
+	return title, keywords, sections
 }
 
 func runGuide(_ context.Context, c *call) error {
@@ -46,9 +48,9 @@ func runGuide(_ context.Context, c *call) error {
 		}
 	}
 	type scored struct {
-		title    string
-		sections []string
-		score    int
+		title        string
+		sections     []string
+		score, named int
 	}
 	var found []scored
 	files, err := fs.Glob(notes, "notes/*.md")
@@ -60,14 +62,14 @@ func runGuide(_ context.Context, c *call) error {
 		if err != nil {
 			return err
 		}
-		title, sections := parse(string(text))
+		title, keywords, sections := parse(string(text))
 		named := platform.Words(title + " " + strings.TrimSuffix(strings.TrimPrefix(file, "notes/"), ".md"))
 		body := platform.Words(strings.Join(sections, " "))
-		n := scored{title: title, sections: sections}
+		n := scored{title: title, sections: sections, named: len(named)}
+		key := append(platform.Words(keywords), named...)
 		for _, w := range words {
-			if slices.Contains(named, w) {
-				// A short title is about that word; a long one mentions it.
-				n.score += 30 - min(len(named), 10)
+			if slices.Contains(key, w) {
+				n.score += 10
 			} else if slices.Contains(body, w) {
 				n.score++
 			}
@@ -80,7 +82,10 @@ func runGuide(_ context.Context, c *call) error {
 		c.add(platform.StatusUnknown, "no_note", "topic", c.args["topic"])
 		return nil
 	}
-	slices.SortStableFunc(found, func(a, b scored) int { return b.score - a.score })
+	slices.SortStableFunc(found, func(a, b scored) int {
+		// Of two that fit as well, the shorter title is more about the words.
+		return cmp.Or(b.score-a.score, a.named-b.named)
+	})
 	for _, section := range found[0].sections {
 		c.add(platform.StatusInfo, "note", "title", found[0].title, "text", section)
 	}

@@ -57,7 +57,7 @@ func runAccess(ctx context.Context, c *call) error {
 	}
 	var who platform.User
 	if person != "" {
-		found := matching(users, person)
+		found := meant(users, person)
 		switch len(found) {
 		case 0:
 			c.add(platform.StatusUnknown, "no_account", "name", person)
@@ -67,7 +67,7 @@ func runAccess(ctx context.Context, c *call) error {
 		default:
 			names := make([]string, len(found))
 			for i, u := range found {
-				names[i] = name(u)
+				names[i] = name(u) + " (" + u.Username + ")"
 			}
 			c.add(platform.StatusUnknown, "which_person", "name", person, "names", listed(names))
 			return nil

@@ -1,4 +1,5 @@
 # Video Calls
+Keywords: camera microphone meeting room
 
 ## What it does
 Video calls on this server. A room is a link, and anyone with the link can join.

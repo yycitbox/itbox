@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 
 	"it-platform/ai/internal/platform"
@@ -43,6 +44,8 @@ func runSearchLog(ctx context.Context, c *call) error {
 		return fmt.Errorf("%w: level is warn, error or all", ErrBadArgs)
 	}
 	words := c.args["words"]
+	looked := map[string]string{"": "warnings and errors only", "warn": "warnings and errors only", "error": "errors only", "all": "every level"}
+	total, fetched := 0, 0
 	read := func(source, search string) ([]platform.LogLine, bool) {
 		if source != "" {
 			q.Set("source", source)
@@ -52,8 +55,10 @@ func runSearchLog(ctx context.Context, c *call) error {
 		}
 		var page struct {
 			Entries []platform.LogLine `json:"entries"`
+			Total   int                `json:"total"`
 		}
 		ok := c.read(ctx, "system log", "/api/system-log?"+q.Encode(), &page)
+		total, fetched = total+page.Total, fetched+len(page.Entries)
 		return page.Entries, ok
 	}
 
@@ -80,11 +85,15 @@ func runSearchLog(ctx context.Context, c *call) error {
 		}
 		slices.SortStableFunc(lines, func(a, b platform.LogLine) int { return strings.Compare(b.At, a.At) })
 	}
+	// First, so the limit never drops it: what wasn't read can't be ruled out.
+	if total > fetched {
+		c.add(platform.StatusUnknown, "only_newest_lines", "count", strconv.Itoa(fetched), "total", strconv.Itoa(total))
+	}
 	for _, l := range lines {
 		c.add(platform.StatusInfo, "log_line", "at", seconds(l.At), "source", l.Source, "message", logText(l.Message))
 	}
 	if ok && len(lines) == 0 {
-		c.add(platform.StatusInfo, "no_log_lines")
+		c.add(platform.StatusInfo, "no_log_lines", "looked", looked[c.args["level"]]+", last "+strconv.Itoa(days)+" days")
 	}
 	return nil
 }

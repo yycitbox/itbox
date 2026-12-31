@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -47,27 +48,86 @@ func runWhoChanged(ctx context.Context, c *call) error {
 	if page.Total > len(page.Entries) {
 		c.add(platform.StatusUnknown, "only_newest_changes", "count", strconv.Itoa(len(page.Entries)), "total", strconv.Itoa(page.Total))
 	}
+	about, ok := c.aboutMatcher(ctx, c.args["about"])
+	if !ok {
+		return nil
+	}
+	by, ok := c.personMatcher(ctx, c.args["person"])
+	if !ok {
+		return nil
+	}
 	found := 0
 	for _, e := range page.Entries {
 		if e.Action == "module-logs" { // a read, which this assistant also does
 			continue
 		}
-		actor := e.Actor
+		actor, code := e.Actor, "change"
 		if e.ActorKind == "admin" {
 			actor = "the administrator" // the actor is an email address
 		}
-		if !contains(actor, c.args["person"]) || !contains(e.Action+" "+e.Target, c.args["about"]) {
-			continue
-		}
-		code := "change"
-		if e.Status >= 400 {
+		switch {
+		// The address on a failed sign-in is whatever a stranger typed.
+		case e.Action == "login-failed":
+			actor, code = "", "admin_sign_in_failed"
+		case e.Action == "login-blocked":
+			actor, code = "", "admin_sign_in_blocked"
+		case e.Status >= 500:
+			code = "change_failed"
+		case e.Status >= 400:
 			code = "change_refused"
+		}
+		if !about(e.Action+" "+e.Target) || !by(e.Actor, actor) {
+			continue
 		}
 		c.add(platform.StatusInfo, code, "at", seconds(e.At), "actor", actor, "what", strings.TrimSpace(e.Action+" "+e.Target))
 		found++
 	}
 	if found == 0 {
-		c.add(platform.StatusInfo, "no_changes")
+		var looked []string
+		if v := c.args["about"]; v != "" {
+			looked = append(looked, "about "+v)
+		}
+		if v := c.args["person"]; v != "" {
+			looked = append(looked, "by "+v)
+		}
+		looked = append(looked, "last "+strconv.Itoa(days)+" days")
+		c.add(platform.StatusInfo, "no_changes", "filter", strings.Join(looked, ", "))
 	}
 	return nil
+}
+
+// aboutMatcher tells whether an entry is about what was asked: by its words,
+// or by the id of the feature they name.
+func (c *call) aboutMatcher(ctx context.Context, about string) (func(string) bool, bool) {
+	if about == "" {
+		return func(string) bool { return true }, true
+	}
+	modules, ok := c.modules(ctx)
+	if !ok {
+		return nil, false
+	}
+	words := platform.Words(about)
+	m, feature := findModule(modules, about)
+	return func(entry string) bool {
+		all := platform.Words(entry)
+		return within(words, all) || feature && within(platform.Words(m.ID), all)
+	}, true
+}
+
+// personMatcher takes a username, a full name or "administrator".
+func (c *call) personMatcher(ctx context.Context, person string) (func(actor, shown string) bool, bool) {
+	if person == "" {
+		return func(string, string) bool { return true }, true
+	}
+	users, ok := c.users(ctx)
+	if !ok {
+		return nil, false
+	}
+	var usernames []string
+	for _, u := range matching(users, person) {
+		usernames = append(usernames, u.Username)
+	}
+	return func(actor, shown string) bool {
+		return slices.Contains(usernames, actor) || contains(actor, person) || shown != "" && contains(shown, person)
+	}, true
 }

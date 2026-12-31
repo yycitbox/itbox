@@ -1,4 +1,5 @@
 # Phone System
+Keywords: audio call calls extension voicemail ring desk softphone
 
 ## What it does
 Office phones: extensions, a main number that rings a group, voicemail, a phone menu and one outside SIP line. 0 is the main number, *97 voicemail, *43 an echo test.

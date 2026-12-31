@@ -30,7 +30,7 @@ func TestNotesShape(t *testing.T) {
 	}
 	for _, e := range entries {
 		text, _ := notes.ReadFile("notes/" + e.Name())
-		title, sections := parse(string(text))
+		title, _, sections := parse(string(text))
 		if title == "" || len(sections) != 3 {
 			t.Errorf("%s: title %q, %d sections", e.Name(), title, len(sections))
 			continue
@@ -59,7 +59,7 @@ func TestGuide(t *testing.T) {
 	entries, _ := notes.ReadDir("notes")
 	for _, e := range entries {
 		text, _ := notes.ReadFile("notes/" + e.Name())
-		title, _ := parse(string(text))
+		title, _, _ := parse(string(text))
 		got := ask(title)
 		has(t, got, "ITBox notes, "+title+": What it does", "ITBox notes, "+title+": When it fails")
 		hasNot(t, got, "left out")

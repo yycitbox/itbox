@@ -4,6 +4,7 @@ import (
 	"context"
 	"math"
 	"strconv"
+	"strings"
 
 	"it-platform/ai/internal/platform"
 )
@@ -15,22 +16,33 @@ var health = Tool{
 
 func percent(v float64) string { return strconv.Itoa(int(math.Round(v))) }
 
+// healthCheck states one of the platform's checks. One that could not be run
+// is neither a fault nor fine.
+func (c *call) healthCheck(h platform.Check) {
+	status, code := platform.StatusProblem, "health_problem"
+	switch {
+	case strings.HasPrefix(h.Detail, "Couldn't check") || strings.HasPrefix(h.Detail, "Could not read"):
+		status, code = platform.StatusUnknown, "health_unchecked"
+	case h.Status == "ok":
+		status, code = platform.StatusOK, "health_ok"
+	}
+	c.add(status, code, "name", h.Name, "detail", h.Detail)
+}
+
 func runHealth(ctx context.Context, c *call) error {
 	var report struct {
 		Checks []platform.Check `json:"checks"`
 	}
 	if c.read(ctx, "health report", "/api/health/report", &report) {
-		failed := 0
+		passed := true
 		for _, check := range report.Checks {
-			switch {
-			case check.Status != "ok":
-				c.add(platform.StatusProblem, "health_problem", "name", check.Name, "detail", check.Detail)
-				failed++
-			case check.Name == "Disk space" || check.Name == "Memory":
-				c.add(platform.StatusOK, "health_ok", "name", check.Name, "detail", check.Detail)
+			if check.Status == "ok" && check.Name != "Disk space" && check.Name != "Memory" {
+				continue
 			}
+			c.healthCheck(check)
+			passed = passed && check.Status == "ok"
 		}
-		if failed == 0 {
+		if passed {
 			c.add(platform.StatusOK, "all_ok")
 		}
 	}

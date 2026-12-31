@@ -73,3 +73,31 @@ func TestCleanHidesURLPasswords(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+// Ways real services write their secrets.
+func TestCleanHidesWhatServicesLog(t *testing.T) {
+	const secret = "S3CR3Tvalue"
+	for _, line := range []string{
+		"SECRET_KEY=" + secret, "GARAGE_DEFAULT_SECRET_KEY=" + secret, "NB_ENCRYPTION_KEY: " + secret,
+		`encryptionKey: "` + secret + `"`, "pwd=" + secret, "passphrase=" + secret, `{\"password\":\"` + secret + `\"}`,
+		"Cookie: itp_session=" + secret, "Set-Cookie: itp_session=" + secret + "; Path=/", "itp_employee_session=" + secret,
+		"jwt=" + secret, "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0." + secret,
+		"created setup key 1A2B3C4D-0000-1111-2222-" + "333344445555", `password "` + secret + `" rejected`,
+		"POST https://hooks.slack.com/services/T000/B000/" + secret, "https://discord.com/api/webhooks/1/" + secret,
+		"https://chat.corp.test/hooks/" + secret,
+		"postgres://u:ab/" + secret + "@db:5432/x", "redis://:" + secret + "@cache", "amqp://u:p@" + secret + "@host",
+	} {
+		got := Clean(line)
+		if strings.Contains(got, secret) || strings.Contains(got, "333344445555") {
+			t.Errorf("%q became %q", line, got)
+		}
+	}
+	for _, line := range []string{
+		"GET http://radicale:5232/sara/ answered 401", "Disk space: 75% used", "wiki module listening on :8080",
+		"duplicate key value violates unique constraint", "Kamran's password is refused",
+	} {
+		if got := Clean(line); got != line {
+			t.Errorf("%q became %q", line, got)
+		}
+	}
+}

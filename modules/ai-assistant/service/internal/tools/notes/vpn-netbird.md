@@ -1,4 +1,5 @@
 # VPN (Netbird)
+Keywords: remote access outside home office connect device
 
 ## What it does
 Remote access over WireGuard. Each user gets a setup file or code. With 'VPN users can reach the office network' on, they reach office computers, printers and phones.

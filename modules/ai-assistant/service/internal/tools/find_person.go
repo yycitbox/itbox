@@ -28,17 +28,33 @@ func nameWords(s string) []string { return platform.Words(oneAlphabet.Replace(s)
 // matching is the accounts whose full name or username has every word of said.
 func matching(users []platform.User, said string) []platform.User {
 	words := nameWords(said)
-	has := func(name string) bool {
-		all := nameWords(name)
-		return len(words) > 0 && !slices.ContainsFunc(words, func(w string) bool { return !slices.Contains(all, w) })
-	}
 	var found []platform.User
 	for _, u := range users {
-		if strings.EqualFold(said, u.Username) || has(u.Name) || has(u.Username) {
+		if strings.EqualFold(said, u.Username) || within(words, nameWords(u.Name)) || within(words, nameWords(u.Username)) {
 			found = append(found, u)
 		}
 	}
 	return found
+}
+
+// meant narrows the matches when one must be chosen: an exact username wins,
+// then an exact full name.
+func meant(users []platform.User, said string) []platform.User {
+	for _, u := range users {
+		if strings.EqualFold(said, u.Username) {
+			return []platform.User{u}
+		}
+	}
+	var full []platform.User
+	for _, u := range users {
+		if slices.Equal(nameWords(said), nameWords(u.Name)) {
+			full = append(full, u)
+		}
+	}
+	if len(full) > 0 {
+		return full
+	}
+	return matching(users, said)
 }
 
 func name(u platform.User) string {

@@ -169,7 +169,13 @@ func (s *State) page(path string, query url.Values) any {
 	case "/api/backup/history":
 		return m{"runs": s.Runs}
 	case "/api/system-log":
-		return m{"entries": s.logged(query)}
+		unlimited := url.Values{}
+		for k, v := range query {
+			if k != "limit" {
+				unlimited[k] = v
+			}
+		}
+		return m{"entries": s.logged(query), "total": len(s.logged(unlimited))}
 	case "/api/health/history":
 		return m{"samples": s.History}
 	case "/api/audit":
