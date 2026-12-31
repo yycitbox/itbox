@@ -14,10 +14,13 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"it-platform/ai/internal/chats"
 )
 
 type App struct {
-	DB *pgxpool.Pool
+	DB    *pgxpool.Pool
+	Chats chats.Store
 	// Base URLs of the model engine, the platform, and the modules it reads.
 	Engine, Platform, Wiki, Transcripts, Mail, Tasks, Chat, Phone string
 	Hardware                                                      func() Hardware
@@ -38,7 +41,7 @@ type App struct {
 // New makes an App; the caller fills in the addresses.
 func New(db *pgxpool.Pool) *App {
 	return &App{
-		DB: db, Hardware: ReadHardware,
+		DB: db, Chats: chats.Store{DB: db}, Hardware: ReadHardware,
 		turn: make(chan struct{}, 1), wake: make(chan struct{}, 1),
 		asking: map[string]bool{}, looking: map[string]bool{}, one: make(chan struct{}, 1),
 	}

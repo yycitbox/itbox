@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"it-platform/ai/internal/chats"
 	"log"
 	"net/http"
 	"regexp"
@@ -220,7 +221,7 @@ func (a *App) diagnose(ctx context.Context, r *http.Request, tag, question, prev
 func (a *App) check(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Question string `json:"question"`
-		Previous string `json:"previous"`
+		Chat     int64  `json:"chat"`
 	}
 	if !read(w, r, &in) {
 		return
@@ -238,6 +239,19 @@ func (a *App) check(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusConflict, "not_ready")
 		return
 	}
+	owner, err := a.adminOwner(r)
+	if err != nil {
+		reply(w, http.StatusUnauthorized, nil)
+		return
+	}
+	_, before, ok := a.earlier(w, r, owner, in.Chat)
+	if !ok {
+		return
+	}
+	previous := ""
+	if n := len(before); n > 0 {
+		previous = cut(before[n-1].Question, maxQuestion)
+	}
 	// A name no employee can have.
 	if !a.claim("\x00admin") {
 		problem(w, http.StatusTooManyRequests, "busy")
@@ -245,7 +259,7 @@ func (a *App) check(w http.ResponseWriter, r *http.Request) {
 	}
 	defer a.release("\x00admin")
 	start := time.Now()
-	d, err := a.Diagnose(r.Context(), r, model.Tag, in.Question, cut(strings.TrimSpace(in.Previous), maxQuestion))
+	d, err := a.Diagnose(r.Context(), r, model.Tag, in.Question, previous)
 	if err != nil {
 		fail(w, err)
 		return
@@ -256,5 +270,26 @@ func (a *App) check(w http.ResponseWriter, r *http.Request) {
 		what = d.Outcome
 	}
 	dbx.SystemLog("info", "Checked %s in %.0fs", what, time.Since(start).Seconds())
-	reply(w, http.StatusOK, d)
+	kept := d
+	kept.Findings = slices.Clone(d.Findings)
+	for i := range kept.Findings {
+		kept.Findings[i] = chats.Trim(kept.Findings[i])
+	}
+	body := map[string]any{}
+	if err := json.Unmarshal(encoded(d), &body); err != nil {
+		fail(w, err)
+		return
+	}
+	reply(w, http.StatusOK, a.keep(r, owner, in.Chat, "", in.Question, d.Answer, chats.Detail{Check: encoded(kept)}, body))
+}
+
+// cardKind is what a card offers to save: contact, event or task.
+func cardKind(contact, offered any) string {
+	if contact != nil {
+		return "contact"
+	}
+	if p, ok := offered.(*plan); ok && p != nil {
+		return p.Kind
+	}
+	return ""
 }

@@ -103,8 +103,8 @@ func (a *App) leave(session string) {
 
 func (a *App) think(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Question string       `json:"question"`
-		History  []think.Turn `json:"history"`
+		Question string `json:"question"`
+		Chat     int64  `json:"chat"`
 	}
 	if !read(w, r, &in) {
 		return
@@ -113,9 +113,6 @@ func (a *App) think(w http.ResponseWriter, r *http.Request) {
 	if in.Question == "" || len([]rune(in.Question)) > maxQuestion {
 		problem(w, http.StatusBadRequest, "a question of up to 1000 characters is needed")
 		return
-	}
-	for i := range in.History {
-		in.History[i].Question = cut(in.History[i].Question, maxQuestion)
 	}
 	model, ready, err := a.ready(r.Context())
 	switch {
@@ -140,14 +137,38 @@ func (a *App) think(w http.ResponseWriter, r *http.Request) {
 	}
 	defer a.leave(c.Value)
 
-	s, end := begin(w)
-	defer end()
-	if isCommand(in.Question) {
-		s.send(line{Type: "refused", Code: "change"})
-		s.send(line{Type: "done"})
+	owner, err := a.adminOwner(r)
+	if err != nil {
+		reply(w, http.StatusUnauthorized, nil)
 		return
 	}
+	_, before, ok := a.earlier(w, r, owner, in.Chat)
+	if !ok {
+		return
+	}
+	history := turns(before, 6)
+
 	ctx := r.Context()
+	rec := a.record(ctx, owner, in.Chat, "", in.Question)
+	defer rec.finish(ctx)
+	s, end := begin(w)
+	defer end()
+	s.send(rec.opening())
+	send := func(e any) {
+		rec.saw(e)
+		s.send(e)
+	}
+	done := func() {
+		if !rec.finish(ctx) && rec.message != 0 {
+			s.send(chatLine{Type: "unsaved"})
+		}
+		s.send(line{Type: "done"})
+	}
+	if isCommand(in.Question) {
+		send(line{Type: "refused", Code: "change"})
+		done()
+		return
+	}
 	select {
 	case a.one <- struct{}{}:
 	default:
@@ -162,7 +183,7 @@ func (a *App) think(w http.ResponseWriter, r *http.Request) {
 
 	start := time.Now()
 	used := []string{}
-	err = a.lookInto(ctx, r, model, in.Question, in.History, s.send, func(tool string) { used = append(used, tool) })
+	err = a.lookInto(ctx, r, model, in.Question, history, send, func(tool string) { used = append(used, tool) })
 	// What was looked at, never what was asked or found.
 	if len(used) == 0 {
 		used = []string{"nothing more"}
@@ -177,9 +198,9 @@ func (a *App) think(w http.ResponseWriter, r *http.Request) {
 		if errors.Is(err, context.DeadlineExceeded) {
 			code = "timeout"
 		}
-		s.send(think.Event{Type: "error", Code: code})
+		send(think.Event{Type: "error", Code: code})
 	}
-	s.send(line{Type: "done"})
+	done()
 }
 
 // lookInto runs the checkup that fits, then lets the model look further.

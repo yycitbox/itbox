@@ -46,7 +46,8 @@ func (f *fixture) stream(ctx context.Context, token, body string) (*http.Respons
 		sc.Buffer(nil, 1<<20)
 		for sc.Scan() {
 			var e map[string]any
-			if json.Unmarshal(sc.Bytes(), &e) == nil {
+			// The line naming the chat is tested with the history.
+			if json.Unmarshal(sc.Bytes(), &e) == nil && e["type"] != "chat" {
 				lines <- e
 			}
 		}

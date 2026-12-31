@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"it-platform/ai/internal/platform"
 	"it-platform/ai/internal/think"
 )
 
@@ -45,15 +46,19 @@ type Chat struct {
 
 // Detail is what was looked at and shown with an answer.
 type Detail struct {
-	Steps     []string        `json:"steps,omitempty"`
-	Facts     []think.Fact    `json:"facts,omitempty"`
-	Sources   json.RawMessage `json:"sources,omitempty"`
-	Passages  json.RawMessage `json:"passages,omitempty"`
-	Partial   bool            `json:"partial,omitempty"`
-	Unchecked bool            `json:"unchecked,omitempty"`
-	General   bool            `json:"general,omitempty"`
-	Code      string          `json:"code,omitempty"` // no_facts, model or timeout
-	Card      string          `json:"card,omitempty"` // contact, event or task
+	Steps []string     `json:"steps,omitempty"`
+	Facts []think.Fact `json:"facts,omitempty"`
+	// The administrator's page also keeps what the quick check found, or the
+	// whole of a check.
+	Quick     []platform.Finding `json:"quick,omitempty"`
+	Check     json.RawMessage    `json:"check,omitempty"`
+	Sources   json.RawMessage    `json:"sources,omitempty"`
+	Passages  json.RawMessage    `json:"passages,omitempty"`
+	Partial   bool               `json:"partial,omitempty"`
+	Unchecked bool               `json:"unchecked,omitempty"`
+	General   bool               `json:"general,omitempty"`
+	Code      string             `json:"code,omitempty"` // no_facts, model or timeout
+	Card      string             `json:"card,omitempty"` // contact, event or task
 }
 
 type Message struct {
@@ -70,6 +75,20 @@ func cut(s string, n int) string {
 		return string(r[:n])
 	}
 	return s
+}
+
+// Trim cuts what a finding quotes to as much as the screen shows, so that whole
+// pages and files are not copied into a chat.
+func Trim(f platform.Finding) platform.Finding {
+	if f.Params == nil {
+		return f
+	}
+	params := map[string]string{}
+	for k, v := range f.Params {
+		params[k] = cut(v, maxFact)
+	}
+	f.Params = params
+	return f
 }
 
 type querier interface {
@@ -120,12 +139,12 @@ func (s Store) Start(ctx context.Context, owner string, chat int64, file, questi
 // Finish saves what was answered. A chat deleted meanwhile stays deleted.
 func (s Store) Finish(ctx context.Context, message int64, answer string, d Detail, state string) error {
 	d.Facts = slices.Clone(d.Facts)
-	for i, f := range d.Facts {
-		params := map[string]string{}
-		for k, v := range f.Params {
-			params[k] = cut(v, maxFact)
-		}
-		d.Facts[i].Params = params
+	for i := range d.Facts {
+		d.Facts[i].Finding = Trim(d.Facts[i].Finding)
+	}
+	d.Quick = slices.Clone(d.Quick)
+	for i := range d.Quick {
+		d.Quick[i] = Trim(d.Quick[i])
 	}
 	detail, err := json.Marshal(d)
 	if err != nil {

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -42,11 +43,11 @@ func TestStaffTalkReadsNothing(t *testing.T) {
 // The reply in conversation knows what was said, and is told what it cannot do.
 func TestStaffTalkRemembers(t *testing.T) {
 	f, _ := staffed(t)
-	f.replies = []string{isHelp, "Shorter."}
+	f.replies = []string{isHelp, "Dear Ben, please remember.", isHelp, "Shorter."}
+	_, events := f.post(t.Context(), staffThinkPath, "staff", `{"question":"write a reminder"}`)
 	var sent []string
 	f.before = func(_ *http.Request, body string) { sent = append(sent, body) }
-	body := `{"question":"make it shorter","history":[{"question":"write a reminder","answer":"Dear Ben, please remember."}]}`
-	f.staffPost(body)
+	f.staffPost(fmt.Sprintf(`{"question":"make it shorter","chat":%d}`, chatOf(t, events)))
 	if len(sent) != 2 || !strings.Contains(sent[1], "Dear Ben, please remember.") || !strings.Contains(sent[1], "Never say you have") {
 		t.Errorf("sent %v", sent)
 	}

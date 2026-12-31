@@ -171,6 +171,9 @@ func (a *App) summarise(ctx context.Context, tag, text string) (string, error) {
 
 // Recover puts back what a restart interrupted.
 func (a *App) Recover(ctx context.Context) {
+	if err := a.Chats.Recover(ctx); err != nil {
+		log.Printf("recover: %v", err)
+	}
 	if _, err := a.DB.Exec(ctx, `UPDATE ai_summaries SET status = 'queued' WHERE status = 'working'`); err != nil {
 		log.Printf("recover: %v", err)
 	}
