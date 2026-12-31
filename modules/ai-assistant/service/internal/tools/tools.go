@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -209,6 +210,11 @@ func (c *call) days(def, max int) (int, error) {
 	}
 	return n, nil
 }
+
+var fraction = regexp.MustCompile(`(\d\d:\d\d:\d\d)\.\d+`)
+
+// seconds drops the fractions a time is stamped with: they only take room.
+func seconds(at string) string { return fraction.ReplaceAllString(at, "$1") }
 
 func since(days int) string {
 	return time.Now().AddDate(0, 0, -days).Format(time.DateOnly)

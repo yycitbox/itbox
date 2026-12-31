@@ -49,6 +49,9 @@ func runWhoChanged(ctx context.Context, c *call) error {
 	}
 	found := 0
 	for _, e := range page.Entries {
+		if e.Action == "module-logs" { // a read, which this assistant also does
+			continue
+		}
 		actor := e.Actor
 		if e.ActorKind == "admin" {
 			actor = "the administrator" // the actor is an email address
@@ -60,7 +63,7 @@ func runWhoChanged(ctx context.Context, c *call) error {
 		if e.Status >= 400 {
 			code = "change_refused"
 		}
-		c.add(platform.StatusInfo, code, "at", e.At, "actor", actor, "action", e.Action, "target", e.Target)
+		c.add(platform.StatusInfo, code, "at", seconds(e.At), "actor", actor, "what", strings.TrimSpace(e.Action+" "+e.Target))
 		found++
 	}
 	if found == 0 {

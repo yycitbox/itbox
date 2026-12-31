@@ -35,3 +35,15 @@ func TestWhoChangedSaysWhenNotAllWasRead(t *testing.T) {
 		t.Errorf("seen %v", state.Seen)
 	}
 }
+
+// Reading a feature's log is recorded too. It changes nothing, and the
+// assistant's own reading must not crowd out the changes.
+func TestWhoChangedLeavesOutLogReading(t *testing.T) {
+	state := &fakeplatform.State{Audit: []fakeplatform.AuditEntry{
+		{At: "2026-12-30T09:00:00.881673Z", Actor: "x", Action: "module-logs", Target: "wiki", Status: 200},
+		{At: "2026-12-30T08:00:00.5Z", Actor: "x", Action: "login", Status: 200},
+	}}
+	got := facts(t, state, "who_changed", nil)
+	has(t, got, "2026-12-30T08:00:00Z: x did login.")
+	hasNot(t, got, "module-logs")
+}

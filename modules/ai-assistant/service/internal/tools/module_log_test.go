@@ -44,3 +44,10 @@ func TestModuleLogUnknownFeature(t *testing.T) {
 		}
 	}
 }
+
+// Docker stamps each line and the program often stamps it again.
+func TestModuleLogKeepsOneTime(t *testing.T) {
+	state := &fakeplatform.State{ModuleLogs: map[string]string{"platform": "2026-12-31T02:24:10.910190219Z [itp-wiki-wiki-1] 2026/12/31 02:24:10 wiki module listening\n"}}
+	got := facts(t, state, "module_log", map[string]string{"feature": "platform"})
+	has(t, got, "Log: 2026-12-31T02:24:10Z wiki module listening")
+}

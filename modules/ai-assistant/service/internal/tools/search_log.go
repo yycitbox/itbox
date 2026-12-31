@@ -81,7 +81,7 @@ func runSearchLog(ctx context.Context, c *call) error {
 		slices.SortStableFunc(lines, func(a, b platform.LogLine) int { return strings.Compare(b.At, a.At) })
 	}
 	for _, l := range lines {
-		c.add(platform.StatusInfo, "log_line", "at", l.At, "source", l.Source, "message", logText(l.Message))
+		c.add(platform.StatusInfo, "log_line", "at", seconds(l.At), "source", l.Source, "message", logText(l.Message))
 	}
 	if ok && len(lines) == 0 {
 		c.add(platform.StatusInfo, "no_log_lines")

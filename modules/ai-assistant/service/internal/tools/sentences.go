@@ -60,8 +60,8 @@ var sentences = map[string]string{
 	"module_line":      "Log: {line}",
 	"earlier_lines":    "{count} earlier lines were left out.",
 
-	"change":              "{at}: {actor} did {action} {target}.",
-	"change_refused":      "{at}: {actor} tried {action} {target} and was refused.",
+	"change":              "{at}: {actor} did {what}.",
+	"change_refused":      "{at}: {actor} tried {what} and was refused.",
 	"no_changes":          "No matching changes in the audit log.",
 	"only_newest_changes": "Only the newest {count} of {total} audit entries were looked at.",
 	"schedule":            "Automatic backups are set to: {schedule}.",

@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -10,6 +11,10 @@ import (
 )
 
 const maxLogLines = 30
+
+// Docker stamps every line and names its container, and the program often
+// stamps it again: one time is enough.
+var stamped = regexp.MustCompile(`^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?Z \[[^\]]*\] (?:\d{4}/\d\d/\d\d \d\d:\d\d:\d\d )?`)
 
 var moduleLog = Tool{
 	Name: "module_log", Role: platform.Admin, run: runModuleLog,
@@ -41,7 +46,7 @@ func runModuleLog(ctx context.Context, c *call) error {
 	var lines []string
 	contains := strings.ToLower(c.args["contains"])
 	for _, l := range strings.Split(text, "\n") {
-		if l = strings.TrimSpace(l); l != "" && strings.Contains(strings.ToLower(l), contains) {
+		if l = stamped.ReplaceAllString(strings.TrimSpace(l), "${1}Z "); l != "" && strings.Contains(strings.ToLower(l), contains) {
 			lines = append(lines, l)
 		}
 	}
