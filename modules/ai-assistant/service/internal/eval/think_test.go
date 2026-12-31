@@ -1,10 +1,12 @@
 package eval
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"it-platform/ai/internal/fakeplatform"
@@ -151,6 +153,27 @@ func TestScoreKnowsMoreWaysOfSayingIt(t *testing.T) {
 	for _, d := range state.VPN.Devices {
 		if len(d.Groups) == 0 || d.Groups[0].Name != "user-reza" {
 			t.Errorf("a device has its owner's group on the real platform: %v", d.Groups)
+		}
+	}
+}
+
+// On a card the service gives the model a longer memory, and a measurement
+// there has to do the same.
+func TestOnACardTheModelGetsTheLongerMemory(t *testing.T) {
+	for card, want := range map[bool]string{false: `"num_ctx":8000`, true: `"num_ctx":16000`} {
+		var mu sync.Mutex
+		var sent string
+		engine := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, _ := io.ReadAll(r.Body)
+			mu.Lock()
+			sent += string(body)
+			mu.Unlock()
+			w.Write([]byte(`{"message":{"role":"assistant","content":"{}"}}`))
+		}))
+		Ask(t.Context(), engine.URL, "qwen3.5:4b", Scenarios()[0], card)
+		engine.Close()
+		if !strings.Contains(sent, want) {
+			t.Errorf("card %v: no %s", card, want)
 		}
 	}
 }

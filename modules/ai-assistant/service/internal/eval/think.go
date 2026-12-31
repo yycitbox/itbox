@@ -75,12 +75,15 @@ func score(s Scenario, a Answer) Score {
 }
 
 // Ask puts one scenario to the model, the way the service would.
-func Ask(ctx context.Context, engine, tag string, s Scenario) Score {
+func Ask(ctx context.Context, engine, tag string, s Scenario, card bool) Score {
 	state := s.State()
 	platform := httptest.NewServer(state.Handler())
 	defer platform.Close()
 	a := app.New(nil)
 	a.Engine, a.Platform = engine, platform.URL
+	if card {
+		a.OnCard(24)
+	}
 	r, _ := http.NewRequestWithContext(ctx, "POST", "/api/ai/think", nil)
 	r.AddCookie(&http.Cookie{Name: "itp_session", Value: fakeplatform.AdminSession})
 	var got Answer

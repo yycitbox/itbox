@@ -283,6 +283,13 @@ func (a *App) readNamed(ctx context.Context, question string, d Diagnosis, in *t
 	}
 }
 
+// OnCard tells the looking the engine has a graphics card, for measuring a model
+// without the panel that would find one.
+func (a *App) OnCard(gb int) {
+	a.card.Store(true)
+	a.Hardware = func() Hardware { return Hardware{CardGB: float64(gb)} }
+}
+
 // LookInto is the looking without the web around it, for measuring a model.
 func (a *App) LookInto(ctx context.Context, r *http.Request, tag, question string, history []think.Turn, send func(any)) error {
 	return a.lookInto(ctx, r, Model{Tag: tag}, question, history, send, func(string) {})

@@ -22,6 +22,7 @@ func main() {
 	think := flag.Bool("think", false, "put the scenarios to the model, the way the service would")
 	only := flag.String("only", "", "with -think: just the scenarios whose name has this")
 	rescore := flag.String("rescore", "", "score the answers saved by an earlier -think run again")
+	card := flag.Bool("card", false, "with -think: the engine has a graphics card, so as much memory and time as the service gives then")
 	flag.Parse()
 	if *rescore != "" {
 		saved, err := os.Open(*rescore)
@@ -38,7 +39,7 @@ func main() {
 		return
 	}
 	if *think {
-		scenarios(*engine, *model, *only)
+		scenarios(*engine, *model, *only, *card)
 		return
 	}
 	load := eval.Load
@@ -61,13 +62,13 @@ func main() {
 }
 
 // scenarios prints each answer as one line of JSON, then the totals.
-func scenarios(engine, model, only string) {
+func scenarios(engine, model, only string, card bool) {
 	var scores []eval.Score
 	for _, s := range eval.Scenarios() {
 		if !strings.Contains(s.Name, only) {
 			continue
 		}
-		got := eval.Ask(context.Background(), engine, model, s)
+		got := eval.Ask(context.Background(), engine, model, s, card)
 		scores = append(scores, got)
 		line, _ := json.Marshal(got)
 		fmt.Println(string(line))
