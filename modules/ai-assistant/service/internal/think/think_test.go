@@ -504,16 +504,20 @@ func TestSearchIsNotNarrowedToNothing(t *testing.T) {
 	}
 }
 
-// A small model sometimes answers before reading anything at all.
-func TestAnsweringWithNothingReadIsSentBack(t *testing.T) {
-	answer := `{"next":"answer","args":{},"text":""}`
-	s := &script{replies: []string{answer, call("health", ""), answer, "Disk."}}
-	if got := types(run(t, s, input(t, office()))); got != "step facts opinion" {
-		t.Error(got)
+// A small model sometimes answers before reading anything at all, so it is not
+// given the choice until something has been read.
+func TestAnswerIsNotOfferedUntilSomethingIsRead(t *testing.T) {
+	s := &script{replies: []string{call("health", ""), `{"next":"answer","args":{},"text":""}`, "Disk."}}
+	run(t, s, input(t, office()))
+	if strings.Contains(s.forms[0], `"answer"`) || !strings.Contains(s.forms[1], `"answer"`) {
+		t.Errorf("first %s\nafter %s", s.forms[0], s.forms[1])
 	}
-	s = &script{replies: []string{answer, answer}}
-	if got := types(run(t, s, input(t, office()))); got != "no_facts" || len(s.sent) != 2 {
-		t.Error(got, len(s.sent))
+	s = &script{replies: []string{`{"next":"answer","args":{},"text":""}`, "Disk."}}
+	in := input(t, office())
+	in.Quick = []Known{{Text: "Disk 94% used."}}
+	run(t, s, in)
+	if !strings.Contains(s.forms[0], `"answer"`) {
+		t.Errorf("the quick check read something: %s", s.forms[0])
 	}
 }
 
