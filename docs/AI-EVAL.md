@@ -131,3 +131,25 @@ Findings were right more often than the wording: qwen3.5:4b made at least five
 false or misleading statements in its answers (advised giving access to people
 who already had it, said no crash was detected although the log had errors,
 answered one Persian question in English).
+
+### Graphics card support on a real ITBox, 2026-12-31
+
+A rented virtual machine: RTX 3090 (24 GB), 15 processor threads, 24 GB of
+memory, Ubuntu 22.04. Ten admin questions, one for each kind of check, asked
+through ITBox. Only the AI Assistant was installed, so these are times, not a
+score of right answers.
+
+| Model | Where | Median | Slowest | Card memory used |
+|---|---|---|---|---|
+| qwen3.5:4b | card | 1.2 s | 82 s (first after a switch, before the fix below) | 4.0 GB |
+| qwen3.5:4b | processor | 15.7 s | 21 s | none |
+| qwen3.5:9b | card | 1.5 s | 14 s (first) | 6.6 GB |
+| qwen3.5:27b | card | 2.8 s | 115 s (first) | 17.1 GB |
+
+- The card compiles its code on first use. Kept in the models volume, the first
+  answer after the engine is recreated takes 9 s instead of 82 s.
+- 27B under a 12 GB engine limit took 84 to 94 s to load after every idle unload.
+  With 24 GB: 12 s. The engine itself used about 1 GB; the rest is file cache.
+- After a reboot the first 27B answer took 39 s.
+- 27B left chosen with the card gone: 127 s an answer on the processor.
+- Switching the card on, including the download of the card image: 118 s.
