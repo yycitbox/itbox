@@ -94,7 +94,9 @@ func (s *State) staffPage(r *http.Request) (any, int) {
 		for id, up := range me.Running {
 			modules[id] = up && !denied(id)
 		}
-		return m{"modules": modules, "denied": me.Denied}, http.StatusOK
+		return m{"modules": modules, "denied": me.Denied,
+			"calendar_available": me.Running["calendar-radicale"] && !denied("calendar-radicale"),
+			"contacts_available": me.Running["contacts-radicale"] && !denied("contacts-radicale")}, http.StatusOK
 	case path == "/api/portal/wiki/passages":
 		found := []Page{}
 		for _, p := range me.Pages {

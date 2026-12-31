@@ -254,7 +254,7 @@ func TestPersianQuestionAsksForPersian(t *testing.T) {
 
 // Small models write "all" for no filter and keep the braces of a template.
 func TestArgumentsAreTidied(t *testing.T) {
-	got := arguments("who_changed", map[string]any{"about": "all", "person": "any", "days": "{7}"})
+	got := arguments(platform.Admin, "who_changed", map[string]any{"about": "all", "person": "any", "days": "{7}"})
 	if len(got) != 1 || got["days"] != "7" {
 		t.Errorf("%v", got)
 	}
@@ -441,5 +441,35 @@ func TestOpinionIsMarked(t *testing.T) {
 	}
 	if e := last([]string{"Wiki Admin"}); !e.Unchecked {
 		t.Errorf("a person in no fact: %+v", e)
+	}
+}
+
+// Staff are offered their own tools and nothing of the administrator's.
+func TestStaffLoop(t *testing.T) {
+	state := office()
+	state.Staff = fakeplatform.Staff{Username: "sara.k", Pages: []fakeplatform.Page{{Title: "Leave", Text: "Ask your manager."}}}
+	server := httptest.NewServer(state.Handler())
+	t.Cleanup(server.Close)
+	r, _ := http.NewRequest("GET", server.URL, nil)
+	r.AddCookie(&http.Cookie{Name: "itp_employee_session", Value: fakeplatform.StaffSession})
+	in := Input{Question: "how do I ask for leave?", Session: platform.NewSession(r, server.URL), Tokens: 8000, Time: time.Minute}
+	in.Session.Wiki = server.URL
+
+	s := &script{replies: []string{call("who_changed", ""), call("wiki", `"words":"leave"`)}}
+	events := run(t, s, in)
+	if got := types(events); got != "step facts opinion" || events[0].Tool != "wiki" {
+		t.Fatalf("%s %+v", got, events)
+	}
+	if strings.Contains(s.forms[0], "who_changed") || !strings.Contains(s.forms[0], `"wiki"`) {
+		t.Errorf("offered %s", s.forms[0])
+	}
+	first, last := text(s.sent[0]), text(s.sent[len(s.sent)-1])
+	if strings.Contains(first, "administrator") || strings.Contains(last, "administrator") || !strings.Contains(first, "member of staff") {
+		t.Errorf("%s\n---\n%s", first, last)
+	}
+	for _, seen := range state.Seen {
+		if strings.HasPrefix(seen, "GET /api/audit") {
+			t.Error("read the audit log")
+		}
 	}
 }

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"unicode"
+
+	"it-platform/ai/internal/platform"
 )
 
 // What the model is sent each time. Its memory is small, so old results are
@@ -145,7 +147,11 @@ func (l *looking) opinionMessages() []Message {
 			}
 			lines = append(lines[:len(lines):len(lines)], cut(i, facts)...)
 		}
-		messages := append([]Message{{"system", opinionPrompt}}, history...)
+		prompt := opinionPrompt
+		if l.in.Session.Role == platform.Staff {
+			prompt = staffOpinionPrompt
+		}
+		messages := append([]Message{{"system", prompt}}, history...)
 		asked := l.question() + "\n\nFACTS:\n" + strings.Join(lines, "\n")
 		if persian(l.in.Question) {
 			asked += "\n\nWrite your answer in Persian (فارسی)."

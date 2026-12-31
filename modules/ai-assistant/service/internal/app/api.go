@@ -32,6 +32,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/ai/think", a.admin(a.think))
 	mux.HandleFunc("GET /api/portal/ai/status", a.employee(a.portalStatus))
 	mux.HandleFunc("POST /api/portal/ai/ask", a.employee(a.ask))
+	mux.HandleFunc("POST /api/portal/ai/think", a.employee(a.staffThink))
 	mux.HandleFunc("POST /api/portal/ai/file-ask", a.employee(a.askFile))
 	mux.HandleFunc("POST /api/portal/ai/email", a.employee(a.email))
 	mux.HandleFunc("POST /api/portal/ai/email-search", a.employee(a.emailSearch))
@@ -201,12 +202,12 @@ func (a *App) setModel(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) portalStatus(w http.ResponseWriter, r *http.Request, _ string) {
-	_, ready, err := a.ready(r.Context())
+	model, ready, err := a.ready(r.Context())
 	if err != nil {
 		log.Printf("status: %v", err)
 	}
 	contacts, calendar, tasks := a.pages(r)
-	reply(w, http.StatusOK, map[string]bool{"ready": ready, "contacts": contacts, "calendar": calendar, "tasks": tasks})
+	reply(w, http.StatusOK, map[string]bool{"ready": ready, "contacts": contacts, "calendar": calendar, "tasks": tasks, "think": ready && canThink(model)})
 }
 
 type passage struct {
