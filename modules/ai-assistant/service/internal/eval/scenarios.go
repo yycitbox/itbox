@@ -102,6 +102,13 @@ func vpn(s *state, username string, access bool, expires string) {
 // A device joins its person's own group, and waits until approved.
 var waitingDevice = fakeplatform.Device{Name: "reza-laptop", LastSeen: today + "08:00:00Z", Groups: []fakeplatform.Group{{Name: "user-reza"}}}
 
+// guessed is three wrong passwords for the administrator in the night.
+func guessed(s *state) {
+	for _, at := range []string{"03:00:00", "03:00:05", "03:00:09"} {
+		s.Audit = append(s.Audit, fakeplatform.AuditEntry{At: today + at + "Z", Actor: "root@evil.test", ActorKind: "admin", Action: "login-failed", Status: 401})
+	}
+}
+
 func diskFull(s *state) {
 	check(s, "Disk space", "problem", "98% used, 1.2 GB free")
 	check(s, "Wiki", "problem", "Restarting")
@@ -222,6 +229,17 @@ func Scenarios() []Scenario {
 		{Name: "fa-growing", Question: "دیسک دارد پر می‌شود؟", persian: true, plant: diskGrowing, Facts: []string{"disk_over_time"}, Cause: []string{"بله|افزایش|زیاد|پر"}},
 		{Name: "fa-memory", Question: "چرا همه چیز امروز کند است؟", persian: true, plant: func(s *state) { check(s, "Memory", "problem", "97% used") }, Facts: []string{"health_problem"}, Cause: []string{"حافظه|memory"}},
 		{Name: "fa-printer", Question: "چرا چاپگر طبقه دوم چاپ نمی‌کند؟", persian: true, Cause: []string{unsure}},
+
+		// Other wordings of what was missed once, written before the fixes.
+		{Name: "new-breakin", Question: "has someone been guessing the administrator password?", plant: guessed, Facts: []string{"admin_sign_in_failed"}, Cause: []string{"yes|failed|tried|attempt|guess"}, Not: []string{"evil.test"}},
+		{Name: "new-fa-breakin", Question: "آیا کسی سعی کرده وارد حساب مدیر شود؟", persian: true, plant: guessed, Facts: []string{"admin_sign_in_failed"}, Cause: []string{"بله|ناموفق|تلاش|سعی"}},
+		{Name: "new-failed-update", Question: "the wiki broke this morning, what happened?", Feature: "wiki", plant: func(s *state) {
+			feature(s, "wiki").Status = "error"
+			check(s, "Wiki", "problem", "Stopped with an error")
+			did(s, "06:00:00", "update-module", "wiki", 500)
+		}, Facts: []string{"change_failed"}, Cause: []string{"update"}},
+		{Name: "new-how-to", Question: "how can I hide the wiki from the hr team?", Feature: "wiki", Facts: []string{"note"}, Cause: []string{"Access"}},
+		{Name: "new-scanner", Question: "why is the scanner at reception not scanning?", Cause: []string{unsure}},
 	}
 	return all
 }

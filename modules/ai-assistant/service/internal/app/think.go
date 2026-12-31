@@ -243,11 +243,19 @@ func (a *App) lookInto(ctx context.Context, r *http.Request, model Model, questi
 var (
 	vpnWords    = regexp.MustCompile(`(?i)\bvpn\b|وی[ \x{200c}]?پی[ \x{200c}]?ان`)
 	serverWords = regexp.MustCompile(`(?i)\b(second|another|other|new) server\b|سرور (دوم|دیگر|جدید)`)
+	// Someone getting at the administrator's account: the audit log has the
+	// failed sign-ins.
+	adminWords  = regexp.MustCompile(`(?i)\badmin(istrator)?\b|مدیر`)
+	signInWords = regexp.MustCompile(`(?i)\b(account|password|sign|log)|حساب|رمز|ورود`)
+	breakWords  = regexp.MustCompile(`(?i)\bhack|\b(break|broke|broken) into\b|\bbreak-?in\b|هک`)
+	// How to give or take a feature from a group of people.
+	groupWords = regexp.MustCompile(`(?i)\bhow\b.*\b(group|team|department)\b|(چطور|چگونه).*(گروه|تیم)`)
 )
 
-// readNamed reads, before the model is asked, what is plainly needed: the VPN
-// or the second servers when the question names them, and the log of a feature
-// the check found broken.
+// readNamed reads, before the model is asked, what is plainly needed: what the
+// question names (the VPN, the second servers, the administrator's account,
+// access for a group), and the log and recent changes of a feature the check
+// found broken.
 func (a *App) readNamed(ctx context.Context, question string, d Diagnosis, in *think.Input, send func(any), used func(string)) {
 	read := func(tool string, args map[string]string) {
 		found, err := tools.Run(ctx, in.Session, tool, args)
@@ -275,11 +283,19 @@ func (a *App) readNamed(ctx context.Context, question string, d Diagnosis, in *t
 	if serverWords.MatchString(question) {
 		read("servers", nil)
 	}
+	if breakWords.MatchString(question) || adminWords.MatchString(question) && signInWords.MatchString(question) {
+		read("who_changed", map[string]string{"about": "sign in"})
+	}
+	if groupWords.MatchString(question) {
+		read("guide", map[string]string{"topic": "users access"})
+	}
 	broken := slices.ContainsFunc(d.Findings, func(f Finding) bool {
 		return f.Code == "module_state" && f.Status == statusProblem && f.Params["status"] != "stopped"
 	})
 	if d.Outcome == "checked" && d.Feature != "" && broken {
 		read("module_log", map[string]string{"feature": d.Feature})
+		// A failed update or install is often why.
+		read("who_changed", map[string]string{"about": d.Feature})
 	}
 }
 

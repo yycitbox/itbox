@@ -68,3 +68,11 @@ func TestGuide(t *testing.T) {
 		t.Errorf("staff: %v", err)
 	}
 }
+
+// The note says how, not only that it can be done.
+func TestUsersNoteSaysHowToTurnAFeatureOffForAGroup(t *testing.T) {
+	text, err := notes.ReadFile("notes/users-and-access.md")
+	if err != nil || !strings.Contains(string(text), "To stop a group using a feature") {
+		t.Error(err)
+	}
+}

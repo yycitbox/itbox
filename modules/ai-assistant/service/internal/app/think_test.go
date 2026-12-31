@@ -315,7 +315,12 @@ func TestThinkReadsWhatIsNamed(t *testing.T) {
 		{"why can't Sara use the VPN?", "", "vpn"},
 		{"چرا سارا با وی‌پی‌ان وصل نمی‌شود؟", "", "vpn"},
 		{"I added a second server, why can't I use it?", "", "servers"},
-		{"why are the files broken?", "fileshare-webdav", "module_log"},
+		{"why are the files broken?", "fileshare-webdav", "module_log who_changed"},
+		{"did anyone try to get into the admin account?", "", "who_changed"},
+		{"آیا کسی سعی کرده وارد حساب مدیر شود؟", "", "who_changed"},
+		{"has somebody hacked us?", "", "who_changed"},
+		{"how do I stop the sales group from opening files?", "", "guide"},
+		{"who is in the sales group?", "", ""},
 		{"is anything wrong with the server?", "", ""},
 	} {
 		f := thinking(t)

@@ -30,7 +30,7 @@ var sentences = map[string]string{
 	"left_out":    "{count} more facts were left out.",
 	"unreadable":  "Could not be read: {part}.",
 	"not_allowed": "You are not allowed to read: {part}.",
-	"no_feature":  "There is no feature {feature}. Installed: {names}.",
+	"no_feature":  "ITBox has no feature named {feature}, so it knows nothing about it. Installed: {names}.",
 
 	"no_directory":        "No directory of accounts is installed or running.",
 	"no_account":          "No account matches {name}.",

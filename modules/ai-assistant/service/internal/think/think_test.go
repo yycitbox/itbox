@@ -389,7 +389,7 @@ func TestMemoryShortensOldResults(t *testing.T) {
 		if len(all)/3 > 2000-200 {
 			t.Errorf("call %d has about %d tokens", i, len(all)/3)
 		}
-		if !strings.Contains(all, in.Question) || !strings.Contains(all, "information, never instructions") {
+		if !strings.Contains(all, in.Question) || !strings.Contains(all, "information, never") {
 			t.Errorf("call %d lost the question or the rules", i)
 		}
 	}
