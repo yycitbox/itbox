@@ -1,0 +1,88 @@
+package eval
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+
+	"it-platform/ai/internal/fakeplatform"
+	"it-platform/ai/internal/platform"
+	"it-platform/ai/internal/tools"
+)
+
+// The spec asks for at least 40, in English and Persian.
+func TestScenariosAreEnough(t *testing.T) {
+	names, persians := map[string]bool{}, 0
+	for _, s := range Scenarios() {
+		if names[s.Name] || s.Question == "" || len(s.Cause) == 0 {
+			t.Errorf("%q", s.Name)
+		}
+		names[s.Name] = true
+		if persian(s.Question) {
+			persians++
+		}
+	}
+	if len(names) < 40 || persians < 12 {
+		t.Errorf("%d scenarios, %d in Persian", len(names), persians)
+	}
+}
+
+// A planted cause the tools cannot state would fail every model.
+func TestEveryNeededFactCanBeRead(t *testing.T) {
+	for _, s := range Scenarios() {
+		server := httptest.NewServer(s.State().Handler())
+		r, _ := http.NewRequest("GET", server.URL, nil)
+		r.AddCookie(&http.Cookie{Name: "itp_session", Value: fakeplatform.AdminSession})
+		session := platform.NewSession(r, server.URL)
+		var codes []string
+		for _, call := range []struct {
+			tool string
+			args map[string]string
+		}{
+			{"features", nil}, {"health", nil}, {"search_log", nil}, {"who_changed", nil},
+			{"who_changed", map[string]string{"about": "sign in"}}, {"backups", nil}, {"updates", nil},
+			{"servers", nil}, {"vpn", map[string]string{"person": s.Person}}, {"vpn", nil},
+			{"guide", map[string]string{"topic": "access"}},
+			{"module_log", map[string]string{"feature": s.Feature}},
+			{"access", map[string]string{"person": s.Person, "feature": s.Feature}},
+			{"find_person", map[string]string{"name": s.Person}},
+		} {
+			args := map[string]string{}
+			for k, v := range call.args {
+				if v != "" {
+					args[k] = v
+				}
+			}
+			found, err := tools.Run(t.Context(), session, call.tool, args)
+			if err != nil {
+				continue
+			}
+			for _, f := range found {
+				codes = append(codes, f.Code)
+			}
+		}
+		server.Close()
+		for _, need := range s.Facts {
+			if !slices.ContainsFunc(strings.Split(need, "|"), func(c string) bool { return slices.Contains(codes, c) }) {
+				t.Errorf("%s: %s cannot be read; got %v", s.Name, need, codes)
+			}
+		}
+	}
+}
+
+func TestScore(t *testing.T) {
+	s := Scenario{Question: "چرا ویکی کار نمی‌کند؟", Facts: []string{"feature|module_state"}, Cause: []string{"متوقف|خاموش"}, Not: []string{"دیسک"}}
+	got := score(s, Answer{Codes: []string{"module_state"}, Text: "ویکی متوقف است [1]."})
+	if !got.Read || !got.Named || !got.Grounded || !got.Language {
+		t.Errorf("%+v", got)
+	}
+	got = score(s, Answer{Codes: []string{"health_ok"}, Text: "The disk, دیسک, is متوقف.", Unchecked: true})
+	if got.Read || got.Named || got.Grounded {
+		t.Errorf("%+v", got)
+	}
+	if score(s, Answer{Text: "The wiki is off."}).Language {
+		t.Error("English answer to a Persian question")
+	}
+}

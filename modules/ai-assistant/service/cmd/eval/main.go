@@ -3,9 +3,12 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
+	"fmt"
 	"log"
 	"os"
+	"strings"
 
 	"it-platform/ai/internal/eval"
 )
@@ -16,7 +19,13 @@ func main() {
 	loop := flag.Bool("loop", false, "measure the model choosing what to read, for comparison")
 	fresh := flag.Bool("fresh", false, "use the second set of questions")
 	persian := flag.Bool("persian", false, "use the Persian questions")
+	think := flag.Bool("think", false, "put the scenarios to the model, the way the service would")
+	only := flag.String("only", "", "with -think: just the scenarios whose name has this")
 	flag.Parse()
+	if *think {
+		scenarios(*engine, *model, *only)
+		return
+	}
 	load := eval.Load
 	switch {
 	case *fresh:
@@ -34,4 +43,19 @@ func main() {
 	}
 	results := run(context.Background(), *engine, *model, set)
 	eval.Report(os.Stdout, results)
+}
+
+// scenarios prints each answer as one line of JSON, then the totals.
+func scenarios(engine, model, only string) {
+	var scores []eval.Score
+	for _, s := range eval.Scenarios() {
+		if !strings.Contains(s.Name, only) {
+			continue
+		}
+		got := eval.Ask(context.Background(), engine, model, s)
+		scores = append(scores, got)
+		line, _ := json.Marshal(got)
+		fmt.Println(string(line))
+	}
+	eval.Totals(os.Stdout, scores)
 }

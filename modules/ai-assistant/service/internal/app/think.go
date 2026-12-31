@@ -233,3 +233,8 @@ func (a *App) lookInto(ctx context.Context, r *http.Request, model Model, questi
 		send(e)
 	})
 }
+
+// LookInto is the looking without the web around it, for measuring a model.
+func (a *App) LookInto(ctx context.Context, r *http.Request, tag, question string, history []think.Turn, send func(any)) error {
+	return a.lookInto(ctx, r, Model{Tag: tag}, question, history, send, func(string) {})
+}
