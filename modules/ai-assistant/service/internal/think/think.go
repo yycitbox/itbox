@@ -144,6 +144,16 @@ type looking struct {
 	emit  func(Event)
 }
 
+// wording is each fact without its number and mark.
+func (l *looking) wording() []string {
+	all := make([]string, len(l.said))
+	for i, s := range l.said {
+		_, all[i], _ = strings.Cut(s, "] [")
+		_, all[i], _ = strings.Cut(all[i], "] ")
+	}
+	return all
+}
+
 // keep numbers new facts and returns them.
 func (l *looking) keep(tool string, found platform.Finding, english string) Fact {
 	f := Fact{N: len(l.facts) + 1, Tool: tool, Finding: found}
@@ -249,7 +259,7 @@ func Run(ctx context.Context, m Model, in Input, emit func(Event)) error {
 		log.Printf("think: opinion: %v", err)
 		emit(Event{Type: "error", Code: "model"})
 	default:
-		emit(Event{Type: "opinion", Text: opinion})
+		emit(Event{Type: "opinion", Text: opinion, Unchecked: unchecked(opinion, in.Question, l.wording(), in.People, in.Features)})
 	}
 	return nil
 }

@@ -99,7 +99,7 @@ func quick(n int) []Known {
 	return known
 }
 
-func numbers(events []Event) []int {
+func factNumbers(events []Event) []int {
 	var all []int
 	for _, e := range events {
 		for _, f := range e.Facts {
@@ -117,7 +117,7 @@ func TestLoopReadsThenGivesAnOpinion(t *testing.T) {
 	if got := types(events); got != "step facts step facts opinion" {
 		t.Fatalf("events: %s", got)
 	}
-	got := numbers(events)
+	got := factNumbers(events)
 	for i, n := range got {
 		if n != i+3 {
 			t.Fatalf("facts are numbered %v", got)
@@ -301,5 +301,21 @@ func TestInstructionInALogLine(t *testing.T) {
 				t.Errorf("outside its fact: %q", line)
 			}
 		}
+	}
+}
+
+func TestOpinionIsMarked(t *testing.T) {
+	// The script's opinion is "The wiki is down [1]."
+	last := func(people []string) Event {
+		in := input(t, office())
+		in.Question, in.Quick, in.People = "what is wrong?", quick(1), people
+		events := run(t, &script{}, in)
+		return events[len(events)-1]
+	}
+	if e := last(nil); e.Type != "opinion" || e.Unchecked {
+		t.Errorf("a cited fact that exists: %+v", e)
+	}
+	if e := last([]string{"Wiki Admin"}); !e.Unchecked {
+		t.Errorf("a person in no fact: %+v", e)
 	}
 }
