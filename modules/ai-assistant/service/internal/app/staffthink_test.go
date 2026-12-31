@@ -141,3 +141,30 @@ func TestStaffThinkKnowsTheDay(t *testing.T) {
 		t.Errorf("%d calls", len(sent))
 	}
 }
+
+// "How can I …" is about ITBox itself: the how-to is read before the model is
+// asked, so it does not depend on the model thinking of it.
+func TestStaffHowQuestionReadsTheHowTo(t *testing.T) {
+	for question, wanted := range map[string]bool{
+		"how can I share a file with Ben?":        true,
+		"Can I share a file with Ben?":            true,
+		"¿Cómo comparto un archivo con Ben?":      true,
+		"Comment partager un fichier avec Ben ?":  true,
+		"چطور یک فایل را با Ben به اشتراک بگذارم؟": true,
+		"How many days of leave do I get?":        false,
+	} {
+		f, state := staffed(t)
+		state.Staff.Running["fileshare-webdav"] = true
+		f.replies = []string{enough, "Put it in Shared [1]."}
+		_, events := f.staffAsk("staff", question)
+		read := false
+		for _, e := range events {
+			if e["type"] == "facts" && e["tool"] == "howto" {
+				read = true
+			}
+		}
+		if read != wanted {
+			t.Errorf("%q: how-to read = %v, want %v", question, read, wanted)
+		}
+	}
+}

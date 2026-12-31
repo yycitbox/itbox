@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -16,6 +17,9 @@ import (
 
 // A member of staff asks, and watches the assistant look through what they may
 // see. There is no checkup first: those read the administrator's pages.
+
+// A question about how something is done.
+var howWords = regexp.MustCompile(`(?i)\bhow (can|do|to|should|would)\b|\bcan i\b|\bis there a way\b|cómo|^\s*¿?como\b|^\s*comment\b|چطور|چگونه`)
 
 // offered is the card for a contact, event or task the message asks for.
 type offered struct {
@@ -155,23 +159,31 @@ func (a *App) lookThrough(ctx context.Context, r *http.Request, model Model, que
 	if _, err := time.Parse(time.DateOnly, today); err != nil {
 		in.Today = time.Now().Format(time.DateOnly)
 	}
-	// The wiki is read first, as the plain chat always did: most questions are
-	// answered there, and the model need not think of it.
-	found, err := tools.Run(ctx, session, "wiki", map[string]string{"words": question})
-	if err != nil {
-		log.Printf("think: wiki: %v", err)
-	}
+	// How ITBox itself is used comes first when that is asked, and then the
+	// wiki, as the plain chat always did: the model need not think of either.
 	var first []think.Fact
-	for _, f := range found {
-		if f.Code != "wiki_page" {
-			continue
+	read := func(tool, code string, args map[string]string) {
+		found, err := tools.Run(ctx, session, tool, args)
+		if err != nil {
+			log.Printf("think: %s: %v", tool, err)
 		}
-		first = append(first, think.Fact{N: len(first) + 1, Tool: "wiki", Finding: f})
-		in.Quick = append(in.Quick, think.Known{Finding: f, Text: tools.English(f)})
+		var facts []think.Fact
+		for _, f := range found {
+			if !strings.HasPrefix(f.Code, code) {
+				continue
+			}
+			fact := think.Fact{N: len(first) + 1, Tool: tool, Finding: f}
+			first, facts = append(first, fact), append(facts, fact)
+			in.Quick = append(in.Quick, think.Known{Finding: f, Text: tools.English(f)})
+		}
+		if len(facts) > 0 {
+			send(think.Event{Type: "facts", Tool: tool, Facts: facts})
+		}
 	}
-	if len(first) > 0 {
-		send(think.Event{Type: "facts", Tool: "wiki", Facts: first})
+	if howWords.MatchString(question) {
+		read("howto", "howto", map[string]string{"topic": question})
 	}
+	read("wiki", "wiki_page", map[string]string{"words": question})
 	ask := func(ctx context.Context, messages []think.Message, maxTokens int, schema any) (string, error) {
 		sent := make([]message, len(messages))
 		for i, m := range messages {
