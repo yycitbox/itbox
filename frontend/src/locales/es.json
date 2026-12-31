@@ -1504,8 +1504,6 @@
     "fileBig": "El archivo es demasiado grande (20 MB como máximo).",
     "noText": "El archivo no contiene texto. Puede ser un escaneado.",
     "unreadable": "No se pudo leer el archivo. Puede estar dañado o protegido con contraseña.",
-    "contactHint": "También puede añadir un contacto diciéndolo, por ejemplo: «Añade a Sara de Acme, 403 555 0100».",
-    "planHint": "También puede planificar diciéndolo, por ejemplo: «Meeting with Sara Friday at 3pm» o «Remind me to order toner tomorrow».",
     "introThink": "Pregunte sobre su trabajo: la wiki, sus archivos, calendario, tareas y contactos. Puede equivocarse; revise lo que usó."
   },
   "summary": {
@@ -2021,5 +2019,36 @@
     "needsBigger": "Para investigar más hace falta el modelo Estándar o uno mejor.",
     "you": "Usted:",
     "fresh": "Nueva conversación"
+  },
+  "chats": {
+    "title": "Chats",
+    "new": "Nuevo chat",
+    "today": "Hoy",
+    "earlier": "Anteriores",
+    "older": "Ver más antiguos",
+    "options": "Opciones de {title}",
+    "name": "Nombre del chat",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "rename": "Cambiar nombre",
+    "delete": "Eliminar",
+    "sure": "¿Eliminar este chat?",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "unsaved": "Esta respuesta no se guardó.",
+    "gone": "Este chat se eliminó. Vuelve a preguntar para empezar uno nuevo.",
+    "card": {
+      "contact": "Aquí se ofreció una ficha de contacto. Pídelo de nuevo para ver el formulario.",
+      "event": "Aquí se ofreció un evento. Pídelo de nuevo para ver el formulario.",
+      "task": "Aquí se ofreció una tarea. Pídelo de nuevo para ver el formulario."
+    },
+    "examples": {
+      "wiki": "¿Qué dice la wiki sobre las vacaciones?",
+      "files": "¿Qué archivos cambié la semana pasada?",
+      "calendar": "¿Qué tengo mañana en el calendario?",
+      "tasks": "¿Qué tareas tengo?",
+      "contacts": "¿Quién está en mis contactos?",
+      "write": "Escribe un recordatorio corto para un compañero"
+    }
   }
 }
