@@ -74,6 +74,9 @@ type Manifest struct {
 
 	BeforeStop *BeforeStop `yaml:"before_stop,omitempty" json:"-"`
 
+	// GPU names the service that can use a graphics card; see gpu.go.
+	GPU *GPU `yaml:"gpu,omitempty" json:"-"`
+
 	// NeedsDiskMB is roughly the disk the module's images and data take once
 	// installed, for the free-space check before installing (default 1024).
 	// Leave it out unless the images are unusually big.
@@ -163,6 +166,11 @@ func LoadManifest(dir string) (*Manifest, error) {
 	}
 	if m.ID == "" {
 		return nil, fmt.Errorf("manifest %s: id is required", path)
+	}
+	if m.GPU != nil {
+		if err := m.GPU.check(); err != nil {
+			return nil, fmt.Errorf("manifest %s: %w", path, err)
+		}
 	}
 
 	m.Available = m.ComposeFile != ""

@@ -66,6 +66,9 @@ type Manager struct {
 	// SnapshotDir is where pre-update database snapshots go.
 	SnapshotDir string
 
+	// gpuUsable says whether Docker can use a graphics card right now.
+	gpuUsable func(context.Context) bool
+
 	// Servers knows the second servers; nil means there are none.
 	Servers *servers.Service
 
@@ -662,8 +665,22 @@ func (m *Manager) doInstall(ctx context.Context, moduleID string, manifest *Mani
 	if remote {
 		override = publishOnLink(manifest, worker.LinkIP())
 	}
-	if _, err := docker.RenderCompose(manifest.Dir, manifest.ComposeFile, dataDir, env, override); err != nil {
-		return fmt.Errorf("render compose: %w", err)
+	card := wantsGPU(manifest, config, remote)
+	if card && (m.gpuUsable == nil || !m.gpuUsable(ctx)) {
+		card = false
+		warnNoCard(manifest)
+	}
+	if card {
+		override = gpuOverride(*manifest.GPU)
+	}
+	render := func() error {
+		if _, err := docker.RenderCompose(manifest.Dir, manifest.ComposeFile, dataDir, env, override); err != nil {
+			return fmt.Errorf("render compose: %w", err)
+		}
+		return nil
+	}
+	if err := render(); err != nil {
+		return err
 	}
 
 	// Restore and update must render the files for a later Enable without
@@ -678,7 +695,17 @@ func (m *Manager) doInstall(ctx context.Context, moduleID string, manifest *Mani
 				return fmt.Errorf("compose down: %w", err)
 			}
 		}
-		if err := engine.ComposeUp(ctx, dataDir, m.projectName(moduleID)); err != nil {
+		err := engine.ComposeUp(ctx, dataDir, m.projectName(moduleID))
+		if err != nil && card {
+			log.Printf("module %s: start on the graphics card: %v", moduleID, err)
+			warnNoCard(manifest)
+			override = ""
+			if err := render(); err != nil {
+				return err
+			}
+			err = engine.ComposeUp(ctx, dataDir, m.projectName(moduleID))
+		}
+		if err != nil {
 			return fmt.Errorf("compose up: %w", err)
 		}
 
@@ -797,6 +824,11 @@ func (m *Manager) enableLocked(ctx context.Context, moduleID string) error {
 		return err
 	}
 	if err := engine.ComposeUp(ctx, dataDir, m.projectName(moduleID)); err != nil {
+		// The files from last time may ask for a card that is gone.
+		fell, fallErr := m.startWithoutCard(ctx, manifest)
+		if fell {
+			return fallErr
+		}
 		return fmt.Errorf("compose up: %w", err)
 	}
 
