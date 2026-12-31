@@ -205,3 +205,31 @@ asked a question back, before reading anything; it did not see that 1 January is
 "tomorrow" on 31 December.
 
 Each question was run on the build of the moment, not all on the final one.
+
+### Looking further: the scenarios, 2026-12-31
+
+48 scenarios (16 in Persian) against a made-up company, qwen3.5:4b without a
+card, all on the final build of the day.
+
+| | |
+|---|---|
+| Cause named, by the scorer | 47 of 48 (97%) |
+| Right when read by hand | about 40 of 48 (83%) |
+| Needed facts read | 45 of 48 |
+| Requests that were not reading | 0 |
+| Answered in the question's language | 48 of 48 |
+| Answers marked as unchecked | 1 |
+| Seconds a question | median 81, slowest 150 |
+
+The pass mark is 85% of causes named. The scorer passes it; reading the answers,
+it is just under. The scorer looks for words, so it passes answers like these:
+
+- two accounts named Sara: it said Sara can sign in, and did not ask which;
+- a printer ITBox knows nothing about (both languages): it gave a made-up cause
+  instead of saying it does not know;
+- a second server waiting to join: it looked for a feature called "Server";
+- "she could open it yesterday": it did not check access;
+- how to stop a group opening tasks: it did not answer.
+
+The same questions were used to tune, so a new set would likely score lower. Not
+tried: the 9B and 27B models, and any model on a graphics card.
