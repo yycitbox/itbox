@@ -1922,6 +1922,7 @@
       "my_extension": "داخلی شما {number} است.",
       "no_extension": "هنوز داخلی ندارید.",
       "extensions": "داخلی‌ها: {names}.",
+      "no_past_events": "در {days} روز گذشته چیزی در تقویم نبود.",
       "howto_off": "{title}: {module} در دسترس شما نیست، پس اینجا نمی‌شود این کار را کرد.",
       "no_howto": "ITBox راهنمایی دربارهٔ {topic} ندارد.",
       "wiki_page": "صفحه ویکی {title}: {text}",

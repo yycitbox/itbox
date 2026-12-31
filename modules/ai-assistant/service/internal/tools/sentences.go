@@ -134,6 +134,7 @@ var sentences = map[string]string{
 	"my_extension":       "Your phone extension is {number}.",
 	"no_extension":       "You have no extension yet.",
 	"extensions":         "Extensions: {names}.",
+	"no_past_events":     "Nothing was in the calendar in the last {days} days.",
 	"howto":              "How to, {title}: {text}",
 	"howto_off":          "{title}: {module} is not available to you, so this cannot be done here.",
 	"no_howto":           "ITBox has no how-to about {topic}.",

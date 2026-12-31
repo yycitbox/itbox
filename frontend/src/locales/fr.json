@@ -1922,6 +1922,7 @@
       "my_extension": "Votre poste téléphonique est le {number}.",
       "no_extension": "Vous n’avez pas encore de poste.",
       "extensions": "Postes : {names}.",
+      "no_past_events": "Rien au calendrier ces {days} derniers jours.",
       "howto_off": "{title} : vous n’avez pas accès à {module}, c’est donc impossible ici.",
       "no_howto": "ITBox n’a pas de mode d’emploi sur {topic}.",
       "wiki_page": "Page wiki {title} : {text}",

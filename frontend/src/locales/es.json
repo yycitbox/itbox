@@ -1922,6 +1922,7 @@
       "my_extension": "Tu extensión es {number}.",
       "no_extension": "Aún no tienes extensión.",
       "extensions": "Extensiones: {names}.",
+      "no_past_events": "No hubo nada en el calendario en los últimos {days} días.",
       "howto_off": "{title}: no tienes {module}, así que aquí no se puede hacer.",
       "no_howto": "ITBox no tiene instrucciones sobre {topic}.",
       "wiki_page": "Página de la wiki {title}: {text}",
