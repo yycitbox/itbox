@@ -24,12 +24,12 @@ type Model struct {
 	cardOnly   bool    // too slow to use without such a card
 }
 
-// Only the light model's figures are measured; the others are estimates.
+// The light model's figures and large's are measured; the others are estimates.
 var Models = []Model{
 	{ID: "light", Tag: "qwen3.5:2b", DownloadGB: 2.7, NeedsGB: 4, minTotal: 6.5},
 	{ID: "standard", Tag: "qwen3.5:4b", DownloadGB: 3.4, NeedsGB: 6, minTotal: 11, bestTotal: 14, bestCPUs: 8, cardGB: 7},
 	{ID: "better", Tag: "qwen3.5:9b", DownloadGB: 6.6, NeedsGB: 11, minTotal: 22, bestTotal: 28, bestCPUs: 16, cardGB: 10},
-	{ID: "large", Tag: "qwen3.5:27b", DownloadGB: 17, NeedsGB: 20, cardGB: 22, cardOnly: true},
+	{ID: "large", Tag: "qwen3.5:27b", DownloadGB: 17, NeedsGB: 17, cardGB: 22, cardOnly: true},
 }
 
 func modelByID(id string) (Model, bool) {

@@ -42,7 +42,9 @@ services:
     restart: unless-stopped
     # A ceiling for the biggest model that can be chosen. The light one uses
     # about 3.5 GB while answering, and it is unloaded after 10 idle minutes.
-    mem_limit: 12g
+    # The largest (27B, on a graphics card) needs room for its file in the cache:
+    # under 12 GB it took 90 s to load after every idle spell, instead of 15-30.
+    mem_limit: 24g
     environment:
       OLLAMA_HOST: 0.0.0.0:11434
       OLLAMA_NUM_PARALLEL: "1"
