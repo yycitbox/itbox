@@ -63,7 +63,8 @@ type Event struct {
 	Facts     []Fact            `json:"facts,omitempty"`
 	Text      string            `json:"text,omitempty"`
 	Unchecked bool              `json:"unchecked,omitempty"`
-	Code      string            `json:"code,omitempty"` // of an error: model or timeout
+	General   bool              `json:"general,omitempty"` // an answer from no company data
+	Code      string            `json:"code,omitempty"`    // of an error: model or timeout
 }
 
 const (

@@ -12,13 +12,13 @@ import ContactCard, { type Offer } from '../../components/ContactCard.vue'
 interface Source { path: string; title: string }
 interface Passage { page?: number; text: string }
 interface Turn { question: string; answer?: string; sources?: Source[]; passages?: Passage[]; partial?: boolean; problem?: string; contact?: Offer; plan?: Plan; request?: string; closed?: boolean; looked?: Looked }
-interface Looked { steps: string[]; facts: Fact[]; waiting?: boolean; unchecked?: boolean }
+interface Looked { steps: string[]; facts: Fact[]; waiting?: boolean; unchecked?: boolean; general?: boolean }
 type Event =
   | { type: 'waiting' | 'tick' | 'done' | 'no_facts' }
   | { type: 'step'; tool: string }
   | { type: 'facts'; facts: Fact[] }
   | { type: 'ask'; text: string }
-  | { type: 'opinion'; text: string; unchecked?: boolean }
+  | { type: 'opinion'; text: string; unchecked?: boolean; general?: boolean }
   | { type: 'error'; code: 'model' | 'timeout' }
   | { type: 'offer'; contact?: Offer; plan?: Plan; request: string }
 
@@ -80,7 +80,7 @@ function take(e: Event, turn: Turn) {
     case 'step': looked.steps.push(e.tool); break
     case 'facts': looked.facts.push(...e.facts); break
     case 'ask': turn.answer = e.text; break
-    case 'opinion': turn.answer = e.text; looked.unchecked = e.unchecked; break
+    case 'opinion': turn.answer = e.text; looked.unchecked = e.unchecked; looked.general = e.general; break
     case 'no_facts': turn.problem = t('aiThink.noFacts'); break
     case 'error': turn.problem = t(e.code === 'timeout' ? 'aiThink.errorTimeout' : 'aiThink.errorModel'); break
     case 'offer':
@@ -208,6 +208,7 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
             </p>
           </template>
           <p v-if="x.looked?.unchecked" class="error-message">{{ t('aiThink.unchecked') }}</p>
+          <p v-if="x.looked?.general" class="note">{{ t('aiThink.general') }}</p>
           <details v-if="x.looked?.facts.length" class="passages">
             <summary>{{ t('aiCheck.checked') }}</summary>
             <ol class="facts">

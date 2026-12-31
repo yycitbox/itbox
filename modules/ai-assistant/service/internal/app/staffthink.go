@@ -112,17 +112,24 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 
 	start := time.Now()
 	used := []string{}
-	err = a.lookThrough(ctx, r, model, in.Question, in.History, in.Today, func(e any) {
-		if step, ok := e.(think.Event); ok && step.Type == "step" {
-			used = append(used, step.Tool)
-		}
-		s.send(e)
-	})
-	if len(used) == 0 {
-		used = []string{"nothing"}
+	today := in.Today
+	if _, err := time.Parse(time.DateOnly, today); err != nil {
+		today = time.Now().Format(time.DateOnly)
 	}
-	// What was looked at, never who asked what.
-	dbx.SystemLog("info", "Looked through a staff question: %s in %.0fs", strings.Join(used, ", "), time.Since(start).Seconds())
+	talked, err := a.talk(ctx, model, in.Question, in.History, today, s.send)
+	if !talked && err == nil {
+		err = a.lookThrough(ctx, r, model, in.Question, in.History, today, func(e any) {
+			if step, ok := e.(think.Event); ok && step.Type == "step" {
+				used = append(used, step.Tool)
+			}
+			s.send(e)
+		})
+		if len(used) == 0 {
+			used = []string{"nothing"}
+		}
+		// What was looked at, never who asked what.
+		dbx.SystemLog("info", "Looked through a staff question: %s in %.0fs", strings.Join(used, ", "), time.Since(start).Seconds())
+	}
 	if err != nil {
 		if ctx.Err() != nil {
 			return // stopped by the person
@@ -155,9 +162,6 @@ func (a *App) lookThrough(ctx context.Context, r *http.Request, model Model, que
 		Question: question, History: history, Session: session,
 		Features: []string{"Wiki", "Tasks", "Calendar", "Contacts", "Files", "Chat", "Email"},
 		Tokens:   a.contextTokens(model.Tag), Time: allowed, Today: today,
-	}
-	if _, err := time.Parse(time.DateOnly, today); err != nil {
-		in.Today = time.Now().Format(time.DateOnly)
 	}
 	// How ITBox itself is used comes first when that is asked, and then the
 	// wiki, as the plain chat always did: the model need not think of either.

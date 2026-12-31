@@ -1972,6 +1972,7 @@
     "stop": "Detener",
     "stopped": "Detenido.",
     "opinion": "Lo que pienso",
+    "general": "De conocimiento general, no de los datos de tu empresa.",
     "unchecked": "Esto contiene algo que no he comprobado.",
     "noFacts": "No encontré nada que comprobar para eso.",
     "waiting": "Se está revisando otra pregunta. La suya es la siguiente.",

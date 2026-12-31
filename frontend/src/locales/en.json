@@ -1972,6 +1972,7 @@
     "stop": "Stop",
     "stopped": "Stopped.",
     "opinion": "What I think",
+    "general": "From general knowledge, not from your company's data.",
     "unchecked": "This contains something I did not check.",
     "noFacts": "I found nothing to check for that.",
     "waiting": "Another question is being looked at. Yours is next.",

@@ -26,16 +26,16 @@ func TestHowToWithoutTheFeature(t *testing.T) {
 
 func TestHowToFindsTheSubject(t *testing.T) {
 	for topic, want := range map[string]string{
-		"how do I connect the drive on my computer?":  "Connect as a drive",
-		"how can I get back a deleted file?":          "Restore",
-		"how do I change my password?":                "Your account and password",
-		"how do I add the calendar to my phone?":      "Subscribe from phone/computer",
-		"how do I add contacts to my phone?":          "Add to phone/computer",
-		"how can I create a task for someone?":        "New board",
-		"how do I write a new wiki page?":             "New page",
-		"¿cómo puedo compartir un archivo con Ben?":   "Shared",
-		"comment partager un fichier avec Ben ?":      "Shared",
-		"چطور یک فایل را با Ben به اشتراک بگذارم؟": "Shared",
+		"how do I connect the drive on my computer?": "Connect as a drive",
+		"how can I get back a deleted file?":         "Restore",
+		"how do I change my password?":               "Your account and password",
+		"how do I add the calendar to my phone?":     "Subscribe from phone/computer",
+		"how do I add contacts to my phone?":         "Add to phone/computer",
+		"how can I create a task for someone?":       "New board",
+		"how do I write a new wiki page?":            "New page",
+		"¿cómo puedo compartir un archivo con Ben?":  "Shared",
+		"comment partager un fichier avec Ben ?":     "Shared",
+		"چطور یک فایل را با Ben به اشتراک بگذارم؟":   "Shared",
 	} {
 		has(t, staffRun(t, desk(), "howto", asked(topic)), want)
 	}

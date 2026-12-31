@@ -1972,6 +1972,7 @@
     "stop": "Arrêter",
     "stopped": "Arrêté.",
     "opinion": "Ce que j’en pense",
+    "general": "D’après des connaissances générales, pas d’après les données de votre entreprise.",
     "unchecked": "Ceci contient un élément que je n’ai pas vérifié.",
     "noFacts": "Je n’ai rien trouvé à vérifier pour cela.",
     "waiting": "Une autre question est en cours. La vôtre est la suivante.",
