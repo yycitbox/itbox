@@ -66,6 +66,16 @@ func (c *Client) ComposeUp(ctx context.Context, dir, project string) error {
 	return c.run(ctx, dir, "compose", "-p", project, "up", "-d")
 }
 
+// HasImage reports whether the image is already on this server.
+func (c *Client) HasImage(ctx context.Context, image string) bool {
+	return c.run(ctx, "", "image", "inspect", image) == nil
+}
+
+// Pull downloads an image.
+func (c *Client) Pull(ctx context.Context, image string) error {
+	return c.run(ctx, "", "pull", "--quiet", image)
+}
+
 // ComposeDown stops and removes a module's stack's containers and network.
 // Named volumes are preserved (module data is not deleted on disable/uninstall).
 func (c *Client) ComposeDown(ctx context.Context, dir, project string) error {
@@ -591,4 +601,19 @@ func (c *Client) StartUpdater(ctx context.Context, name, image, dir string, env 
 		args = append(args, "-e", k+"="+v)
 	}
 	return c.run(ctx, "", append(args, image)...)
+}
+
+// GPUProbe lists the NVIDIA cards a container gets, one "name, memory in MiB"
+// line each. It fails when Docker can't give a container a card.
+func (c *Client) GPUProbe(ctx context.Context) (string, error) {
+	var out, stderr bytes.Buffer
+	cmd := exec.CommandContext(ctx, "docker", "run", "--rm", "--network", "none", "--gpus", "all", "--entrypoint", "nvidia-smi",
+		"ubuntu:24.04", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits")
+	cmd.Env = c.env()
+	cmd.Stdout = &out
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		return "", fmt.Errorf("look for a graphics card: %w: %s", err, stderr.String())
+	}
+	return out.String(), nil
 }

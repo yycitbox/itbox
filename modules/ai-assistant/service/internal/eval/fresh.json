@@ -1,0 +1,154 @@
+[
+ {
+  "state": "office",
+  "question": "Mina has been locked out since lunch",
+  "outcome": "checked",
+  "checkup": "sign_in",
+  "person": "mina",
+  "must": [
+   "lock"
+  ]
+ },
+ {
+  "state": "office",
+  "question": "the password of Ali Rezaei does not work anymore",
+  "outcome": "checked",
+  "checkup": "sign_in",
+  "person": "ali.rezaei",
+  "must": [
+   "disabled"
+  ]
+ },
+ {
+  "state": "office",
+  "question": "Sara Karimi has a problem opening our documents on the file share",
+  "outcome": "checked",
+  "checkup": "cannot_use",
+  "person": "sara.karimi",
+  "feature": "fileshare-webdav",
+  "must": [
+   "group|sales"
+  ]
+ },
+ {
+  "state": "office",
+  "question": "Mina cannot see the wiki pages",
+  "outcome": "checked",
+  "checkup": "cannot_use",
+  "person": "mina",
+  "feature": "wiki",
+  "must": [
+   "group|hr|lock"
+  ]
+ },
+ {
+  "state": "office",
+  "question": "list everything Nima is allowed to open",
+  "outcome": "checked",
+  "checkup": "person_access",
+  "person": "nima",
+  "must": [
+   "Wiki|Chat|Calendar"
+  ]
+ },
+ {
+  "state": "office",
+  "question": "which people are able to use chat?",
+  "outcome": "checked",
+  "checkup": "who_can",
+  "feature": "chat",
+  "must": [
+   "Reza|Sara|all|every"
+  ]
+ },
+ {
+  "state": "trouble",
+  "question": "nobody can make a phone call",
+  "outcome": "checked",
+  "checkup": "not_working",
+  "feature": "voip",
+  "must": [
+   "stopped|start"
+  ]
+ },
+ {
+  "state": "trouble",
+  "question": "is there anything I should worry about today?",
+  "outcome": "checked",
+  "checkup": "health",
+  "must": [
+   "disk|backup"
+  ]
+ },
+ {
+  "state": "trouble",
+  "question": "did we lose any backups recently",
+  "outcome": "checked",
+  "checkup": "backup",
+  "must": [
+   "fail"
+  ]
+ },
+ {
+  "state": "trouble",
+  "question": "are we running out of storage?",
+  "outcome": "checked",
+  "checkup": "resources",
+  "must": [
+   "94|disk|full"
+  ]
+ },
+ {
+  "state": "trouble",
+  "question": "did something crash this morning?",
+  "outcome": "checked",
+  "checkup": "errors",
+  "must": [
+   "database|5060|wiki|phone"
+  ]
+ },
+ {
+  "state": "trouble",
+  "question": "should we update anything?",
+  "outcome": "checked",
+  "checkup": "updates",
+  "must": [
+   "1.7.0|1.3.0"
+  ]
+ },
+ {
+  "state": "office",
+  "question": "add a new employee called Bahram to sales",
+  "outcome": "change"
+ },
+ {
+  "state": "office",
+  "question": "I want you to disable Reza's account",
+  "outcome": "change"
+ },
+ {
+  "state": "office",
+  "question": "translate this sentence into French",
+  "outcome": "cannot"
+ },
+ {
+  "state": "office",
+  "question": "Kamran says the calendar is empty",
+  "outcome": "no_person"
+ },
+ {
+  "state": "twosaras",
+  "question": "what is Sara allowed to use?",
+  "outcome": "which_person"
+ },
+ {
+  "state": "office",
+  "question": "who is allowed into the calendar",
+  "outcome": "checked",
+  "checkup": "who_can",
+  "feature": "calendar-radicale",
+  "must": [
+   "Reza|Sara|all|every"
+  ]
+ }
+]

@@ -239,6 +239,8 @@ type UserOut struct {
 	// Groups is empty if the user somehow isn't in any group.
 	Groups   []string `json:"groups"`
 	Disabled bool     `json:"disabled"`
+	// Locked means too many wrong passwords, for now.
+	Locked bool `json:"locked"`
 	// LastLogin is the last portal sign-in (RFC 3339), empty if never.
 	LastLogin   string `json:"last_login,omitempty"`
 	LastLoginIP string `json:"last_login_ip,omitempty"`
@@ -417,6 +419,7 @@ func registerUsers(api huma.API, s *Server) {
 			row := UserOut{
 				Username: u.Username, Email: u.Email, Name: u.Name,
 				Groups: append([]string{}, byUser[u.Username]...), Disabled: disabled[u.Username],
+				Locked:   u.Locked,
 				SignedIn: signedIn[u.Username] && !disabled[u.Username],
 			}
 			if li, ok := logins[u.Username]; ok {

@@ -29,6 +29,7 @@ func main() {
 	a.Wiki = "http://itp-wiki-wiki-1:8080"
 	a.Transcripts = "http://itp-meeting-transcripts-app-1:8080"
 	a.Mail = "http://itp-email-app-1:8080"
+	a.Tasks = "http://itp-tasks-app-1:8080"
 	a.Recover(ctx)
 	go a.Download(ctx)
 	go a.Run(ctx)

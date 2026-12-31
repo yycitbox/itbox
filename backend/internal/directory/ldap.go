@@ -65,6 +65,8 @@ type User struct {
 	Username string
 	Email    string
 	Name     string
+	// Locked means too many wrong passwords, for now.
+	Locked bool
 }
 
 func (c *Client) ListUsers() ([]User, error) {
@@ -80,19 +82,21 @@ func (c *Client) ListUsers() ([]User, error) {
 
 	req := ldap.NewSearchRequest(
 		c.peopleOU(), ldap.ScopeSingleLevel, ldap.NeverDerefAliases, 0, 0, false,
-		"(objectClass=inetOrgPerson)", []string{"uid", "mail", "cn"}, nil,
+		"(objectClass=inetOrgPerson)", []string{"uid", "mail", "cn", "pwdAccountLockedTime"}, nil,
 	)
 	res, err := conn.Search(req)
 	if err != nil {
 		return nil, fmt.Errorf("search users: %w", err)
 	}
 
+	locked := c.lockoutDuration(conn)
 	users := make([]User, 0, len(res.Entries))
 	for _, e := range res.Entries {
 		users = append(users, User{
 			Username: e.GetAttributeValue("uid"),
 			Email:    e.GetAttributeValue("mail"),
 			Name:     e.GetAttributeValue("cn"),
+			Locked:   lockedNow(e.GetAttributeValue("pwdAccountLockedTime"), locked, time.Now()),
 		})
 	}
 	return users, nil

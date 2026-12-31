@@ -155,6 +155,7 @@ func NewRouter(s *Server) http.Handler {
 	registerDarkMode(api, s)
 	registerPlatformUpdate(api, s)
 	registerModules(api, s)
+	registerModuleGPU(api, s)
 	registerServers(api, s)
 	router.Get("/api/join/script", s.serveJoinScript)
 	router.Post("/api/join", s.handleJoin)

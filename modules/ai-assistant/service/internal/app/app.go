@@ -10,6 +10,7 @@ import (
 	"context"
 	"log"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -18,8 +19,8 @@ import (
 type App struct {
 	DB *pgxpool.Pool
 	// Base URLs of the model engine, the platform, and the modules it reads.
-	Engine, Platform, Wiki, Transcripts, Mail string
-	Hardware                                  func() Hardware
+	Engine, Platform, Wiki, Transcripts, Mail, Tasks string
+	Hardware                                         func() Hardware
 
 	turn chan struct{} // held while the model is working
 	wake chan struct{} // the chosen model changed
@@ -28,6 +29,10 @@ type App struct {
 	progress int             // download, 0 to 100
 	failed   bool            // the last download failed
 	asking   map[string]bool // who has a question waiting
+	looking  map[string]bool // admin sessions with a question being looked into
+
+	one  chan struct{} // held while one question is looked into
+	card atomic.Bool   // a card was in use the last time the platform was asked
 }
 
 // New makes an App; the caller fills in the addresses.
@@ -35,7 +40,7 @@ func New(db *pgxpool.Pool) *App {
 	return &App{
 		DB: db, Hardware: ReadHardware,
 		turn: make(chan struct{}, 1), wake: make(chan struct{}, 1),
-		asking: map[string]bool{},
+		asking: map[string]bool{}, looking: map[string]bool{}, one: make(chan struct{}, 1),
 	}
 }
 

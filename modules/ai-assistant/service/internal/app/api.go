@@ -28,8 +28,11 @@ func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/ai/status", a.admin(a.adminStatus))
 	mux.HandleFunc("PUT /api/ai/model", a.admin(a.setModel))
+	mux.HandleFunc("POST /api/ai/check", a.admin(a.check))
+	mux.HandleFunc("POST /api/ai/think", a.admin(a.think))
 	mux.HandleFunc("GET /api/portal/ai/status", a.employee(a.portalStatus))
 	mux.HandleFunc("POST /api/portal/ai/ask", a.employee(a.ask))
+	mux.HandleFunc("POST /api/portal/ai/think", a.employee(a.staffThink))
 	mux.HandleFunc("POST /api/portal/ai/file-ask", a.employee(a.askFile))
 	mux.HandleFunc("POST /api/portal/ai/email", a.employee(a.email))
 	mux.HandleFunc("POST /api/portal/ai/email-search", a.employee(a.emailSearch))
@@ -106,6 +109,30 @@ type modelChoice struct {
 	Unfit      string `json:"unfit,omitempty"`
 }
 
+// hardware adds to the server's figures the graphics card, which only the
+// platform can see. An older platform, or one that can't say, means no card.
+func (a *App) hardware(r *http.Request) Hardware {
+	h := a.Hardware()
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	var card struct {
+		Supported bool    `json:"supported"`
+		On        bool    `json:"on"`
+		Active    bool    `json:"active"` // false when the engine fell back to the processor
+		State     string  `json:"state"`
+		MemoryGB  float64 `json:"memory_gb"`
+	}
+	status, err := a.asPerson(r.WithContext(ctx), adminCookie, a.Platform+"/api/modules/ai-assistant/gpu", &card)
+	if err == nil && status == http.StatusOK && card.Supported && card.On && card.Active && card.State == "ready" {
+		h.CardGB = card.MemoryGB
+	}
+	// An answer, not a failure to ask, changes what the model is run with.
+	if err == nil && (status == http.StatusOK || status == http.StatusNotFound) {
+		a.card.Store(h.CardGB > 0)
+	}
+	return h
+}
+
 func (a *App) adminStatus(w http.ResponseWriter, r *http.Request) {
 	chosen, ok, err := a.chosen(r.Context())
 	if err != nil {
@@ -113,7 +140,7 @@ func (a *App) adminStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	have, engineErr := a.downloaded(r.Context())
-	hw := a.Hardware()
+	hw := a.hardware(r)
 	choices := []modelChoice{}
 	for _, m := range Models {
 		choices = append(choices, modelChoice{m, have[m.Tag], unfit(m, hw, have[m.Tag])})
@@ -137,6 +164,7 @@ func (a *App) adminStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	reply(w, http.StatusOK, map[string]any{
 		"hardware": hw, "models": choices, "chosen": id, "state": state, "progress": progress,
+		"think":       ok && canThink(chosen),
 		"recommended": recommend(hw, func(m Model) bool { return have[m.Tag] }),
 	})
 }
@@ -156,7 +184,7 @@ func (a *App) setModel(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		have, _ := a.downloaded(r.Context())
-		if unfit(m, a.Hardware(), have[m.Tag]) != "" {
+		if unfit(m, a.hardware(r), have[m.Tag]) != "" {
 			problem(w, http.StatusConflict, "this server can't run that model")
 			return
 		}
@@ -174,12 +202,12 @@ func (a *App) setModel(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) portalStatus(w http.ResponseWriter, r *http.Request, _ string) {
-	_, ready, err := a.ready(r.Context())
+	model, ready, err := a.ready(r.Context())
 	if err != nil {
 		log.Printf("status: %v", err)
 	}
 	contacts, calendar, tasks := a.pages(r)
-	reply(w, http.StatusOK, map[string]bool{"ready": ready, "contacts": contacts, "calendar": calendar, "tasks": tasks})
+	reply(w, http.StatusOK, map[string]bool{"ready": ready, "contacts": contacts, "calendar": calendar, "tasks": tasks, "think": ready && canThink(model)})
 }
 
 type passage struct {

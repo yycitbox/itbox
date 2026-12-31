@@ -3,6 +3,7 @@ package directory
 import (
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/go-ldap/ldap/v3"
 )
@@ -58,4 +59,27 @@ func (c *Client) EnsureLockoutPolicy() error {
 		return fmt.Errorf("change lockout rule: %w", err)
 	}
 	return nil
+}
+
+// lockoutDuration is how long the directory keeps an account locked; 0 is
+// until an admin clears it, and also what a directory without a rule gives.
+func (c *Client) lockoutDuration(conn *ldap.Conn) time.Duration {
+	res, err := conn.Search(ldap.NewSearchRequest("cn=DefaultPasswordPolicy,ou=Policies,"+c.baseDN,
+		ldap.ScopeBaseObject, ldap.NeverDerefAliases, 1, 5, false,
+		"(objectClass=pwdPolicy)", []string{"pwdLockoutDuration"}, nil))
+	if err != nil || len(res.Entries) == 0 {
+		return 0
+	}
+	n, _ := strconv.Atoi(res.Entries[0].GetAttributeValue("pwdLockoutDuration"))
+	return time.Duration(n) * time.Second
+}
+
+// lockedNow reports whether an account with this pwdAccountLockedTime is still
+// locked. The mark stays after the lock runs out, until the next sign-in.
+func lockedNow(lockedAt string, duration time.Duration, now time.Time) bool {
+	if lockedAt == "000001010000Z" { // locked for good
+		return true
+	}
+	at, err := time.Parse("20060102150405Z", lockedAt)
+	return err == nil && (duration <= 0 || now.Before(at.Add(duration)))
 }

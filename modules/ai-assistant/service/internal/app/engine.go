@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -17,7 +18,11 @@ import (
 // Talking to the model runner (Ollama's HTTP interface).
 
 const (
-	contextTokens = 4096
+	// The model's memory, in tokens: the light model, and the others without
+	// and with a graphics card.
+	smallContext  = 4096
+	thinkContext  = 8000
+	cardContext   = 16000
 	answerTimeout = 10 * time.Minute
 )
 
@@ -131,6 +136,19 @@ func plain(s string) string {
 	return strings.TrimSpace(bold.ReplaceAllString(s, "$1"))
 }
 
+// contextTokens is the memory a model is run with. Every request to a model
+// uses the same: a change makes the engine load it again.
+func (a *App) contextTokens(tag string) int {
+	i := slices.IndexFunc(Models, func(m Model) bool { return m.Tag == tag })
+	switch {
+	case i < 0 || !canThink(Models[i]):
+		return smallContext
+	case a.card.Load():
+		return cardContext
+	}
+	return thinkContext
+}
+
 // generate asks the model once. One request runs at a time: the engine has one
 // processor to share, and two at once would only make both slow.
 func (a *App) generate(ctx context.Context, tag string, messages []message, maxTokens int) (string, error) {
@@ -151,7 +169,7 @@ func (a *App) generateAs(ctx context.Context, tag string, messages []message, ma
 		"model": tag, "messages": messages, "stream": false,
 		// Thinking mode answers a little better but takes minutes.
 		"think":   false,
-		"options": map[string]any{"num_ctx": contextTokens, "temperature": 0.2, "num_predict": maxTokens},
+		"options": map[string]any{"num_ctx": a.contextTokens(tag), "temperature": 0.2, "num_predict": maxTokens},
 	}
 	if schema != nil {
 		request["format"] = schema

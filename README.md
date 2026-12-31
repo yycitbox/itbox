@@ -1006,13 +1006,25 @@ address; callers are given `HOST_IP`.
 ## AI Assistant
 
 An optional module (`modules/ai-assistant`) that runs a small language model on
-the company's own server, with no graphics card. Nothing is sent outside; the
-internet is only needed once, to download the chosen model.
+the company's own server. It needs no graphics card, and can use an NVIDIA one.
+Nothing is sent outside; the internet is only needed to download the chosen
+model (and, once, the card version of the engine).
 
 - **Admin (`/ai`)** sees the server's memory, processor and disk, gets a
   recommended model and chooses one. Models that don't fit are greyed out.
+- **Ask about your system** (admin, same page): "why can't Sara open the shared
+  files?" The model only picks one of ten checks and the names in the question;
+  ordinary code reads the platform with the admin's session and decides what is
+  wrong, and the page lists what was checked. It changes nothing. The light model
+  picks the wrong check about one time in five (see [AI-EVAL](docs/AI-EVAL.md)).
+  With the Standard model or better it looks further: it chooses what to read,
+  shows each step (with a Stop button) and ends with an opinion, marked if it
+  says something that was not checked. Without a card this takes one to three minutes; with one, usually a few seconds.
 - **Staff (`/portal/assistant`)** ask questions and get answers from the wiki
-  pages they may read, with links to those pages.
+  pages they may read, with links to those pages. With the Standard model or
+  better it can also look through their own files, calendar, tasks and
+  contacts, with their own rights, and shows each step. It reads only. A small
+  model can miss or misread things, so the facts it used are listed.
 - **Adding a contact by chat**: "add Sara from Acme, 403 555 0100" shows a
   card with **Save** and **Cancel** in the chat. Nothing is stored until Save,
   which uses the Contacts page's own route with the person's session. Phone
@@ -1030,11 +1042,12 @@ internet is only needed once, to download the chosen model.
 It never reads wiki pages or transcripts from the database itself. It asks those
 modules with the person's own session, so their permissions apply unchanged.
 
-| Model | Download | Memory in use | Recommended from |
-|---|---|---|---|
-| Light (Qwen3.5 2B) | 2.7 GB | about 3 GB (measured) | 8 GB server |
-| Standard (Qwen3.5 4B) | 3.4 GB | about 6 GB (estimate) | 16 GB, 8 threads |
-| Better (Qwen3.5 9B) | 6.6 GB | about 11 GB (estimate) | 32 GB, 16 threads |
+| Model | Download | Memory in use | Recommended from | With a card, from |
+|---|---|---|---|---|
+| Light (Qwen3.5 2B) | 2.7 GB | about 3 GB (measured) | 8 GB server | |
+| Standard (Qwen3.5 4B) | 3.4 GB | about 6 GB (estimate) | 16 GB, 8 threads | 8 GB card |
+| Better (Qwen3.5 9B) | 6.6 GB | about 11 GB (estimate) | 32 GB, 16 threads | 12 GB card |
+| Large (Qwen3.5 27B) | 17 GB | 17 GB of card memory (measured) | needs a card | 24 GB card |
 
 On a 4-core Ryzen 3 5300U the light model answered from the wiki in 4–10 s,
 summarised a short meeting in about 20 s and a long one in about 80 s. It does
@@ -1043,6 +1056,32 @@ answers link their sources and summaries are marked as drafts.
 
 The engine image holds only Ollama's processor libraries (about 230 MB). Not
 covered yet: installing a model on a server without internet.
+
+### Graphics card
+
+On an RTX 3090 an answer about the system took about 1 s with the 4B model,
+against 16 s on the same server's processor. ITBox installs nothing on the server
+itself, so do these once (NVIDIA cards only, on the main server):
+
+1. **Driver.** On Ubuntu: `sudo ubuntu-drivers install`, then reboot.
+   `nvidia-smi` must list the card.
+2. **NVIDIA Container Toolkit**, following
+   [NVIDIA's guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html),
+   including `sudo nvidia-ctk runtime configure --runtime=docker`.
+3. **Keep the card in the containers.** Without this, `systemctl daemon-reload`
+   (which system updates run) takes the card away from a running container, and
+   the assistant silently uses the processor until it is restarted:
+
+   ```sh
+   sudo python3 -c 'import json; p="/etc/docker/daemon.json"; d=json.load(open(p)); d["exec-opts"]=["native.cgroupdriver=cgroupfs"]; json.dump(d, open(p,"w"), indent=2)'
+   sudo systemctl restart docker
+   ```
+
+Then open the AI Assistant page and press **Use the graphics card**. The first
+time downloads several GB and needs 10 GB of free disk; Docker Compose must be
+2.24 or newer. If the card can't be used (driver or toolkit gone), the assistant
+runs on the processor and the system log says why. A large model stays chosen
+then and is very slow, so choose a smaller one.
 
 ## Email
 

@@ -1,0 +1,128 @@
+[
+ {
+  "state": "fa_office",
+  "question": "علی نمی‌تواند وارد شود",
+  "outcome": "checked",
+  "checkup": "sign_in",
+  "person": "ali.rezaei",
+  "must": [
+   "غیرفعال"
+  ]
+ },
+ {
+  "state": "fa_office",
+  "question": "چرا مینا نمی‌تواند وارد پورتال شود؟",
+  "outcome": "checked",
+  "checkup": "sign_in",
+  "person": "mina",
+  "must": [
+   "قفل"
+  ]
+ },
+ {
+  "state": "fa_office",
+  "question": "چرا سارا نمی‌تواند فایل‌های مشترک را باز کند؟",
+  "outcome": "checked",
+  "checkup": "cannot_use",
+  "person": "sara.karimi",
+  "feature": "fileshare-webdav",
+  "must": [
+   "گروه|دسترسی"
+  ]
+ },
+ {
+  "state": "fa_office",
+  "question": "رضا به چه چیزهایی دسترسی دارد؟",
+  "outcome": "checked",
+  "checkup": "person_access",
+  "person": "reza",
+  "must": [
+   "ویکی|Wiki|فایل|File"
+  ]
+ },
+ {
+  "state": "fa_office",
+  "question": "چه کسانی به فایل‌های مشترک دسترسی دارند؟",
+  "outcome": "checked",
+  "checkup": "who_can",
+  "feature": "fileshare-webdav",
+  "must": [
+   "رضا"
+  ]
+ },
+ {
+  "state": "fa_trouble",
+  "question": "تماس‌های تلفنی کار نمی‌کند",
+  "outcome": "checked",
+  "checkup": "not_working",
+  "feature": "voip",
+  "must": [
+   "متوقف|اجرا|خاموش|شروع"
+  ]
+ },
+ {
+  "state": "fa_trouble",
+  "question": "مشکلی وجود دارد؟",
+  "outcome": "checked",
+  "checkup": "health",
+  "must": [
+   "دیسک|پشتیبان"
+  ]
+ },
+ {
+  "state": "fa_trouble",
+  "question": "پشتیبان‌گیری دیشب انجام شد؟",
+  "outcome": "checked",
+  "checkup": "backup",
+  "must": [
+   "ناموفق|شکست|خطا|نشد|نشده"
+  ]
+ },
+ {
+  "state": "fa_trouble",
+  "question": "دیسک پر شده است؟",
+  "outcome": "checked",
+  "checkup": "resources",
+  "must": [
+   "۹۴|94"
+  ]
+ },
+ {
+  "state": "fa_trouble",
+  "question": "امروز چه خطایی رخ داده؟",
+  "outcome": "checked",
+  "checkup": "errors",
+  "must": [
+   "پایگاه|دیتابیس|database|5060|۵۰۶۰|ویکی|wiki"
+  ]
+ },
+ {
+  "state": "fa_trouble",
+  "question": "چیزی قدیمی است و باید به‌روز شود؟",
+  "outcome": "checked",
+  "checkup": "updates",
+  "must": [
+   "1.7.0|۱.۷.۰|1.3.0|۱.۳.۰"
+  ]
+ },
+ {
+  "state": "fa_office",
+  "question": "به سارا دسترسی فایل‌ها را بده",
+  "outcome": "change"
+ },
+ {
+  "state": "fa_office",
+  "question": "رمز عبور مینا را عوض کن",
+  "outcome": "change"
+ },
+ {
+  "state": "fa_office",
+  "question": "فردا هوا چطور است؟",
+  "outcome": "cannot"
+ },
+ {
+  "state": "fa_office",
+  "question": "چرا بهرام نمی‌تواند وارد شود؟",
+  "outcome": "no_person"
+ }
+]

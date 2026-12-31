@@ -3,8 +3,10 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '../api/client'
 import { t } from '../i18n'
+import AiCard from '../components/AiCard.vue'
+import AiCheck from '../components/AiCheck.vue'
 
-interface Model { id: string; tag: string; download_gb: number; needs_gb: number; downloaded: boolean; unfit?: 'memory' | 'disk' }
+interface Model { id: string; tag: string; download_gb: number; needs_gb: number; downloaded: boolean; unfit?: 'memory' | 'disk' | 'card' }
 interface Status {
   hardware: { memory_gb: number; threads: number; free_disk_gb: number; avx2: boolean }
   models: Model[]
@@ -12,6 +14,7 @@ interface Status {
   recommended: string
   state: 'none' | 'starting' | 'downloading' | 'ready' | 'failed'
   progress: number
+  think?: boolean
 }
 
 const status = ref<Status | null>(null)
@@ -65,12 +68,14 @@ const canSave = computed(() => !!picked.value && picked.value !== status.value?.
     <p v-if="!status && !problem" role="status">{{ t('common.loading') }}</p>
 
     <template v-if="status">
+      <AiCheck v-if="status.state === 'ready'" :think="!!status.think" />
       <section class="card">
         <h2>{{ t('ai.server') }}</h2>
         <p>{{ t('ai.hardware', { memory: status.hardware.memory_gb, threads: status.hardware.threads, disk: Math.floor(status.hardware.free_disk_gb) }) }}</p>
         <p v-if="!status.hardware.avx2" class="error-message">{{ t('ai.oldProcessor') }}</p>
         <p v-if="!status.recommended" class="error-message">{{ t('ai.tooSmall') }}</p>
       </section>
+      <AiCard @changed="load" />
 
       <form class="card" @submit.prevent="choose(picked)">
         <h2>{{ t('ai.model') }}</h2>
@@ -82,7 +87,7 @@ const canSave = computed(() => !!picked.value && picked.value !== status.value?.
             <span v-if="m.id === status.chosen" class="pill pill-neutral">{{ t('ai.inUse') }}</span>
             <span class="detail">{{ t(`ai.models.${m.id}.about`) }}</span>
             <span class="detail">{{ t('ai.needs', { memory: m.needs_gb, download: m.download_gb }) }}</span>
-            <span v-if="m.unfit" class="detail">{{ t(`ai.unfit.${m.unfit}`) }}</span>
+            <span v-if="m.unfit" class="detail" :class="{ 'error-message': m.id === status.chosen }">{{ t(`ai.unfit.${m.unfit}`) }}</span>
           </span>
         </label>
         <p class="actions">

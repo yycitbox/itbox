@@ -85,7 +85,36 @@ async function putFile(dir: string, name: string, file: File): Promise<{ name: s
   return (await res.json()) as { name: string }
 }
 
+// Asks for an answer that comes as one JSON line per event, handing over each
+// as it arrives.
+async function stream<T>(path: string, body: unknown, onEvent: (event: T) => void, signal: AbortSignal): Promise<void> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'POST',
+    signal,
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok || !res.body) {
+    if (res.status === 401) void checkSession(path)
+    const text = await res.text().catch(() => res.statusText)
+    throw new ApiError(res.status, text || res.statusText)
+  }
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let rest = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    rest += decoder.decode(value, { stream: !done })
+    const lines = rest.split('\n')
+    rest = done ? '' : (lines.pop() ?? '')
+    for (const line of lines) if (line.trim()) onEvent(JSON.parse(line) as T)
+    if (done) return
+  }
+}
+
 export const api = {
+  stream,
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body ?? {}),

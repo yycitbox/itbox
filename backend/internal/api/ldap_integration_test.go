@@ -71,11 +71,20 @@ func TestFixtureLDAP(t *testing.T) {
 		}
 		s.employeeLoginLimiter.Reset(rateLimitKey("")) // the per-address limit is a separate rule
 	}
+	locked := func(want string) {
+		t.Helper()
+		if w := call("GET", "users", "", admin, 200); !strings.Contains(w.Body.String(), want) {
+			t.Fatalf("expected %s in %s", want, w.Body)
+		}
+	}
 	wrong(9)
 	login("initial-fixture")
+	locked(`"locked":false`)
 	wrong(10)
 	call("POST", "portal/login", `{"username":"alice","password":"initial-fixture"}`, "", 401)
+	locked(`"locked":true`)
 	call("POST", "users/alice/reset-password", `{"password":"initial-fixture"}`, admin, 200)
+	locked(`"locked":false`)
 	first = login("initial-fixture")
 	group := func(name string) {
 		if w := call("GET", "portal/me", "", first, 200); !strings.Contains(w.Body.String(), name) {

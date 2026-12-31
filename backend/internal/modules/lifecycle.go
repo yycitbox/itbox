@@ -66,6 +66,12 @@ type Manager struct {
 	// SnapshotDir is where pre-update database snapshots go.
 	SnapshotDir string
 
+	// DetectCard says what Docker can do with a graphics card right now, and
+	// FreeDisk how much room there is (nil: ask the system).
+	DetectCard func(context.Context) Card
+	FreeDisk   func() (int64, bool)
+	seenCard   cardCache
+
 	// Servers knows the second servers; nil means there are none.
 	Servers *servers.Service
 
@@ -138,6 +144,7 @@ func NewManager(ctx context.Context, registry *Registry, dockerClient *docker.Cl
 	}
 
 	mgr := &Manager{registry: registry, docker: dockerClient, proxy: proxyManager, db: db, dataDir: dataDir, baseDomain: baseDomain, theme: theme, databaseURL: databaseURL, registryClient: registryClient}
+	mgr.DetectCard = mgr.lookForCard
 	if err := mgr.initTimeZone(ctx); err != nil {
 		return nil, err
 	}
@@ -662,8 +669,32 @@ func (m *Manager) doInstall(ctx context.Context, moduleID string, manifest *Mani
 	if remote {
 		override = publishOnLink(manifest, worker.LinkIP())
 	}
-	if _, err := docker.RenderCompose(manifest.Dir, manifest.ComposeFile, dataDir, env, override); err != nil {
-		return fmt.Errorf("render compose: %w", err)
+	card := wantsGPU(manifest, config, remote)
+	if card {
+		if found := m.card(ctx); found.State != CardReady {
+			card = false
+			warnNoCard(manifest, whyNot(found))
+		} else {
+			if err := m.pullCardImage(ctx, manifest.GPU.Image); err != nil {
+				card = false
+				warnNoCard(manifest, err.Error())
+			}
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(context.WithoutCancel(ctx), 10*time.Minute)
+			defer cancel()
+		}
+	}
+	if card {
+		override = gpuOverride(*manifest.GPU)
+	}
+	render := func() error {
+		if _, err := docker.RenderCompose(manifest.Dir, manifest.ComposeFile, dataDir, env, override); err != nil {
+			return fmt.Errorf("render compose: %w", err)
+		}
+		return nil
+	}
+	if err := render(); err != nil {
+		return err
 	}
 
 	// Restore and update must render the files for a later Enable without
@@ -678,7 +709,19 @@ func (m *Manager) doInstall(ctx context.Context, moduleID string, manifest *Mani
 				return fmt.Errorf("compose down: %w", err)
 			}
 		}
-		if err := engine.ComposeUp(ctx, dataDir, m.projectName(moduleID)); err != nil {
+		err := engine.ComposeUp(ctx, dataDir, m.projectName(moduleID))
+		if err != nil && card {
+			warnNoCard(manifest, err.Error())
+			override = ""
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(context.WithoutCancel(ctx), 10*time.Minute)
+			defer cancel()
+			if err := render(); err != nil {
+				return err
+			}
+			err = engine.ComposeUp(ctx, dataDir, m.projectName(moduleID))
+		}
+		if err != nil {
 			return fmt.Errorf("compose up: %w", err)
 		}
 
@@ -796,7 +839,16 @@ func (m *Manager) enableLocked(ctx context.Context, moduleID string) error {
 	if err != nil {
 		return err
 	}
+	// An earlier start may have fallen back to the processor.
+	if config, ok := m.canReturnToCard(ctx, manifest); ok {
+		return m.doInstall(ctx, moduleID, manifest, config, true)
+	}
 	if err := engine.ComposeUp(ctx, dataDir, m.projectName(moduleID)); err != nil {
+		// The files from last time may ask for a card that is gone.
+		fell, fallErr := m.startWithoutCard(ctx, manifest, err)
+		if fell {
+			return fallErr
+		}
 		return fmt.Errorf("compose up: %w", err)
 	}
 
