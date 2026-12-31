@@ -11,7 +11,7 @@ import (
 // "unknown" finding, never an "ok" one.
 
 type Finding struct {
-	Status string            `json:"status"` // ok, problem, unknown
+	Status string            `json:"status"` // ok, problem, unknown, info
 	Code   string            `json:"code"`
 	Params map[string]string `json:"params,omitempty"`
 	Fix    string            `json:"fix,omitempty"` // a code too
@@ -21,6 +21,7 @@ const (
 	statusOK      = "ok"
 	statusProblem = "problem"
 	statusUnknown = "unknown"
+	statusInfo    = "info" // a record of something past, not a fault now
 )
 
 var checkupIDs = []string{"sign_in", "cannot_use", "person_access", "who_can", "not_working", "health", "backup", "resources", "errors", "updates"}
@@ -61,11 +62,13 @@ var sentences = map[string]string{
 	"backup_failed":              "The last backup failed ({at}): {error}",
 	"backup_running":             "A backup is running now (started {at}).",
 	"never_ran":                  "No backup has ever run.",
-	"no_errors":                  "The system log has no recent warnings or errors.",
+	"no_errors":                  "The system log has no warnings or errors in the last 7 days.",
 	"platform_update":            "ITBox {latest} is available; this server has {current}.",
 	"platform_current":           "ITBox is up to date ({current}).",
 	"module_update":              "{module} has a newer version, {latest}.",
-	"modules_current":            "No installed module has a newer version in the last update check.",
+	"modules_current":            "No newer module version is known, but the last update check may not have run.",
+	"server_unreachable":         "{module} runs on the second server {server}, which does not answer.",
+	"main_server_only":           "Only the main server's disk and memory were checked, not the second servers.",
 	"users_unreadable":           "The list of users could not be read.",
 	"access_unreadable":          "The access rules could not be read.",
 	"modules_unreadable":         "The list of modules could not be read.",
@@ -87,6 +90,7 @@ var fixes = map[string]string{
 	"run_backup":             "Turn on automatic backups or run one on the Backup page.",
 	"free_disk":              "Free some disk space or add more.",
 	"update":                 "Update it under Settings or in the Module Store.",
+	"check_server":           "Check that the second server is switched on and connected.",
 }
 
 var findingCodes = []string{
@@ -94,7 +98,7 @@ var findingCodes = []string{
 	"access_allowed", "access_refused", "access_not_by_group", "module_state", "not_installed", "folder_rules_not_checked",
 	"page_rules_not_checked", "people_allowed", "people_refused", "health_check", "log_line", "all_ok", "schedule", "destination",
 	"backup_ok", "backup_failed", "backup_running", "never_ran", "no_errors", "platform_update", "platform_current",
-	"module_update", "modules_current", "users_unreadable", "access_unreadable", "modules_unreadable", "health_unreadable",
+	"module_update", "modules_current", "server_unreachable", "main_server_only", "users_unreadable", "access_unreadable", "modules_unreadable", "health_unreadable",
 	"backup_settings_unreadable", "backup_history_unreadable", "log_unreadable", "platform_unreadable",
 }
 
@@ -176,7 +180,7 @@ func (s *snapshot) allowed(u user, moduleID string) bool {
 func (f *findings) access(s *snapshot, u user, m module) {
 	switch {
 	case !slices.Contains(s.governed, m.ID):
-		f.add(statusOK, "access_not_by_group", "", "module", m.Name)
+		f.add(statusUnknown, "access_not_by_group", "", "module", m.Name)
 	case s.allowed(u, m.ID):
 		f.add(statusOK, "access_allowed", "", "person", name(u), "module", m.Name)
 	default:
@@ -185,6 +189,11 @@ func (f *findings) access(s *snapshot, u user, m module) {
 }
 
 func (f *findings) state(m module) {
+	switch {
+	case m.Offline:
+		f.add(statusProblem, "server_unreachable", "check_server", "module", m.Name, "server", m.Server)
+		return
+	}
 	switch m.Status {
 	case "running":
 		f.add(statusOK, "module_state", "", "module", m.Name, "status", m.Status)
@@ -207,8 +216,8 @@ func (f *findings) check(c check) {
 	f.add(status, "health_check", fix, "name", c.Name, "detail", c.Detail)
 }
 
-func (f *findings) line(l logLine) {
-	f.add(statusProblem, "log_line", "", "at", l.At, "source", l.Source, "message", cut(l.Message, 300))
+func (f *findings) line(status string, l logLine) {
+	f.add(status, "log_line", "", "at", l.At, "source", l.Source, "message", cut(l.Message, 300))
 }
 
 func run(checkup string, s *snapshot, person, moduleID string) []Finding {
@@ -235,6 +244,9 @@ func run(checkup string, s *snapshot, person, moduleID string) []Finding {
 					f.check(c)
 				}
 			}
+			if slices.ContainsFunc(s.modules, func(m module) bool { return m.Server != "" }) {
+				f.add(statusUnknown, "main_server_only", "")
+			}
 		}
 	case "errors":
 		f.errors(s)
@@ -245,22 +257,7 @@ func run(checkup string, s *snapshot, person, moduleID string) []Finding {
 }
 
 func (f *findings) signIn(s *snapshot, person string) {
-	directory := func() {
-		if !f.readable(s, partModules) {
-			return
-		}
-		if m, _ := s.module(directoryModule); m.Status == "running" {
-			f.add(statusOK, "directory_running", "", "status", m.Status)
-		} else {
-			f.add(statusProblem, "directory_running", "start_module", "status", m.Status)
-		}
-	}
-	if !f.readable(s, partUsers) {
-		return
-	}
-	if s.noDirectory {
-		f.add(statusUnknown, "users_unreadable", "")
-		directory()
+	if !f.users(s) {
 		return
 	}
 	u, ok := s.person(person)
@@ -284,16 +281,34 @@ func (f *findings) signIn(s *snapshot, person string) {
 	} else {
 		f.add(statusOK, "never_signed_in", "", who...)
 	}
-	directory()
+	f.directory(s)
+}
+
+func (f *findings) directory(s *snapshot) {
+	if !f.readable(s, partModules) {
+		return
+	}
+	if m, _ := s.module(directoryModule); m.Status == "running" {
+		f.add(statusOK, "directory_running", "", "status", m.Status)
+	} else {
+		f.add(statusProblem, "directory_running", "start_module", "status", m.Status)
+	}
+}
+
+// users reports whether the accounts were read. If not, it says so, and says
+// how the directory is: that is usually why.
+func (f *findings) users(s *snapshot) bool {
+	if !s.failed[partUsers] && !s.noDirectory {
+		return true
+	}
+	f.add(statusUnknown, "users_unreadable", "")
+	f.directory(s)
+	return false
 }
 
 // account adds what stops a person whatever the feature.
 func (f *findings) account(s *snapshot, person string) (user, bool) {
-	if !f.readable(s, partUsers) {
-		return user{}, false
-	}
-	if s.noDirectory {
-		f.add(statusUnknown, "users_unreadable", "")
+	if !f.users(s) {
 		return user{}, false
 	}
 	u, ok := s.person(person)
@@ -314,7 +329,8 @@ func (f *findings) account(s *snapshot, person string) (user, bool) {
 func (f *findings) cannotUse(s *snapshot, person, moduleID string) {
 	u, ok := f.account(s, person)
 	m, _ := s.module(moduleID)
-	if ok && f.readable(s, partAccess) {
+	// There are no access rules for what isn't installed.
+	if ok && m.Status != "not_installed" && f.readable(s, partAccess) {
 		f.access(s, u, m)
 	}
 	if f.readable(s, partModules) {
@@ -347,15 +363,15 @@ func (f *findings) whoCan(s *snapshot, moduleID string) {
 		return
 	}
 	m, _ := s.module(moduleID)
+	if m.Status == "not_installed" {
+		f.state(m)
+		return
+	}
 	if !slices.Contains(s.governed, moduleID) {
-		f.add(statusOK, "access_not_by_group", "", "module", m.Name)
+		f.add(statusUnknown, "access_not_by_group", "", "module", m.Name)
 		return
 	}
-	if !f.readable(s, partUsers) {
-		return
-	}
-	if s.noDirectory {
-		f.add(statusUnknown, "users_unreadable", "")
+	if !f.users(s) {
 		return
 	}
 	var yes, no []string
@@ -397,10 +413,17 @@ func (f *findings) notWorking(s *snapshot, moduleID string) {
 		}
 	}
 	if f.readable(s, partLog) {
+		// While it runs, what it logged is history.
+		status := statusInfo
+		if m.Status != "running" {
+			status = statusProblem
+		}
 		n := 0
 		for _, l := range s.log {
-			if l.Source == moduleID && n < maxModuleLines {
-				f.line(l)
+			// The platform writes a module's crashes under its own name.
+			own := l.Source == moduleID || l.Source == "platform" && strings.HasPrefix(l.Message, m.Name+":")
+			if own && n < maxModuleLines {
+				f.line(status, l)
 				n++
 			}
 		}
@@ -465,7 +488,7 @@ func (f *findings) errors(s *snapshot) {
 		return
 	}
 	for _, l := range s.log[:min(len(s.log), maxErrorLines)] {
-		f.line(l)
+		f.line(statusInfo, l)
 	}
 	if len(s.log) == 0 {
 		f.add(statusOK, "no_errors", "")
@@ -474,7 +497,9 @@ func (f *findings) errors(s *snapshot) {
 
 func (f *findings) updates(s *snapshot) {
 	if f.readable(s, partPlatform) {
-		if s.platform.Available {
+		if s.platform.Latest == "" { // the release check got no answer
+			f.add(statusUnknown, "platform_unreadable", "")
+		} else if s.platform.Available {
 			f.add(statusProblem, "platform_update", "update", "current", s.platform.Current, "latest", s.platform.Latest)
 		} else {
 			f.add(statusOK, "platform_current", "", "current", s.platform.Current)
@@ -491,6 +516,6 @@ func (f *findings) updates(s *snapshot) {
 		}
 	}
 	if newer == 0 && !s.failed[partPlatform] {
-		f.add(statusOK, "modules_current", "")
+		f.add(statusUnknown, "modules_current", "")
 	}
 }

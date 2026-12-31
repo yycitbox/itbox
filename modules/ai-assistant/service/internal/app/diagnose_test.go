@@ -163,3 +163,28 @@ func TestThePickPromptNamesNoModuleInPassing(t *testing.T) {
 		t.Errorf("got %q", intro)
 	}
 }
+
+// An earlier question's name counts only when this one points back at it.
+func TestCheckDoesNotCarryAPersonOverToAnotherQuestion(t *testing.T) {
+	f := asking(t)
+	for _, q := range []string{"why can't Nima log in", "nobody can log in"} {
+		out, raw := f.check(`{"question":"`+q+`","previous":"why can't Ali log in"}`, pickReply("sign_in", "Ali", ""))
+		if out["outcome"] != "no_person" {
+			t.Errorf("%s: %s", q, raw)
+		}
+	}
+}
+
+// Questions that begin like a command are still questions.
+func TestQuestionsAreNotCommands(t *testing.T) {
+	for _, q := range []string{"Give me a list of recent errors", "Can you give me the list of people who have VPN?", "Update available?", "Change in disk space lately?"} {
+		if isCommand(q) {
+			t.Errorf("%q is a question", q)
+		}
+	}
+	for _, q := range []string{"can you add a user called Nima?", "Could you please restart the wiki?", "disable Reza"} {
+		if !isCommand(q) {
+			t.Errorf("%q is a command", q)
+		}
+	}
+}

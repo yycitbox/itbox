@@ -5,10 +5,10 @@ import { ref } from 'vue'
 import { api, ApiError } from '../api/client'
 import { formatDateTime, t } from '../i18n'
 
-interface Finding { status: 'ok' | 'problem' | 'unknown'; code: string; params?: Record<string, string>; fix?: string }
-interface Diagnosis { outcome: string; answer: string; findings: Finding[]; choices?: string[] }
+interface Finding { status: 'ok' | 'problem' | 'unknown' | 'info'; code: string; params?: Record<string, string>; fix?: string }
+interface Diagnosis { outcome: string; answer: string; findings: Finding[]; choices?: string[]; person?: string; feature?: string }
 
-const marks = { ok: '✓', problem: '✗', unknown: '?' }
+const marks = { ok: '✓', problem: '✗', unknown: '?', info: '•' }
 const question = ref('')
 const previous = ref('')
 const result = ref<Diagnosis | null>(null)
@@ -54,6 +54,7 @@ async function ask() {
     <div v-if="result" aria-live="polite">
       <p v-if="result.outcome !== 'checked'">{{ t(`aiCheck.${result.outcome}`, { names: result.choices?.join(', ') ?? '' }) }}</p>
       <template v-else>
+        <p v-if="result.person || result.feature" class="hint">{{ t('aiCheck.about', { what: [result.person, result.feature].filter(Boolean).join(', ') }) }}</p>
         <p v-if="result.answer" class="answer" dir="auto">{{ result.answer }}</p>
         <h3>{{ t('aiCheck.checked') }}</h3>
         <ul>

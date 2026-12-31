@@ -1736,7 +1736,7 @@
       "directory_running": "The directory that holds the accounts is {status}.",
       "access_allowed": "{person} is allowed to use {module}.",
       "access_refused": "{person} may not use {module}: none of their groups ({groups}) allows it.",
-      "access_not_by_group": "Access to {module} is not controlled by groups.",
+      "access_not_by_group": "Access to {module} is not controlled by groups, so this does not show who has it.",
       "module_state": "{module} is {status}.",
       "not_installed": "{module} is not installed.",
       "folder_rules_not_checked": "Permissions on single folders were not checked.",
@@ -1752,11 +1752,11 @@
       "backup_failed": "The last backup failed ({at}): {error}",
       "backup_running": "A backup is running now (started {at}).",
       "never_ran": "No backup has ever run.",
-      "no_errors": "The system log has no recent warnings or errors.",
+      "no_errors": "The system log has no warnings or errors in the last 7 days.",
       "platform_update": "ITBox {latest} is available; this server has {current}.",
       "platform_current": "ITBox is up to date ({current}).",
       "module_update": "{module} has a newer version, {latest}.",
-      "modules_current": "No installed module has a newer version in the last update check.",
+      "modules_current": "No newer module version is known, but the last update check may not have run.",
       "users_unreadable": "The list of users could not be read.",
       "access_unreadable": "The access rules could not be read.",
       "modules_unreadable": "The list of modules could not be read.",
@@ -1764,7 +1764,9 @@
       "backup_settings_unreadable": "The backup settings could not be read.",
       "backup_history_unreadable": "The backup history could not be read.",
       "log_unreadable": "The system log could not be read.",
-      "platform_unreadable": "Whether a newer ITBox exists could not be read."
+      "platform_unreadable": "Whether a newer ITBox exists could not be read.",
+      "server_unreachable": "{module} runs on the second server {server}, which does not answer.",
+      "main_server_only": "Only the main server’s disk and memory were checked, not the second servers."
     },
     "fix": {
       "enable_user": "Enable the account under Users.",
@@ -1774,7 +1776,8 @@
       "install_module": "Install it from the Module Store.",
       "run_backup": "Turn on automatic backups or run one on the Backup page.",
       "free_disk": "Free some disk space or add more.",
-      "update": "Update it under Settings or in the Module Store."
+      "update": "Update it under Settings or in the Module Store.",
+      "check_server": "Check that the second server is switched on and connected."
     },
     "value": {
       "running": "running",
@@ -1792,7 +1795,9 @@
     "status": {
       "ok": "OK",
       "problem": "Problem",
-      "unknown": "Not checked"
-    }
+      "unknown": "Not checked",
+      "info": "Record"
+    },
+    "about": "Checked for: {what}"
   }
 }

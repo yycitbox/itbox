@@ -63,13 +63,15 @@ func TestCheckups(t *testing.T) {
 		{"no group has everything", nil, "cannot_use", "reza", "wiki",
 			"not_disabled:ok access_allowed:ok module_state:ok page_rules_not_checked:unknown"},
 		{"not ruled by groups", nil, "cannot_use", "sara", "voip",
-			"not_disabled:ok access_not_by_group:ok module_state:ok"},
+			"not_disabled:ok access_not_by_group:unknown module_state:ok"},
 		{"locked person, stopped module", func(s *snapshot) { s.modules[3].Status = "stopped" }, "cannot_use", "ali", "voip",
-			"disabled:problem locked:problem access_not_by_group:ok module_state:problem"},
+			"disabled:problem locked:problem access_not_by_group:unknown module_state:problem"},
 		{"what a person can use", nil, "person_access", "sara", "",
 			"access_refused:problem access_allowed:ok"},
 		{"who can", nil, "who_can", "", "fileshare-webdav", "people_allowed:ok people_refused:ok"},
-		{"who can, not by group", nil, "who_can", "", "voip", "access_not_by_group:ok"},
+		{"who can, not by group", nil, "who_can", "", "voip", "access_not_by_group:unknown"},
+		{"who can, not installed", nil, "who_can", "", "chat", "not_installed:problem"},
+		{"cannot use, not installed", func(s *snapshot) { s.governed = []string{"wiki"} }, "cannot_use", "sara", "chat", "not_disabled:ok not_installed:problem"},
 		{"not installed", nil, "not_working", "", "chat", "not_installed:problem"},
 		{"health check is bad", func(s *snapshot) { s.checks[0].Status = "bad" }, "not_working", "", "wiki",
 			"module_state:ok health_check:problem"},
@@ -93,7 +95,11 @@ func TestCheckups(t *testing.T) {
 			s.modules[2].Latest = "1.2.0"
 		}, "updates", "", "", "platform_update:problem module_update:problem"},
 		// A part that couldn't be read is never reported as fine.
-		{"users unreadable", func(s *snapshot) { s.failed[partUsers] = true }, "sign_in", "sara", "", "users_unreadable:unknown"},
+		{"users unreadable", func(s *snapshot) { s.failed[partUsers] = true }, "sign_in", "sara", "", "users_unreadable:unknown directory_running:ok"},
+		{"directory crashed", func(s *snapshot) { s.failed[partUsers] = true; s.modules[0].Status = "stopped" }, "sign_in", "sara", "",
+			"users_unreadable:unknown directory_running:problem"},
+		{"directory crashed, a feature", func(s *snapshot) { s.failed[partUsers] = true; s.modules[0].Status = "stopped" }, "cannot_use", "sara", "voip",
+			"users_unreadable:unknown directory_running:problem module_state:ok"},
 		{"no directory", func(s *snapshot) { s.noDirectory = true; s.users = nil; s.modules[0].Status = "stopped" }, "sign_in", "sara", "",
 			"users_unreadable:unknown directory_running:problem"},
 		{"access unreadable", func(s *snapshot) { s.failed[partAccess] = true }, "cannot_use", "sara", "wiki",
@@ -104,6 +110,18 @@ func TestCheckups(t *testing.T) {
 			"backup_settings_unreadable:unknown backup_history_unreadable:unknown health_unreadable:unknown"},
 		{"log unreadable", func(s *snapshot) { s.failed[partLog] = true }, "errors", "", "", "log_unreadable:unknown"},
 		{"platform unreadable", func(s *snapshot) { s.failed[partPlatform] = true }, "updates", "", "", "platform_unreadable:unknown"},
+		{"update check never answered", func(s *snapshot) { s.platform = platformUpdate{Current: "1.6.1"} }, "updates", "", "",
+			"platform_unreadable:unknown modules_current:unknown"},
+		{"nothing newer known", nil, "updates", "", "", "platform_current:ok modules_current:unknown"},
+		// 4: a module on a second server that doesn't answer can't be "started".
+		{"second server down", func(s *snapshot) { s.modules[3] = module{ID: "voip", Name: "Phone System", Status: "stopped", Server: "hall", Offline: true} }, "not_working", "", "voip",
+			"server_unreachable:problem"},
+		{"disk with a second server", func(s *snapshot) { s.modules[3].Server = "hall" }, "resources", "", "", "health_check:ok health_check:ok main_server_only:unknown"},
+		// 5: old log lines are records, not today's faults.
+		{"recorded errors", func(s *snapshot) { s.log = []logLine{{Level: "error", Source: "wiki", Message: "boom"}} }, "errors", "", "", "log_line:info"},
+		{"running module with an old error, and its crash", func(s *snapshot) {
+			s.log = []logLine{{Level: "error", Source: "wiki", Message: "boom"}, {Level: "error", Source: "platform", Message: "Wiki: container exited"}, {Level: "error", Source: "platform", Message: "Chat: exited"}}
+		}, "not_working", "", "wiki", "module_state:ok health_check:ok log_line:info log_line:info"},
 	} {
 		s := office()
 		if c.change != nil {

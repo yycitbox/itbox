@@ -83,3 +83,29 @@ it('is on the AI Assistant page only when a model is ready', async () => {
     w.unmount()
   }
 })
+
+it('shows whom and what it checked, so a wrong guess is seen', async () => {
+  vi.spyOn(api, 'post').mockResolvedValue({ ...checked, person: 'Ali Rezaei', feature: 'File Share' })
+  const w = mount(AiCheck, { global })
+  await ask(w, 'q')
+  expect(w.text()).toContain('Checked for: Ali Rezaei, File Share')
+})
+
+it('marks an old log entry as a record, not a fault, and words the new findings', async () => {
+  vi.spyOn(api, 'post').mockResolvedValue({
+    ...checked,
+    findings: [
+      { status: 'info', code: 'log_line', params: { at: '2026-12-30T08:00:00Z', source: 'wiki', message: 'boom' } },
+      { status: 'unknown', code: 'access_not_by_group', params: { module: 'VPN' } },
+      { status: 'problem', code: 'server_unreachable', params: { module: 'Chat', server: 'hall' }, fix: 'check_server' },
+      { status: 'unknown', code: 'main_server_only' },
+    ],
+  })
+  const w = mount(AiCheck, { global })
+  await ask(w, 'q')
+  expect(w.get('li [aria-label]').attributes('aria-label')).toBe('Record')
+  expect(w.text()).toContain('does not show who has it')
+  expect(w.text()).toContain('the second server hall')
+  expect(w.text()).toContain('Check that the second server')
+  expect(w.text()).toContain('Only the main server')
+})

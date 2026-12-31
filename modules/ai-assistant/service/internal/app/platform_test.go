@@ -5,7 +5,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"it-platform/ai/internal/fakeplatform"
 )
@@ -76,5 +78,25 @@ func TestReadOneFailureLeavesTheRest(t *testing.T) {
 	s := a.read(t.Context(), r)
 	if !s.failed[partUsers] || !s.failed[partAccess] || s.failed[partHealth] || len(s.checks) != 1 {
 		t.Errorf("failed %v, checks %v", s.failed, s.checks)
+	}
+}
+
+func TestReadAsksForRecentLogLinesAndSeesSecondServers(t *testing.T) {
+	state := &fakeplatform.State{Modules: []fakeplatform.Module{{ID: "voip", Name: "Phone System", Status: "stopped", Server: "hall", Offline: true}}}
+	var asked sync.Map
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked.Store(r.URL.Path, r.URL.RawQuery)
+		state.Handler().ServeHTTP(w, r)
+	}))
+	t.Cleanup(server.Close)
+	a, r := onFake(t, state)
+	a.Platform = server.URL
+	s := a.read(t.Context(), r)
+	query, _ := asked.Load("/api/system-log")
+	if want := "from=" + time.Now().AddDate(0, 0, -logDays).Format(time.DateOnly); !strings.Contains(fmt.Sprint(query), want) {
+		t.Errorf("query %q has no %q", query, want)
+	}
+	if len(s.modules) != 1 || s.modules[0].Server != "hall" || !s.modules[0].Offline {
+		t.Errorf("modules %+v", s.modules)
 	}
 }

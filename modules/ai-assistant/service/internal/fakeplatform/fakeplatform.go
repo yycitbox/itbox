@@ -34,6 +34,8 @@ type Module struct {
 	Status  string `json:"status"` // empty means not_installed
 	Version string `json:"version"`
 	Latest  string `json:"latest"` // set when an update is offered
+	Server  string `json:"server"` // a second server's name
+	Offline bool   `json:"server_offline"`
 }
 
 type Check struct {
@@ -93,7 +95,7 @@ func (s *State) page(path string) any {
 		for _, mod := range s.Modules {
 			catalog = append(catalog, m{"id": mod.ID, "name": mod.Name, "version": mod.Version})
 			if mod.Status != "" {
-				statuses = append(statuses, m{"module_id": mod.ID, "status": mod.Status})
+				statuses = append(statuses, m{"module_id": mod.ID, "status": mod.Status, "server": mod.Server, "server_offline": mod.Offline})
 			}
 			if mod.Latest != "" {
 				updates[mod.ID] = m{"current_version": mod.Version, "latest_version": mod.Latest}

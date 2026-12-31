@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -27,6 +28,8 @@ type groupOff struct {
 
 type module struct {
 	ID, Name, Status, Version, Latest string
+	Server                            string // a second server's name; empty on the main one
+	Offline                           bool   // that server doesn't answer
 }
 
 type check struct {
@@ -81,32 +84,48 @@ type snapshot struct {
 	failed                map[string]bool // parts that couldn't be read
 }
 
-const readTimeout = 15 * time.Second
+const (
+	readTimeout = 15 * time.Second
+	// The health report asks each module in turn, and a dead second server
+	// makes every one of its modules wait.
+	healthTimeout = 45 * time.Second
+	// The log is kept for months; "what went wrong" means lately.
+	logDays = 7
+)
 
-// read gathers the system. A part that can't be read is marked, not guessed.
+// read gathers the system, all parts at once. A part that can't be read is
+// marked, not guessed.
 func (a *App) read(ctx context.Context, r *http.Request) *snapshot {
 	s := &snapshot{failed: map[string]bool{}}
-	get := func(part, path string, into any) bool {
-		ctx, cancel := context.WithTimeout(ctx, readTimeout)
-		defer cancel()
-		status, err := a.asPerson(r.WithContext(ctx), adminCookie, a.Platform+path, into)
-		if err == nil && status != http.StatusOK {
-			err = fmt.Errorf("answered %d", status)
-		}
-		if err != nil {
-			log.Printf("read %s: %v", path, err)
-			s.failed[part] = true
-		}
-		return err == nil
+	var mu sync.Mutex
+	var reads sync.WaitGroup
+	// get reads one page and, if that worked, keeps what was in it.
+	get := func(part, path string, limit time.Duration, into any, keep func()) {
+		reads.Go(func() {
+			ctx, cancel := context.WithTimeout(ctx, limit)
+			defer cancel()
+			status, err := a.asPerson(r.Clone(ctx), adminCookie, a.Platform+path, into)
+			if err == nil && status != http.StatusOK {
+				err = fmt.Errorf("answered %d", status)
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				log.Printf("read %s: %v", path, err)
+				s.failed[part] = true
+				return
+			}
+			keep()
+		})
 	}
 
 	var users struct {
 		Available bool   `json:"available"`
 		Users     []user `json:"users"`
 	}
-	if get(partUsers, "/api/users", &users) {
+	get(partUsers, "/api/users", readTimeout, &users, func() {
 		s.users, s.noDirectory = users.Users, !users.Available
-	}
+	})
 
 	var access struct {
 		Modules []struct {
@@ -114,12 +133,12 @@ func (a *App) read(ctx context.Context, r *http.Request) *snapshot {
 		} `json:"modules"`
 		Off []groupOff `json:"off"`
 	}
-	if get(partAccess, "/api/access", &access) {
+	get(partAccess, "/api/access", readTimeout, &access, func() {
 		s.off = access.Off
 		for _, m := range access.Modules {
 			s.governed = append(s.governed, m.ID)
 		}
-	}
+	})
 
 	var modules struct {
 		Catalog []struct {
@@ -130,64 +149,68 @@ func (a *App) read(ctx context.Context, r *http.Request) *snapshot {
 		Statuses []struct {
 			ModuleID string `json:"module_id"`
 			Status   string `json:"status"`
+			Server   string `json:"server"`
+			Offline  bool   `json:"server_offline"`
 		} `json:"statuses"`
 		Updates map[string]struct {
 			Latest string `json:"latest_version"`
 		} `json:"updates"`
 	}
-	if get(partModules, "/api/modules", &modules) {
-		status := map[string]string{}
-		for _, st := range modules.Statuses {
-			status[st.ModuleID] = st.Status
-		}
+	get(partModules, "/api/modules", healthTimeout, &modules, func() {
 		for _, m := range modules.Catalog {
-			one := module{ID: m.ID, Name: m.Name, Version: m.Version, Status: status[m.ID], Latest: modules.Updates[m.ID].Latest}
-			if one.Status == "" {
-				one.Status = "not_installed"
+			one := module{ID: m.ID, Name: m.Name, Version: m.Version, Status: "not_installed", Latest: modules.Updates[m.ID].Latest}
+			for _, st := range modules.Statuses {
+				if st.ModuleID == m.ID {
+					one.Status, one.Server, one.Offline = st.Status, st.Server, st.Offline
+				}
 			}
 			s.modules = append(s.modules, one)
 		}
-	}
+	})
 
 	var health struct {
 		Checks []check `json:"checks"`
 	}
-	if get(partHealth, "/api/health/report", &health) {
+	get(partHealth, "/api/health/report", healthTimeout, &health, func() {
 		for _, c := range health.Checks {
 			c.Detail = clean(c.Detail)
 			s.checks = append(s.checks, c)
 		}
-	}
+	})
 
 	// The settings also hold the storage passwords: these two fields only.
 	var settings struct {
 		Schedule    string `json:"schedule"`
 		Destination string `json:"destination"`
 	}
-	if get(partSchedule, "/api/backup/config", &settings) {
+	get(partSchedule, "/api/backup/config", readTimeout, &settings, func() {
 		s.schedule, s.destination = settings.Schedule, settings.Destination
-	}
+	})
 
 	var history struct {
 		Runs []backupRun `json:"runs"`
 	}
-	if get(partRuns, "/api/backup/history", &history) {
+	get(partRuns, "/api/backup/history", readTimeout, &history, func() {
 		for _, run := range history.Runs {
 			run.Error = clean(run.Error)
 			s.runs = append(s.runs, run)
 		}
-	}
+	})
 
 	var entries struct {
 		Entries []logLine `json:"entries"`
 	}
-	if get(partLog, "/api/system-log?level=warn&limit=100", &entries) {
+	since := time.Now().AddDate(0, 0, -logDays).Format(time.DateOnly)
+	get(partLog, "/api/system-log?level=warn&limit=100&from="+since, readTimeout, &entries, func() {
 		for _, e := range entries.Entries {
 			e.Message = clean(e.Message)
 			s.log = append(s.log, e)
 		}
-	}
+	})
 
-	get(partPlatform, "/api/platform/update", &s.platform)
+	var update platformUpdate
+	get(partPlatform, "/api/platform/update", readTimeout, &update, func() { s.platform = update })
+
+	reads.Wait()
 	return s
 }

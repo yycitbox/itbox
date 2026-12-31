@@ -1736,7 +1736,7 @@
       "directory_running": "L’annuaire des comptes est {status}.",
       "access_allowed": "{person} a le droit d’utiliser {module}.",
       "access_refused": "{person} ne peut pas utiliser {module} : aucun de ses groupes ({groups}) ne l’autorise.",
-      "access_not_by_group": "L’accès à {module} n’est pas géré par groupes.",
+      "access_not_by_group": "L’accès à {module} n’est pas géré par groupes : ceci ne montre donc pas qui l’a.",
       "module_state": "{module} est {status}.",
       "not_installed": "{module} n’est pas installé.",
       "folder_rules_not_checked": "Les droits sur chaque dossier n’ont pas été vérifiés.",
@@ -1752,11 +1752,11 @@
       "backup_failed": "La dernière sauvegarde a échoué ({at}) : {error}",
       "backup_running": "Une sauvegarde est en cours (démarrée {at}).",
       "never_ran": "Aucune sauvegarde n’a encore été faite.",
-      "no_errors": "Le journal système n’a ni alerte ni erreur récente.",
+      "no_errors": "Le journal système n’a ni alerte ni erreur ces 7 derniers jours.",
       "platform_update": "ITBox {latest} est disponible ; ce serveur a la version {current}.",
       "platform_current": "ITBox est à jour ({current}).",
       "module_update": "{module} a une version plus récente, {latest}.",
-      "modules_current": "Aucun module installé n’a de version plus récente lors de la dernière recherche.",
+      "modules_current": "Aucune version plus récente des modules n’est connue, mais la dernière recherche n’a peut-être pas eu lieu.",
       "users_unreadable": "La liste des utilisateurs n’a pas pu être lue.",
       "access_unreadable": "Les règles d’accès n’ont pas pu être lues.",
       "modules_unreadable": "La liste des modules n’a pas pu être lue.",
@@ -1764,7 +1764,9 @@
       "backup_settings_unreadable": "Les réglages de sauvegarde n’ont pas pu être lus.",
       "backup_history_unreadable": "L’historique des sauvegardes n’a pas pu être lu.",
       "log_unreadable": "Le journal système n’a pas pu être lu.",
-      "platform_unreadable": "Impossible de savoir si un ITBox plus récent existe."
+      "platform_unreadable": "Impossible de savoir si un ITBox plus récent existe.",
+      "server_unreachable": "{module} fonctionne sur le second serveur {server}, qui ne répond pas.",
+      "main_server_only": "Seuls le disque et la mémoire du serveur principal ont été vérifiés, pas ceux des seconds serveurs."
     },
     "fix": {
       "enable_user": "Activez le compte dans Utilisateurs.",
@@ -1774,7 +1776,8 @@
       "install_module": "Installez-le depuis la boutique de modules.",
       "run_backup": "Activez les sauvegardes automatiques ou lancez-en une sur la page Sauvegarde.",
       "free_disk": "Libérez de l’espace disque ou ajoutez-en.",
-      "update": "Mettez-le à jour dans Réglages ou dans la boutique de modules."
+      "update": "Mettez-le à jour dans Réglages ou dans la boutique de modules.",
+      "check_server": "Vérifiez que le second serveur est allumé et connecté."
     },
     "value": {
       "running": "en marche",
@@ -1792,7 +1795,9 @@
     "status": {
       "ok": "OK",
       "problem": "Problème",
-      "unknown": "Non vérifié"
-    }
+      "unknown": "Non vérifié",
+      "info": "Historique"
+    },
+    "about": "Vérifié pour : {what}"
   }
 }
