@@ -2,7 +2,7 @@
 // The admin asks why something doesn't work. The server reads and changes
 // nothing; every answer shows what was looked at. With a model that is big
 // enough it looks further, and each step is shown as it happens.
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { api, ApiError } from '../api/client'
 import { formatDateTime, i18n, t } from '../i18n'
 
@@ -32,10 +32,13 @@ interface Looked {
   note?: string
 }
 
+// One question and what came of it: a look, or a single check.
+interface Turn { question: string; looked?: Looked; result?: Diagnosis; problem?: string }
+
 const marks = { ok: '✓', problem: '✗', unknown: '?', info: '•' }
 const question = ref('')
 const previous = ref('')
-const result = ref<Diagnosis | null>(null)
+const turns = ref<Turn[]>([])
 const busy = ref(false)
 const problem = ref('')
 
@@ -56,30 +59,26 @@ function text(f: Finding, from: 'aiCheck' | 'aiThink' = 'aiCheck'): string {
   return t(`${from}.find.${f.code}`, params)
 }
 
-const looked = ref<Looked | null>(null)
-const history: { question: string; answer: string }[] = []
+// What the model is told was said. It lives here, and goes with the page.
+let history: { question: string; answer: string }[] = []
 let stopper: AbortController | undefined
 onBeforeUnmount(() => stopper?.abort())
 
 // Everything found, numbered as the opinion cites it.
-const found = computed(() => [
-  ...(looked.value?.quick ?? []).map((f) => ({ ...f, words: text(f) })),
-  ...(looked.value?.facts ?? []).map((f) => ({ ...f, words: text(f, 'aiThink') })),
-])
+const found = (looked: Looked) => [
+  ...looked.quick.map((f) => ({ ...f, words: text(f) })),
+  ...looked.facts.map((f) => ({ ...f, words: text(f, 'aiThink') })),
+]
 
-function take(e: Event, now: Looked, asked: string): boolean {
+function take(e: Event, now: Looked): boolean {
   if (e.type !== 'waiting' && e.type !== 'tick') now.waiting = false
   switch (e.type) {
     case 'waiting': now.waiting = true; break
     case 'quick': now.quick = e.findings ?? []; break
     case 'step': now.steps.push(e.tool); break
     case 'facts': now.facts.push(...e.facts); break
-    case 'ask': now.ask = e.text; history.push({ question: asked, answer: e.text }); break
-    case 'opinion':
-      now.opinion = e.text
-      now.unchecked = e.unchecked
-      history.push({ question: asked, answer: e.text })
-      break
+    case 'ask': now.ask = e.text; break
+    case 'opinion': now.opinion = e.text; now.unchecked = e.unchecked; break
     case 'no_facts': now.note = 'aiThink.noFacts'; break
     case 'error': now.note = e.code === 'timeout' ? 'aiThink.errorTimeout' : 'aiThink.errorModel'; break
     case 'refused': now.note = 'aiCheck.change'; break
@@ -88,20 +87,35 @@ function take(e: Event, now: Looked, asked: string): boolean {
 }
 
 async function lookInto(asked: string) {
-  looked.value = { quick: [], facts: [], steps: [] }
-  const now = looked.value
+  let turn: Turn | undefined
   let done = false
   stopper = new AbortController()
+  const signal = stopper.signal
+  // The exchange appears with its first event: a question that was refused
+  // outright leaves nothing behind.
+  const now = () => {
+    if (!turn) {
+      turns.value.push({ question: asked, looked: { quick: [], facts: [], steps: [] } })
+      turn = turns.value[turns.value.length - 1]
+    }
+    return turn
+  }
   try {
     await api.stream<Event>('/ai/think', { question: asked, history: history.slice(-6) }, (e) => {
-      done = take(e, now, asked) || done
-    }, stopper.signal)
+      done = take(e, now().looked!) || done
+    }, signal)
     if (!done) throw new Error('cut off')
     question.value = ''
   } catch (e) {
-    if (stopper.signal.aborted) now.stopped = true
+    if (signal.aborted) now().looked!.stopped = true
+    else if (turn) turn.problem = t('aiCheck.failed')
     else throw e
   }
+  // A follow-up needs its subject even when there was no opinion.
+  const looked = turn?.looked
+  if (!looked) return
+  const said = looked.opinion ?? looked.ask ?? found(looked).map((f) => f.words).join(' ')
+  if (said) history.push({ question: asked, answer: said.slice(0, 500) })
 }
 
 async function ask() {
@@ -109,11 +123,10 @@ async function ask() {
   if (!asked || busy.value) return
   busy.value = true
   problem.value = ''
-  result.value = null
-  looked.value = null
   try {
     if (props.think) return await lookInto(asked)
-    result.value = await api.post<Diagnosis>('/ai/check', { question: asked, previous: previous.value })
+    const result = await api.post<Diagnosis>('/ai/check', { question: asked, previous: previous.value })
+    turns.value.push({ question: asked, result })
     previous.value = asked
     question.value = ''
   } catch (e) {
@@ -122,6 +135,13 @@ async function ask() {
     busy.value = false
   }
 }
+
+function startOver() {
+  turns.value = []
+  history = []
+  previous.value = ''
+  problem.value = ''
+}
 </script>
 
 <template>
@@ -129,53 +149,64 @@ async function ask() {
     <h2>{{ t('aiCheck.title') }}</h2>
     <p class="hint">{{ t('aiCheck.intro') }}</p>
     <p v-if="!think" class="hint">{{ t('aiThink.needsBigger') }}</p>
+    <div aria-live="polite">
+      <div v-for="(turn, i) in turns" :key="i" class="turn">
+        <p class="asked" dir="auto"><strong>{{ t('aiThink.you') }}</strong> {{ turn.question }}</p>
+        <template v-if="turn.looked">
+          <template v-if="busy && i === turns.length - 1">
+            <p role="status">{{ turn.looked.waiting ? t('aiThink.waiting') : t('aiThink.looking') }}</p>
+            <p class="steps">
+              <span v-for="(tool, n) in turn.looked.steps" :key="n">{{ t(`aiThink.tool.${tool}`) }}</span>
+              <button type="button" class="secondary stop" @click="stopper?.abort()">{{ t('aiThink.stop') }}</button>
+            </p>
+          </template>
+          <p v-if="turn.looked.stopped">{{ t('aiThink.stopped') }}</p>
+          <p v-if="turn.looked.note">{{ t(turn.looked.note) }}</p>
+          <p v-if="turn.looked.ask" class="answer" dir="auto">{{ turn.looked.ask }}</p>
+          <template v-if="turn.looked.opinion">
+            <h3>{{ t('aiThink.opinion') }}</h3>
+            <p class="answer" dir="auto">{{ turn.looked.opinion }}</p>
+            <p v-if="turn.looked.unchecked" class="error-message">{{ t('aiThink.unchecked') }}</p>
+          </template>
+          <component :is="i === turns.length - 1 ? 'div' : 'details'" v-if="found(turn.looked).length">
+            <component :is="i === turns.length - 1 ? 'h3' : 'summary'">{{ t('aiCheck.checked') }}</component>
+            <ol>
+              <li v-for="(f, n) in found(turn.looked)" :key="n" :class="f.status">
+                <span class="number">[{{ n + 1 }}]</span>
+                <span role="img" :aria-label="t(`aiCheck.status.${f.status}`)">{{ marks[f.status] }}</span>
+                <span dir="auto">{{ f.words }} <em v-if="f.fix">{{ t(`aiCheck.fix.${f.fix}`) }}</em></span>
+              </li>
+            </ol>
+          </component>
+        </template>
+        <template v-else-if="turn.result">
+          <p v-if="turn.result.outcome !== 'checked'">{{ t(`aiCheck.${turn.result.outcome}`, { names: turn.result.choices?.join(', ') ?? '' }) }}</p>
+          <template v-else>
+            <p v-if="turn.result.person || turn.result.feature" class="hint">{{ t('aiCheck.about', { what: [turn.result.person, turn.result.feature].filter(Boolean).join(', ') }) }}</p>
+            <p v-if="turn.result.answer" class="answer" dir="auto">{{ turn.result.answer }}</p>
+            <component :is="i === turns.length - 1 ? 'div' : 'details'">
+              <component :is="i === turns.length - 1 ? 'h3' : 'summary'">{{ t('aiCheck.checked') }}</component>
+              <ul>
+                <li v-for="(f, n) in turn.result.findings" :key="n" :class="f.status">
+                  <span role="img" :aria-label="t(`aiCheck.status.${f.status}`)">{{ marks[f.status] }}</span>
+                  <span dir="auto">{{ text(f) }} <em v-if="f.fix">{{ t(`aiCheck.fix.${f.fix}`) }}</em></span>
+                </li>
+              </ul>
+            </component>
+          </template>
+        </template>
+        <p v-if="turn.problem" role="alert" class="error-message">{{ turn.problem }}</p>
+      </div>
+    </div>
+    <p v-if="busy && !think" role="status">{{ t('aiCheck.working') }}</p>
+    <p v-if="problem" role="alert" class="error-message">{{ problem }}</p>
     <form @submit.prevent="ask">
       <textarea v-model="question" rows="2" maxlength="1000" dir="auto" :aria-label="t('aiCheck.question')" :placeholder="t('aiCheck.example')" @keydown.enter.exact.prevent="ask"></textarea>
       <button type="submit" :disabled="busy || !question.trim()">{{ t('aiCheck.ask') }}</button>
     </form>
-    <p v-if="busy && !think" role="status">{{ t('aiCheck.working') }}</p>
-    <p v-if="problem" role="alert" class="error-message">{{ problem }}</p>
-    <div v-if="looked" aria-live="polite">
-      <template v-if="busy">
-        <p role="status">{{ looked.waiting ? t('aiThink.waiting') : t('aiThink.looking') }}</p>
-        <p class="steps">
-          <span v-for="(tool, i) in looked.steps" :key="i">{{ t(`aiThink.tool.${tool}`) }}</span>
-          <button type="button" class="secondary" @click="stopper?.abort()">{{ t('aiThink.stop') }}</button>
-        </p>
-      </template>
-      <p v-if="looked.stopped">{{ t('aiThink.stopped') }}</p>
-      <p v-if="looked.note">{{ t(looked.note) }}</p>
-      <p v-if="looked.ask" class="answer" dir="auto">{{ looked.ask }}</p>
-      <template v-if="looked.opinion">
-        <h3>{{ t('aiThink.opinion') }}</h3>
-        <p class="answer" dir="auto">{{ looked.opinion }}</p>
-        <p v-if="looked.unchecked" class="error-message">{{ t('aiThink.unchecked') }}</p>
-      </template>
-      <template v-if="found.length">
-        <h3>{{ t('aiCheck.checked') }}</h3>
-        <ol>
-          <li v-for="(f, i) in found" :key="i" :class="f.status">
-            <span class="number">[{{ i + 1 }}]</span>
-            <span role="img" :aria-label="t(`aiCheck.status.${f.status}`)">{{ marks[f.status] }}</span>
-            <span dir="auto">{{ f.words }} <em v-if="f.fix">{{ t(`aiCheck.fix.${f.fix}`) }}</em></span>
-          </li>
-        </ol>
-      </template>
-    </div>
-    <div v-if="result" aria-live="polite">
-      <p v-if="result.outcome !== 'checked'">{{ t(`aiCheck.${result.outcome}`, { names: result.choices?.join(', ') ?? '' }) }}</p>
-      <template v-else>
-        <p v-if="result.person || result.feature" class="hint">{{ t('aiCheck.about', { what: [result.person, result.feature].filter(Boolean).join(', ') }) }}</p>
-        <p v-if="result.answer" class="answer" dir="auto">{{ result.answer }}</p>
-        <h3>{{ t('aiCheck.checked') }}</h3>
-        <ul>
-          <li v-for="(f, i) in result.findings" :key="i" :class="f.status">
-            <span role="img" :aria-label="t(`aiCheck.status.${f.status}`)">{{ marks[f.status] }}</span>
-            <span dir="auto">{{ text(f) }} <em v-if="f.fix">{{ t(`aiCheck.fix.${f.fix}`) }}</em></span>
-          </li>
-        </ul>
-      </template>
-    </div>
+    <p v-if="turns.length">
+      <button type="button" class="secondary fresh" :disabled="busy" @click="startOver">{{ t('aiThink.fresh') }}</button>
+    </p>
   </section>
 </template>
 
@@ -207,6 +238,13 @@ textarea {
 }
 .steps span::before {
   content: '✓ ';
+}
+.turn {
+  border-bottom: 1px solid var(--border, #ddd);
+  margin-bottom: 1rem;
+}
+summary {
+  cursor: pointer;
 }
 .number {
   color: var(--text-dim);

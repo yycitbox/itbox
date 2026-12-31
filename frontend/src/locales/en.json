@@ -1944,6 +1944,8 @@
     "waiting": "Another question is being looked at. Yours is next.",
     "errorModel": "The model stopped. What was found is below.",
     "errorTimeout": "It took too long. What was found is below.",
-    "needsBigger": "Looking further needs the Standard model or better."
+    "needsBigger": "Looking further needs the Standard model or better.",
+    "you": "You:",
+    "fresh": "New conversation"
   }
 }

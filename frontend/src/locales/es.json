@@ -1944,6 +1944,8 @@
     "waiting": "Se está revisando otra pregunta. La suya es la siguiente.",
     "errorModel": "El modelo se detuvo. Abajo está lo encontrado.",
     "errorTimeout": "Tardó demasiado. Abajo está lo encontrado.",
-    "needsBigger": "Para investigar más hace falta el modelo Estándar o uno mejor."
+    "needsBigger": "Para investigar más hace falta el modelo Estándar o uno mejor.",
+    "you": "Usted:",
+    "fresh": "Nueva conversación"
   }
 }

@@ -1944,6 +1944,8 @@
     "waiting": "Une autre question est en cours. La vôtre est la suivante.",
     "errorModel": "Le modèle s’est arrêté. Ce qui a été trouvé est ci-dessous.",
     "errorTimeout": "Cela a pris trop de temps. Ce qui a été trouvé est ci-dessous.",
-    "needsBigger": "Pour chercher plus loin, il faut le modèle Standard ou mieux."
+    "needsBigger": "Pour chercher plus loin, il faut le modèle Standard ou mieux.",
+    "you": "Vous :",
+    "fresh": "Nouvelle conversation"
   }
 }
