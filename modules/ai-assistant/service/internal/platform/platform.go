@@ -173,3 +173,36 @@ const (
 	StatusUnknown = "unknown"
 	StatusInfo    = "info" // a record of something past, not a fault now
 )
+
+// ModulesPage is /api/modules.
+type ModulesPage struct {
+	Catalog []struct {
+		ID      string `json:"id"`
+		Name    string `json:"name"`
+		Version string `json:"version"`
+	} `json:"catalog"`
+	Statuses []struct {
+		ModuleID string `json:"module_id"`
+		Status   string `json:"status"`
+		Server   string `json:"server"`
+		Offline  bool   `json:"server_offline"`
+	} `json:"statuses"`
+	Updates map[string]struct {
+		Latest string `json:"latest_version"`
+	} `json:"updates"`
+}
+
+// List is every module in the catalog, with how it stands here.
+func (p ModulesPage) List() []Module {
+	var list []Module
+	for _, m := range p.Catalog {
+		one := Module{ID: m.ID, Name: m.Name, Version: m.Version, Status: "not_installed", Latest: p.Updates[m.ID].Latest}
+		for _, st := range p.Statuses {
+			if st.ModuleID == m.ID {
+				one.Status, one.Server, one.Offline = st.Status, st.Server, st.Offline
+			}
+		}
+		list = append(list, one)
+	}
+	return list
+}

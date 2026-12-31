@@ -106,33 +106,8 @@ func (a *App) read(ctx context.Context, r *http.Request) *snapshot {
 		}
 	})
 
-	var modules struct {
-		Catalog []struct {
-			ID      string `json:"id"`
-			Name    string `json:"name"`
-			Version string `json:"version"`
-		} `json:"catalog"`
-		Statuses []struct {
-			ModuleID string `json:"module_id"`
-			Status   string `json:"status"`
-			Server   string `json:"server"`
-			Offline  bool   `json:"server_offline"`
-		} `json:"statuses"`
-		Updates map[string]struct {
-			Latest string `json:"latest_version"`
-		} `json:"updates"`
-	}
-	get(partModules, "/api/modules", healthTimeout, &modules, func() {
-		for _, m := range modules.Catalog {
-			one := module{ID: m.ID, Name: m.Name, Version: m.Version, Status: "not_installed", Latest: modules.Updates[m.ID].Latest}
-			for _, st := range modules.Statuses {
-				if st.ModuleID == m.ID {
-					one.Status, one.Server, one.Offline = st.Status, st.Server, st.Offline
-				}
-			}
-			s.modules = append(s.modules, one)
-		}
-	})
+	var modules platform.ModulesPage
+	get(partModules, "/api/modules", healthTimeout, &modules, func() { s.modules = modules.List() })
 
 	var health struct {
 		Checks []check `json:"checks"`
