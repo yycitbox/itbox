@@ -312,6 +312,22 @@ func TestAskWhenTheQuickCheckFoundTwo(t *testing.T) {
 	}
 }
 
+// People leave off the bracket: "File Share" names File Share (WebDAV). And a
+// question back must be in the asker's language.
+func TestFeatureNamedShortAndAskInPersian(t *testing.T) {
+	ask := `{"next":"ask","args":{},"text":"?"}`
+	s := &script{replies: []string{ask, ask}}
+	in := input(t, office())
+	in.Question, in.Features = "چرا Ann نمی‌تواند File Share را باز کند؟", []string{"File Share (WebDAV)"}
+	run(t, s, in)
+	if strings.Contains(s.forms[0], `"ask"`) {
+		t.Errorf("asking offered: %s", s.forms[0])
+	}
+	if !strings.Contains(text(s.sent[0]), "in Persian") {
+		t.Errorf("not told the language: %s", text(s.sent[0]))
+	}
+}
+
 func TestModelFailureKeepsFacts(t *testing.T) {
 	s := &script{replies: []string{call("health", "")}, fail: 2}
 	events := run(t, s, input(t, office()))

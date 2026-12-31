@@ -135,7 +135,10 @@ func (l *looking) clear() bool {
 		return false
 	}
 	asked := strings.ToLower(l.in.Question)
-	return slices.ContainsFunc(l.in.Features, func(name string) bool { return strings.Contains(asked, strings.ToLower(name)) })
+	return slices.ContainsFunc(l.in.Features, func(name string) bool {
+		short, _, _ := strings.Cut(strings.ToLower(name), " (")
+		return strings.Contains(asked, short)
+	})
 }
 
 // arguments keeps what the tool takes: small models fill every name they know.

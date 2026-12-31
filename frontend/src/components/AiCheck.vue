@@ -248,6 +248,8 @@ summary {
 }
 .number {
   color: var(--text-dim);
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .problem > .number + span {
   color: var(--danger, #c0392b);

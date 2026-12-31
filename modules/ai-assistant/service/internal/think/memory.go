@@ -119,6 +119,9 @@ func (l *looking) stepMessages(system string) []Message {
 	return l.fit(l.in.Tokens-stepTokens, func(history []Message, cut func(int, []string) []string) []Message {
 		messages := append([]Message{{"system", system}}, history...)
 		asked := l.question()
+		if persian(l.in.Question) {
+			asked += "\n(If you ask something, ask it in Persian.)"
+		}
 		if quick := cut(-1, l.quickLines()); len(quick) > 0 {
 			asked += "\n\nFACTS:\n" + strings.Join(quick, "\n")
 		}
