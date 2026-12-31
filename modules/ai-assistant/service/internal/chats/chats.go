@@ -156,6 +156,16 @@ func (s Store) Finish(ctx context.Context, message int64, answer string, d Detai
 	return err
 }
 
+// Drop takes back a question that got no answer, and its chat if that leaves it
+// with nothing.
+func (s Store) Drop(ctx context.Context, message int64) error {
+	_, err := s.DB.Exec(ctx, `WITH m AS (
+			DELETE FROM ai_messages WHERE id = $1 RETURNING chat_id
+		) DELETE FROM ai_chats c USING m WHERE c.id = m.chat_id
+			AND NOT EXISTS (SELECT 1 FROM ai_messages o WHERE o.chat_id = c.id AND o.id <> $1)`, message)
+	return err
+}
+
 // List gives a page of an owner's chats, the last used first.
 func (s Store) List(ctx context.Context, owner string, offset int) ([]Chat, bool, error) {
 	rows, err := s.DB.Query(ctx, `SELECT `+chatColumns+` FROM ai_chats WHERE owner = $1

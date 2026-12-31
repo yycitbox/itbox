@@ -259,8 +259,10 @@ func (a *App) check(w http.ResponseWriter, r *http.Request) {
 	}
 	defer a.release("\x00admin")
 	start := time.Now()
+	rec := a.record(r.Context(), owner, in.Chat, "", in.Question)
 	d, err := a.Diagnose(r.Context(), r, model.Tag, in.Question, previous)
 	if err != nil {
+		rec.unanswered(r.Context())
 		fail(w, err)
 		return
 	}
@@ -280,7 +282,7 @@ func (a *App) check(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
-	reply(w, http.StatusOK, a.keep(r, owner, in.Chat, "", in.Question, d.Answer, chats.Detail{Check: encoded(kept)}, body))
+	reply(w, http.StatusOK, rec.answered(r.Context(), d.Answer, chats.Detail{Check: encoded(kept)}, body))
 }
 
 // cardKind is what a card offers to save: contact, event or task.

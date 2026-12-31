@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"it-platform/ai/internal/chats"
 	"net/http"
 	"strings"
 	"testing"
@@ -297,5 +298,74 @@ func TestAdminChats(t *testing.T) {
 	// Staff never see them.
 	if _, list := f.read("/api/portal/ai/chats", "ann"); len(list.Chats) != 0 {
 		t.Fatal(list.Chats)
+	}
+}
+
+// Closing the page keeps the question; a question that fails goes back to the
+// box it was typed in and leaves nothing behind.
+func TestPlainAskWhenThePageCloses(t *testing.T) {
+	f := newFixture(t)
+	f.choose()
+	f.replies = []string{"!"}
+	if status, _ := f.do("POST", "/api/portal/ai/ask", "ann", `{"question":"leave?"}`); status != 500 {
+		t.Fatal(status)
+	}
+	if _, list := f.read("/api/portal/ai/chats", "ann"); len(list.Chats) != 0 {
+		t.Fatal("a failed question was kept", list.Chats)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	f.before = func(*http.Request, string) {
+		cancel()
+		time.Sleep(300 * time.Millisecond)
+	}
+	f.post(ctx, "/api/portal/ai/ask", "ann", `{"question":"and then I left"}`)
+	f.before = nil
+	for until := time.Now().Add(5 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		if _, list := f.read("/api/portal/ai/chats", "ann"); len(list.Chats) == 1 {
+			_, got := f.read(fmt.Sprintf("/api/portal/ai/chats/%d", list.Chats[0].ID), "ann")
+			if got.Messages[0].State == "stopped" && got.Messages[0].Question == "and then I left" {
+				return
+			}
+		}
+		if time.Now().After(until) {
+			t.Fatal("the question was lost")
+		}
+	}
+}
+
+// What is kept of a file is the little the screen needs, not the file.
+func TestSavedChatDoesNotCopyTheFile(t *testing.T) {
+	f := newFixture(t)
+	f.choose()
+	f.a.Platform = serveTest(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/portal/files/download" {
+			for range 20 {
+				io.WriteString(w, strings.Repeat("salary ", 30)+"\n\n")
+			}
+			return
+		}
+		w.WriteHeader(204)
+	})
+	_, got := f.do("POST", "/api/portal/ai/file-ask", "ann", `{"question":"salary?","path":"a.txt"}`)
+	if got["chat"] == nil || len([]rune(fmt.Sprint(got["passages"]))) < 2000 {
+		t.Fatal("the live answer shows what was read", got)
+	}
+	_, chat := f.read(fmt.Sprintf("/api/portal/ai/chats/%d", int64(got["chat"].(float64))), "ann")
+	kept := chat.Messages[0].Detail["passages"].([]any)
+	if len(kept) > 3 {
+		t.Fatal(len(kept), "passages kept")
+	}
+	for _, p := range kept {
+		if n := len([]rune(p.(map[string]any)["text"].(string))); n > 300 {
+			t.Fatal(n, "characters kept of a passage")
+		}
+	}
+}
+
+// A look that was cut off is remembered in sentences, not in codes.
+func TestCutOffChecksAreRememberedInWords(t *testing.T) {
+	got := turns([]chats.Message{{Question: "q", Detail: chats.Detail{Quick: []Finding{{Status: "problem", Code: "module_state", Params: map[string]string{"module": "Wiki", "status": "stopped"}}}}}}, 6)
+	if len(got) != 1 || strings.Contains(got[0].Answer, "module_state") || !strings.Contains(got[0].Answer, "Wiki") {
+		t.Fatal(got)
 	}
 }

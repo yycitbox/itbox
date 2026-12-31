@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"strings"
 	"time"
 
@@ -392,12 +393,15 @@ func (a *App) ask(w http.ResponseWriter, r *http.Request, user string) {
 		messages = append(messages, message{"user", cut(h.Question, 300)}, message{"assistant", cut(h.Answer, 500)})
 	}
 	messages = append(messages, message{"user", pages.String() + "QUESTION: " + in.Question})
+	// Saved before the model is asked, which may take longer than the page stays.
+	rec := a.record(r.Context(), owner, in.Chat, "", in.Question)
 	answer, err := a.generate(r.Context(), model.Tag, messages, 400)
 	if err != nil {
+		rec.unanswered(r.Context())
 		fail(w, err)
 		return
 	}
-	reply(w, http.StatusOK, a.keep(r, owner, in.Chat, "", in.Question, answer, chats.Detail{Sources: encoded(sources)},
+	reply(w, http.StatusOK, rec.answered(r.Context(), answer, chats.Detail{Sources: encoded(sources)},
 		map[string]any{"answer": answer, "sources": sources}))
 }
 
@@ -517,13 +521,25 @@ func (a *App) askFile(w http.ResponseWriter, r *http.Request, user string) {
 		messages = append(messages, message{"user", cut(h.Question, 300)}, message{"assistant", cut(h.Answer, 500)})
 	}
 	messages = append(messages, message{"user", "FILE: " + path.Base(in.Path) + "\n\n" + extracts.String() + "QUESTION: " + in.Question})
+	rec := a.record(r.Context(), owner, in.Chat, in.Path, in.Question)
 	answer, err := a.generate(r.Context(), model.Tag, messages, 400)
 	if err != nil {
+		rec.unanswered(r.Context())
 		fail(w, err)
 		return
 	}
-	reply(w, http.StatusOK, a.keep(r, owner, in.Chat, in.Path, in.Question, answer, chats.Detail{Passages: encoded(used), Partial: partial},
+	reply(w, http.StatusOK, rec.answered(r.Context(), answer, chats.Detail{Passages: encoded(excerpts(used)), Partial: partial},
 		map[string]any{"answer": answer, "passages": used, "partial": partial}))
+}
+
+// excerpts is what a saved chat keeps of the paragraphs read: the start of the
+// best few, not a copy of the file.
+func excerpts(used []block) []block {
+	kept := slices.Clone(used[:min(len(used), 3)])
+	for i := range kept {
+		kept[i].Text = cut(kept[i].Text, 300)
+	}
+	return kept
 }
 
 func refused(w http.ResponseWriter, err error) {

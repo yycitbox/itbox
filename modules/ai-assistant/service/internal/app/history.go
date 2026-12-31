@@ -59,7 +59,7 @@ func turns(messages []chats.Message, n int) []think.Turn {
 		if said == "" {
 			var words []string
 			for _, f := range m.Detail.Quick {
-				words = append(words, tools.English(f))
+				words = append(words, english(f))
 			}
 			for _, f := range m.Detail.Facts {
 				words = append(words, tools.English(f.Finding))
@@ -162,17 +162,40 @@ func (rec *record) finish(ctx context.Context) bool {
 	return true
 }
 
-// keep saves an exchange answered in one piece, and says in the reply where.
-func (a *App) keep(r *http.Request, owner string, chat int64, file, question, answer string, detail chats.Detail, body map[string]any) map[string]any {
-	rec := a.record(r.Context(), owner, chat, file, question)
+// unanswered ends a question that got no answer. When the person has gone it is
+// kept, as stopped; otherwise the page puts it back in its box, so nothing of it
+// stays.
+func (rec *record) unanswered(ctx context.Context) {
+	if ctx.Err() != nil {
+		rec.finish(ctx)
+		return
+	}
+	if rec.done || rec.message == 0 {
+		return
+	}
+	rec.done = true
+	drop, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	if err := rec.a.Chats.Drop(drop, rec.message); err != nil {
+		log.Printf("chats: drop: %v", err)
+	}
+}
+
+// answered saves an exchange answered in one piece, and says in the reply where.
+// The answer is made, so it is kept even if the page has gone.
+func (rec *record) answered(ctx context.Context, answer string, detail chats.Detail, body map[string]any) map[string]any {
 	rec.answer, rec.detail = answer, detail
-	// The answer is made, so it is kept even if the page has gone.
-	if !rec.finish(context.WithoutCancel(r.Context())) {
+	if !rec.finish(context.WithoutCancel(ctx)) {
 		body["unsaved"] = true
 		return body
 	}
 	body["chat"], body["title"] = rec.chat.ID, rec.chat.Title
 	return body
+}
+
+// keep saves an exchange answered in one piece, and says in the reply where.
+func (a *App) keep(r *http.Request, owner string, chat int64, file, question, answer string, detail chats.Detail, body map[string]any) map[string]any {
+	return a.record(r.Context(), owner, chat, file, question).answered(r.Context(), answer, detail, body)
 }
 
 func encoded(v any) json.RawMessage {
