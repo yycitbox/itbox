@@ -175,3 +175,17 @@ func TestTodaysFilesAreSaidToBeTodays(t *testing.T) {
 		t.Fatal(said)
 	}
 }
+
+// Only the first five unreadable files are named; the rest are still counted.
+func TestUnreadableFilesBeyondFiveAreCounted(t *testing.T) {
+	var files []onDisk
+	for i := range 8 {
+		files = append(files, file(fmt.Sprintf("alice/%d.zip", i), "x", 0))
+	}
+	s, _ := drive(t, files...)
+	codes, found := read(t, s, nil)
+	last := found[len(found)-1]
+	if strings.Count(codes, "document_kind:") != 5 || last.Code != "document_more" || last.Params["count"] != "3" {
+		t.Fatal(codes, last)
+	}
+}

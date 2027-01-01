@@ -143,7 +143,8 @@ func runDocuments(ctx context.Context, c *call) error {
 		read++
 		c.add(platform.StatusInfo, code, "name", name, "at", c.clock(f.Modified.Format(time.RFC3339)), "text", text)
 	}
-	if more > 0 {
+	// The unreadable ones past those named are counted with the rest.
+	if more += max(0, skipped-maxSkipped); more > 0 {
 		c.add(platform.StatusUnknown, "document_more", "count", strconv.Itoa(more))
 	}
 	if read == 0 && skipped == 0 {
