@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"os"
@@ -119,7 +120,18 @@ func (s *Sweeper) file(ctx context.Context, name string, seen fs.FileInfo) error
 		return s.skipped(ctx, path, "could not be read", seen)
 	}
 	defer f.Close()
-	v := s.Scanner.Check(ctx, scan.Source{Kind: "sweep", Path: path}, f)
+	source := scan.Source{Kind: "sweep", Path: path}
+	v := s.Scanner.Check(ctx, source, f)
+	// The engine answering means the trouble is this file: once more, and if it
+	// fails again leave it, or every file after it would wait for ever.
+	if v.Reason == "unavailable" && s.alive(ctx) {
+		if _, err := f.Seek(0, io.SeekStart); err != nil {
+			return s.skipped(ctx, path, "could not be read", seen)
+		}
+		if v = s.Scanner.Check(ctx, source, f); v.Reason == "unavailable" && s.alive(ctx) {
+			return s.skipped(ctx, path, "the engine could not finish it", seen)
+		}
+	}
 	switch {
 	case v.Verdict == "clean":
 		return nil
@@ -139,6 +151,11 @@ func (s *Sweeper) file(ctx context.Context, name string, seen fs.FileInfo) error
 	default:
 		return s.skipped(ctx, path, "the engine could not read it", seen)
 	}
+}
+
+func (s *Sweeper) alive(ctx context.Context) bool {
+	v, err := s.Scanner.Engine.Version(ctx)
+	return err == nil && !v.Definitions.IsZero()
 }
 
 // skipped records a file that stays unscanned, once for each version of it.

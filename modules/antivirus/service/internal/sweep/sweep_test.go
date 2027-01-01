@@ -185,3 +185,33 @@ func TestAFileChangedDuringItsScanStays(t *testing.T) {
 		t.Error("the new content was deleted")
 	}
 }
+
+// chokes loses the connection on one file, while the engine itself is fine —
+// what a file that takes longer than the time limit looks like.
+type chokes struct{ clamd.Engine }
+
+func (c chokes) Scan(ctx context.Context, body io.Reader) (string, error) {
+	all, err := io.ReadAll(body)
+	if err != nil {
+		return "", err
+	}
+	if strings.Contains(string(all), "SLOW") {
+		return "", clamd.ErrUnavailable
+	}
+	return c.Engine.Scan(ctx, strings.NewReader(string(all)))
+}
+
+func TestAFileTheEngineNeverFinishesDoesNotStallTheSweep(t *testing.T) {
+	f := setup(t)
+	f.start()
+	f.write("a.bin", "SLOW")
+	f.write("b.exe", "TEST-VIRUS")
+	f.s.Scanner.Engine = chokes{f.s.Scanner.Engine}
+	f.once()
+	if f.exists("b.exe") || !f.exists("a.bin") || f.events("skipped") != 1 {
+		t.Errorf("b there %v, skipped %d", f.exists("b.exe"), f.events("skipped"))
+	}
+	if f.mark() == "2000-01-01T00:00:00Z" {
+		t.Error("mark did not move")
+	}
+}
