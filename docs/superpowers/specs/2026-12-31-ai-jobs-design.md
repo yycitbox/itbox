@@ -35,8 +35,10 @@ AI:   ┌ Job ──────────────────────
 17:00 → the result is a new message in the same chat
 ```
 
-- A job is noticed when the message names a later time. The model suggests the
-  time and the task; code checks them; nothing is scheduled until Confirm.
+- A job is noticed when the message names a later time and asks for work. Code
+  reads the time, as it does for event cards; nothing is scheduled until
+  Confirm. It reads English only: in other languages the person uses the
+  Schedule button.
 - A **Schedule** button by the send box opens the same card, for when the
   message isn't noticed.
 - Repeat is **no** or **every day**.
