@@ -356,6 +356,9 @@ func (a *App) lookThrough(ctx context.Context, session platform.Session, model M
 		read("mail_search", "mail_", args)
 		read("mail_search", "no_mail", args)
 	}
+	if alsoMail(question) {
+		read("mail_search", "mail_", map[string]string{"words": question})
+	}
 	if mail == "" && docsAsked.MatchString(question) && docsWhen.MatchString(question) {
 		args := map[string]string{}
 		switch said := strings.ToLower(question); {
@@ -384,6 +387,8 @@ func (a *App) lookThrough(ctx context.Context, session platform.Session, model M
 	if mail == "" {
 		read("wiki", "wiki_page", map[string]string{"words": question})
 	}
+	// The news is the whole of what was asked for: looking again only costs time.
+	in.Enough = mail == "mail_news" && len(first) > 0
 	ask := func(ctx context.Context, messages []think.Message, maxTokens int, schema any) (string, error) {
 		sent := make([]message, len(messages))
 		for i, m := range messages {

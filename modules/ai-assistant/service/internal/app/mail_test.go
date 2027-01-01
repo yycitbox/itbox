@@ -49,6 +49,35 @@ func TestWhatIsNewInMyMailReadsTheNews(t *testing.T) {
 	}
 }
 
+// "What did Sara offer" does not say email, and that is where it is.
+func TestAQuestionAboutWhatSomeoneSaidReadsTheirMailToo(t *testing.T) {
+	for _, q := range []string{"What price did Sara offer for the chairs?", "what did Sara Lee say about the chairs?"} {
+		f, _ := mailed(t)
+		f.replies = []string{`{"next":"answer","args":{},"text":""}`, "85 dollars [1]."}
+		_, events := f.staffAsk("staff", q)
+		if len(events) == 0 || events[0]["tool"] != "mail_search" || !strings.Contains(fmt.Sprint(events[0]), "85 dollars") {
+			t.Errorf("%q: %v", q, events)
+		}
+	}
+	// Nothing of theirs says it: no word about mail.
+	f, _ := mailed(t)
+	f.replies = []string{`{"next":"answer","args":{},"text":""}`, "I don't know."}
+	_, events := f.staffAsk("staff", "what did Bob promise about parking?")
+	if strings.Contains(fmt.Sprint(events), "mail") {
+		t.Error(events)
+	}
+}
+
+// The news is read whole beforehand: the model is asked once, for the answer.
+func TestTheNewsIsAnsweredWithoutLookingAgain(t *testing.T) {
+	f, _ := mailed(t)
+	f.replies = []string{"Sara made an offer [1]."}
+	_, events := f.staffAsk("staff", "what's new in my mail?")
+	if kinds(events) != "facts opinion done" || len(f.sent) != 1 {
+		t.Fatal(kinds(events), len(f.sent), events)
+	}
+}
+
 func TestMailIsNotReadForOtherQuestions(t *testing.T) {
 	for _, q := range []string{"how do I connect my email?", "help me write an email asking for a day off", "ask your manager about leave"} {
 		if mailRead(q) != "" {

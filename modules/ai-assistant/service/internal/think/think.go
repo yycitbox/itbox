@@ -53,6 +53,7 @@ type Input struct {
 	Tokens           int           // the model's memory
 	Time             time.Duration // for the whole question
 	Settled          bool          // the quick check found who or what is meant
+	Enough           bool          // all there is to read has been read: answer
 	Today            string        // the asker's date, said to the model if set
 }
 
@@ -309,7 +310,7 @@ func Run(ctx context.Context, m Model, in Input, emit func(Event)) error {
 	defer stop()
 
 	calls, bad, sentBack := 0, 0, false
-	for calls < maxCalls && gather.Err() == nil {
+	for calls < maxCalls && !in.Enough && gather.Err() == nil {
 		read := len(l.facts) > 0 || calls > 0
 		// Staff are asked only after looking.
 		may := !l.clear() && (read || l.in.Session.Role != platform.Staff)
