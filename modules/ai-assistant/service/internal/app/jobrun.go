@@ -268,7 +268,11 @@ func (a *App) runJob(ctx, run context.Context, j jobs.Job, model Model, pass str
 
 	start := time.Now()
 	send := func(e any) { rec.saw(e) }
-	talked, err := a.talk(run, model, j.Task, history, today, send)
+	// A job that names its work is not sorted first: it is never a greeting.
+	talked, err := false, error(nil)
+	if !jobWork.MatchString(jobLead.ReplaceAllString(j.Task, "")) {
+		talked, err = a.talk(run, model, j.Task, history, today, send)
+	}
 	if !talked && err == nil {
 		err = a.lookThrough(run, a.staffSession(request, model, j.Zone), model, j.Task, history, today, send)
 	}

@@ -315,3 +315,23 @@ func TestAskingDoesNotMarkTheAnswerSeen(t *testing.T) {
 		t.Fatal("the new answer was marked seen without being shown")
 	}
 }
+
+// A model may take a plain request for general help, and answer that it has no
+// access. What is clearly work is not put to it.
+func TestClearWorkIsNotSortedAsTalk(t *testing.T) {
+	f, _, _ := jobbed(t)
+	var asked []string
+	f.before = func(_ *http.Request, body string) { asked = append(asked, body) }
+	for _, q := range []string{"summarize the documents I changed today", "check what is in my new files"} {
+		talked, err := f.a.talk(t.Context(), Models[1], q, nil, "2027-01-04", func(any) {})
+		if talked || err != nil || len(asked) != 0 {
+			t.Fatal(q, talked, err, asked)
+		}
+	}
+	f.due(t, "summarize my tasks", false)
+	f.replies = works()[1:]
+	f.a.runNext(t.Context())
+	if len(asked) == 0 || strings.Contains(asked[0], `"talk"`) {
+		t.Fatal("the job was sorted like a greeting", asked)
+	}
+}
