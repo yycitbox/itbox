@@ -21,7 +21,10 @@ import (
 const (
 	downAfter = 15 * time.Minute
 	staleAt   = 72 * time.Hour
-	daily     = 24 * time.Hour
+	// A new install runs on the definitions in the engine's image until the
+	// first update is loaded, so old ones are only reported if they stay old.
+	staleFor = time.Hour
+	daily    = 24 * time.Hour
 )
 
 type Status struct {
@@ -41,6 +44,7 @@ type Watcher struct {
 	since              time.Time // when the engine stopped answering
 	answered, reported bool
 	toldStale, purged  time.Time
+	staleSince         time.Time // when old definitions were first seen
 }
 
 func (w *Watcher) Status() Status {
@@ -88,7 +92,12 @@ func (w *Watcher) Tick(ctx context.Context) {
 		}
 		w.answered, w.reported, w.since = true, false, time.Time{}
 		w.status = Status{State: "working", Engine: v.Engine, Definitions: v.Definitions}
-		if now.Sub(v.Definitions) > staleAt && now.Sub(w.toldStale) >= daily {
+		if now.Sub(v.Definitions) <= staleAt {
+			w.staleSince = time.Time{}
+		} else if w.staleSince.IsZero() {
+			w.staleSince = now
+		}
+		if !w.staleSince.IsZero() && now.Sub(w.staleSince) >= staleFor && now.Sub(w.toldStale) >= daily {
 			w.toldStale = now
 			date := v.Definitions.Format("2 Jan 2006")
 			events = append(events, [2]string{"definitions_old", date})

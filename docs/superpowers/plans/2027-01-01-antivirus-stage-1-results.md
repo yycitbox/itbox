@@ -31,11 +31,13 @@
 - Office retried a refused save forever.
 - A killed engine was never restarted: it stays listed as a zombie, which the
   first version of the check counted as running.
+- The first start raised "virus definitions are old", because the ClamAV image's
+  definitions are used until the first update is loaded. The alert now waits
+  until they have stayed old for an hour. Covered by unit tests, not re-run on
+  an install.
 
 ## Seen, not changed
 
-- The first start raises "virus definitions are old", because the definitions in
-  the ClamAV image are used until the first update is loaded.
 - When the engine is stopped, the platform's own recovery starts it again within
   about 4 minutes and reports that. The "not working for 15 minutes" alert
   therefore did not fire here; it is covered by unit tests only.

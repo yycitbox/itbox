@@ -133,3 +133,32 @@ func TestWebhook(t *testing.T) {
 		t.Errorf("got %v", got)
 	}
 }
+
+// A new install scans with the definitions in the engine's image until the
+// first update is loaded.
+func TestNoAlertBeforeTheFirstUpdateIsLoaded(t *testing.T) {
+	f := setup(t)
+	f.engine.v.Definitions = f.now.Add(-100 * time.Hour)
+	f.after(0)
+	f.after(30 * time.Minute)
+	f.engine.v.Definitions = f.now
+	f.after(time.Minute)
+	f.after(2 * time.Hour)
+	if len(f.told) != 0 || f.events("definitions_old") != 0 {
+		t.Errorf("told: %v", f.told)
+	}
+}
+
+func TestDefinitionsThatStayOldAreReportedAfterAnHour(t *testing.T) {
+	f := setup(t)
+	f.engine.v.Definitions = f.now.Add(-100 * time.Hour)
+	f.after(0)
+	f.after(59 * time.Minute)
+	if len(f.told) != 0 {
+		t.Errorf("at 59 minutes: %v", f.told)
+	}
+	f.after(time.Minute)
+	if len(f.told) != 1 || f.events("definitions_old") != 1 {
+		t.Errorf("at an hour: %v", f.told)
+	}
+}
