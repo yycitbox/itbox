@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/mail"
 	"slices"
@@ -152,7 +153,9 @@ func (a *App) appendTo(ctx context.Context, accountID int64, role, fallback stri
 	defer c.Close()
 	if name == "" {
 		name = fallback
-		if err := c.Create(name, nil).Wait(); err != nil {
+		// The folders may just not have been read yet.
+		var answer *imap.Error
+		if err := c.Create(name, nil).Wait(); err != nil && !(errors.As(err, &answer) && answer.Code == imap.ResponseCodeAlreadyExists) {
 			return err
 		}
 	}
