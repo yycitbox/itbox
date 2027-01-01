@@ -8,6 +8,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/jackc/pgx/v5"
 
+	"it-platform/voip/internal/auth"
+
 	"it-platform/voip/internal/pbx"
 )
 
@@ -66,6 +68,10 @@ func registerPortal(api huma.API, s *Server) {
 		}
 		if err != nil {
 			return nil, internalError("load extension", err)
+		}
+		// The phone's password can place calls, which is more than reading.
+		if auth.IsJob(ctx) {
+			p.Password = ""
 		}
 		out.Body.Extension = &p
 		out.Body.ServerAddress = s.serverAddress(ctx)
