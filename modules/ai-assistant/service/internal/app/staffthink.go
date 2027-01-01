@@ -303,7 +303,17 @@ func (a *App) lookThrough(ctx context.Context, session platform.Session, model M
 	if howWords.MatchString(question) {
 		read("howto", "howto", map[string]string{"topic": question})
 	}
-	if docsAsked.MatchString(question) && docsWhen.MatchString(question) {
+	mail := mailRead(question)
+	switch mail {
+	case "mail_news":
+		read("mail_news", "mail_", nil)
+		read("mail_news", "no_mail", nil)
+	case "mail_search":
+		args := map[string]string{"words": question}
+		read("mail_search", "mail_", args)
+		read("mail_search", "no_mail", args)
+	}
+	if mail == "" && docsAsked.MatchString(question) && docsWhen.MatchString(question) {
 		args := map[string]string{}
 		switch said := strings.ToLower(question); {
 		case strings.Contains(said, "today"):
@@ -316,7 +326,7 @@ func (a *App) lookThrough(ctx context.Context, session platform.Session, model M
 		read("documents", "no_documents", args)
 	}
 	// A question about something a person keeps in a file: look inside them.
-	if aboutAFile(question) {
+	if mail == "" && aboutAFile(question) {
 		args := map[string]string{"words": question}
 		read("file_search", "file_match", args)
 		read("file_search", "no_file_match", args)
@@ -328,7 +338,9 @@ func (a *App) lookThrough(ctx context.Context, session platform.Session, model M
 		}
 		read("calendar", "", map[string]string{"past": "yes", "days": days})
 	}
-	read("wiki", "wiki_page", map[string]string{"words": question})
+	if mail == "" {
+		read("wiki", "wiki_page", map[string]string{"words": question})
+	}
 	ask := func(ctx context.Context, messages []think.Message, maxTokens int, schema any) (string, error) {
 		sent := make([]message, len(messages))
 		for i, m := range messages {

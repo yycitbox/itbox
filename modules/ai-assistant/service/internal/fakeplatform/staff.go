@@ -2,6 +2,7 @@ package fakeplatform
 
 import (
 	"io"
+	"maps"
 	"net/http"
 	"slices"
 	"strconv"
@@ -46,11 +47,29 @@ type Message struct {
 }
 
 type Letter struct {
-	From    string `json:"from_name"`
-	Subject string `json:"subject"`
-	Date    string `json:"date"`
-	Seen    bool   `json:"seen"`
-	Snippet string `json:"snippet"`
+	ID       int    `json:"id"` // its place in the list, from 1, when not set
+	From     string `json:"from_name"`
+	Addr     string `json:"from_addr"`
+	To       string `json:"to"`
+	Subject  string `json:"subject"`
+	Date     string `json:"date"`
+	Seen     bool   `json:"seen"`
+	Answered bool   `json:"answered"`
+	Snippet  string `json:"snippet"`
+	// Only an opened message has these.
+	Text  string            `json:"text,omitempty"`
+	Files map[string]string `json:"files,omitempty"` // name -> what is in it
+}
+
+// letters is the mail with its numbers filled in.
+func (s *Staff) letters() []Letter {
+	out := slices.Clone(s.Mail)
+	for i := range out {
+		if out[i].ID == 0 {
+			out[i].ID = i + 1
+		}
+	}
+	return out
 }
 
 type Meeting struct {
@@ -97,6 +116,20 @@ type Board struct {
 	ID      int      `json:"id"`
 	Name    string   `json:"name"`
 	Columns []Column `json:"columns"`
+}
+
+func fileNames(l Letter) []string { return slices.Sorted(maps.Keys(l.Files)) }
+
+// attachment serves one attachment of a message, as bytes.
+func (s *State) attachment(w http.ResponseWriter, id, n string) {
+	for _, l := range s.Staff.letters() {
+		names := fileNames(l)
+		if i, err := strconv.Atoi(n); strconv.Itoa(l.ID) == id && err == nil && i >= 0 && i < len(names) && !slices.Contains(s.Staff.Denied, "email") {
+			io.WriteString(w, l.Files[names[i]])
+			return
+		}
+	}
+	w.WriteHeader(http.StatusNotFound)
 }
 
 // matches is whether any of the words is in the text.
@@ -198,13 +231,28 @@ func (s *State) staffPage(r *http.Request) (any, int) {
 	case path == "/api/portal/email/accounts/1/folders":
 		return gate("email", []m{{"id": 7, "role": "inbox"}})
 	case path == "/api/portal/email/messages":
-		found := []Letter{}
-		for _, l := range me.Mail {
-			if q == "" && r.URL.Query().Get("folder") == "7" || q != "" && matches(l.From+" "+l.Subject+" "+l.Snippet, q) {
-				found = append(found, l)
+		found := []m{}
+		for _, l := range me.letters() {
+			if q == "" && r.URL.Query().Get("folder") == "7" || q != "" && matches(l.From+" "+l.Addr+" "+l.Subject+" "+l.Snippet+" "+l.Text, q) {
+				found = append(found, m{"id": l.ID, "account_id": 1, "from_name": l.From, "from_addr": l.Addr, "to": l.To, "subject": l.Subject,
+					"date": l.Date, "seen": l.Seen, "answered": l.Answered, "has_files": len(l.Files) > 0, "snippet": l.Snippet})
 			}
 		}
 		return gate("email", m{"messages": found})
+	case strings.HasPrefix(path, "/api/portal/email/messages/"):
+		id, _, _ := strings.Cut(strings.TrimPrefix(path, "/api/portal/email/messages/"), "/")
+		for _, l := range me.letters() {
+			if strconv.Itoa(l.ID) != id {
+				continue
+			}
+			files := []m{}
+			for n, name := range fileNames(l) {
+				files = append(files, m{"n": n, "name": name, "size": len(l.Files[name])})
+			}
+			return gate("email", m{"id": l.ID, "account_id": 1, "subject": l.Subject, "date": l.Date, "to": l.To,
+				"from": m{"name": l.From, "email": l.Addr}, "text": l.Text, "files": files})
+		}
+		return nil, http.StatusNotFound
 	case path == "/api/portal/transcripts/list":
 		return gate("meeting-transcripts", m{"transcripts": me.Meetings})
 	case path == "/api/portal/voip/me":

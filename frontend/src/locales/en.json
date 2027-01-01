@@ -1971,7 +1971,13 @@
       "no_documents": "No document matches.",
       "file_match": "The file {name} says: {text}",
       "no_file_match": "Looking inside your files, none of them says that ({count} read).",
-      "file_search_part": "Only {read} of {total} files could be read."
+      "file_search_part": "Only {read} of {total} files could be read.",
+      "mail_match": "Email from {from} on {at}, {subject}: {text}",
+      "mail_file_match": "{name}, attached to the email from {from} on {at}, {subject}: {text}",
+      "no_mail_match": "No email of yours says that.",
+      "mail_unread": "New email from {from} on {at}, {subject}: {text}",
+      "mail_waiting": "Not answered yet: email from {from} on {at}, {subject}: {text}",
+      "no_mail_news": "No new email, and none waiting for your answer."
     },
     "tool": {
       "find_person": "Accounts",
@@ -1999,7 +2005,9 @@
       "howto": "How to use OfficeMarmot",
       "my_features": "Your features",
       "documents": "your documents",
-      "file_search": "looking inside your files"
+      "file_search": "looking inside your files",
+      "mail_search": "Reading your email",
+      "mail_news": "Looking for new email"
     },
     "value": {
       "chat": "chat",

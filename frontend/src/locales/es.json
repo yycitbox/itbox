@@ -1971,7 +1971,13 @@
       "no_documents": "Ningún documento coincide.",
       "file_match": "El archivo {name} dice: {text}",
       "no_file_match": "He mirado dentro de tus archivos y ninguno dice eso ({count} leídos).",
-      "file_search_part": "Solo se pudieron leer {read} de {total} archivos."
+      "file_search_part": "Solo se pudieron leer {read} de {total} archivos.",
+      "mail_match": "Correo de {from} del {at}, {subject}: {text}",
+      "mail_file_match": "{name}, adjunto al correo de {from} del {at}, {subject}: {text}",
+      "no_mail_match": "Ningún correo suyo dice eso.",
+      "mail_unread": "Correo nuevo de {from} del {at}, {subject}: {text}",
+      "mail_waiting": "Sin responder: correo de {from} del {at}, {subject}: {text}",
+      "no_mail_news": "No hay correo nuevo ni ninguno esperando su respuesta."
     },
     "tool": {
       "find_person": "Cuentas",
@@ -1999,7 +2005,9 @@
       "howto": "Cómo usar OfficeMarmot",
       "my_features": "Sus funciones",
       "documents": "tus documentos",
-      "file_search": "mirando dentro de tus archivos"
+      "file_search": "mirando dentro de tus archivos",
+      "mail_search": "Leyendo su correo",
+      "mail_news": "Buscando correo nuevo"
     },
     "value": {
       "chat": "chat",

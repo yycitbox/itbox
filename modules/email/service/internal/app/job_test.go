@@ -40,14 +40,16 @@ func TestAJobReadsMailAndChangesNothing(t *testing.T) {
 	a := &App{DB: readOnly(t, f.a.DB), Box: f.a.Box, Dir: f.a.Dir, Mail: f.a.Mail, People: f.a.People, API: f.a.API}
 	h := a.Handler()
 	account := strconv.FormatInt(acc, 10)
+	// Opening a message reads it from the local copy and marks nothing.
+	message := "/api/portal/email/messages/" + strconv.FormatInt(f.in(acc, "INBOX")[0].ID, 10)
 	for _, path := range []string{"/api/portal/email/setup", "/api/portal/email/accounts/" + account + "/folders",
-		"/api/portal/email/messages?q=invoice", "/api/portal/email/messages?folder=" + inbox} {
+		"/api/portal/email/messages?q=invoice", "/api/portal/email/messages?folder=" + inbox, message} {
 		if code := jobAsks(h, "GET", path); code != http.StatusOK {
 			t.Error(path, code)
 		}
 	}
 	for _, c := range [][2]string{{"POST", "/api/portal/email/send"}, {"POST", "/api/portal/email/accounts/" + account + "/sync"},
-		{"DELETE", "/api/portal/email/accounts/" + account}, {"GET", "/api/portal/email/messages/1"}} {
+		{"DELETE", "/api/portal/email/accounts/" + account}, {"PATCH", message}, {"DELETE", message}} {
 		if code := jobAsks(h, c[0], c[1]); code != http.StatusUnauthorized {
 			t.Error(c, code)
 		}

@@ -1971,7 +1971,13 @@
       "no_documents": "Aucun document ne correspond.",
       "file_match": "Le fichier {name} dit : {text}",
       "no_file_match": "J’ai regardé dans vos fichiers : aucun ne le dit ({count} lus).",
-      "file_search_part": "Seuls {read} fichiers sur {total} ont pu être lus."
+      "file_search_part": "Seuls {read} fichiers sur {total} ont pu être lus.",
+      "mail_match": "E-mail de {from} du {at}, {subject} : {text}",
+      "mail_file_match": "{name}, joint à l'e-mail de {from} du {at}, {subject} : {text}",
+      "no_mail_match": "Aucun de vos e-mails ne dit cela.",
+      "mail_unread": "Nouvel e-mail de {from} du {at}, {subject} : {text}",
+      "mail_waiting": "Sans réponse : e-mail de {from} du {at}, {subject} : {text}",
+      "no_mail_news": "Aucun nouvel e-mail, et aucun n'attend votre réponse."
     },
     "tool": {
       "find_person": "Comptes",
@@ -1999,7 +2005,9 @@
       "howto": "Comment utiliser OfficeMarmot",
       "my_features": "Vos fonctions",
       "documents": "vos documents",
-      "file_search": "recherche dans vos fichiers"
+      "file_search": "recherche dans vos fichiers",
+      "mail_search": "Lecture de vos e-mails",
+      "mail_news": "Recherche des nouveaux e-mails"
     },
     "value": {
       "chat": "messagerie",

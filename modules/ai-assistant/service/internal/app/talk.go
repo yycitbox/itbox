@@ -45,7 +45,7 @@ func said(system, question string, history []think.Turn) []message {
 func (a *App) talk(ctx context.Context, model Model, question string, history []think.Turn, today string, send func(any)) (bool, error) {
 	// Nor is a question about what is in the person's documents: a model has
 	// answered that it has no access to them.
-	if howWords.MatchString(question) || aboutAFile(question) || (docsAsked.MatchString(question) && docsWhen.MatchString(question)) {
+	if howWords.MatchString(question) || aboutAFile(question) || mailRead(question) != "" || (docsAsked.MatchString(question) && docsWhen.MatchString(question)) {
 		return false, nil
 	}
 	reply, err := a.generateAs(ctx, model.Tag, said(sortPrompt, question, history), sortTokens, map[string]any{

@@ -241,6 +241,10 @@ func (s *State) Handler() http.Handler {
 			s.download(w, r.URL.Query().Get("path"))
 			return
 		}
+		if parts := strings.Split(r.URL.Path, "/"); len(parts) == 8 && parts[3] == "email" && parts[6] == "files" {
+			s.attachment(w, parts[5], parts[7])
+			return
+		}
 		if portal {
 			page, status := s.staffPage(r)
 			w.Header().Set("Content-Type", "application/json")

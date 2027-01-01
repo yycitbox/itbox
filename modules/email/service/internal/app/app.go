@@ -75,6 +75,8 @@ var jobReads = []string{
 	"/api/portal/email/setup",
 	"/api/portal/email/accounts/{id}/folders",
 	"/api/portal/email/messages",
+	"/api/portal/email/messages/{id}",
+	"/api/portal/email/messages/{id}/files/{id}",
 }
 
 func (a *App) Handler() http.Handler {

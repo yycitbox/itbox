@@ -1,0 +1,58 @@
+package app
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"it-platform/ai/internal/fakeplatform"
+)
+
+// mailed is a member of staff with some mail.
+func mailed(t *testing.T) (*fixture, *fakeplatform.State) {
+	f, state := staffed(t)
+	f.a.Mail = f.a.Platform
+	state.Staff.Running["email"] = true
+	state.Staff.MailAccount = true
+	state.Staff.Mail = []fakeplatform.Letter{
+		{From: "Sara Lee", Addr: "sara@northwind.test", Subject: "Our offer", Date: "2026-12-29T09:00:00Z", Snippet: "Hello, as we discussed",
+			Text: "Hello, as we discussed.\n\nWe can deliver the chairs for 85 dollars each.\n\nLet us meet on Tuesday at 3pm to sign."},
+		{From: "Newsletter", Addr: "news@shop.test", Subject: "Weekly deals", Date: "2026-12-28T09:00:00Z", Seen: true, Text: "Everything for the office."},
+	}
+	return f, state
+}
+
+func TestAQuestionAboutMailReadsTheMailFirst(t *testing.T) {
+	f, _ := mailed(t)
+	f.replies = []string{`{"next":"answer","args":{},"text":""}`, "85 dollars each [1]."}
+	_, events := f.staffAsk("staff", "what price did Sara offer in her email?")
+	if kinds(events) != "facts opinion done" {
+		t.Fatal(kinds(events), events)
+	}
+	if said := fmt.Sprint(events[0]); !strings.Contains(said, "mail_match") || !strings.Contains(said, "85 dollars") {
+		t.Fatal(said)
+	}
+	// It was not taken for small talk, and the model had the message.
+	if !strings.Contains(f.sent[0], "85 dollars") {
+		t.Fatal(f.sent[0])
+	}
+}
+
+func TestWhatIsNewInMyMailReadsTheNews(t *testing.T) {
+	for _, q := range []string{"what's new in my mail?", "summarize my new emails", "which emails are waiting for my answer?"} {
+		f, _ := mailed(t)
+		f.replies = []string{`{"next":"answer","args":{},"text":""}`, "Sara made an offer [1]."}
+		_, events := f.staffAsk("staff", q)
+		if len(events) == 0 || events[0]["tool"] != "mail_news" {
+			t.Errorf("%q: %v", q, events)
+		}
+	}
+}
+
+func TestMailIsNotReadForOtherQuestions(t *testing.T) {
+	for _, q := range []string{"how do I connect my email?", "help me write an email asking for a day off", "ask your manager about leave"} {
+		if mailRead(q) != "" {
+			t.Error(q, mailRead(q))
+		}
+	}
+}

@@ -1971,7 +1971,13 @@
       "no_documents": "هیچ سندی پیدا نشد.",
       "file_match": "در فایل {name} نوشته شده: {text}",
       "no_file_match": "داخل فایل‌هایتان را گشتم؛ هیچ‌کدام چنین چیزی نمی‌گوید ({count} فایل خوانده شد).",
-      "file_search_part": "فقط {read} فایل از {total} فایل خوانده شد."
+      "file_search_part": "فقط {read} فایل از {total} فایل خوانده شد.",
+      "mail_match": "ایمیل {from} در {at}، {subject}: {text}",
+      "mail_file_match": "{name}، پیوست ایمیل {from} در {at}، {subject}: {text}",
+      "no_mail_match": "هیچ‌کدام از ایمیل‌های شما این را نمی‌گوید.",
+      "mail_unread": "ایمیل تازه از {from} در {at}، {subject}: {text}",
+      "mail_waiting": "هنوز پاسخ داده نشده: ایمیل {from} در {at}، {subject}: {text}",
+      "no_mail_news": "ایمیل تازه‌ای نیست و هیچ‌کدام منتظر پاسخ شما نیست."
     },
     "tool": {
       "find_person": "حساب‌ها",
@@ -1999,7 +2005,9 @@
       "howto": "روش کار با OfficeMarmot",
       "my_features": "امکانات شما",
       "documents": "اسناد شما",
-      "file_search": "جست‌وجو داخل فایل‌های شما"
+      "file_search": "جست‌وجو داخل فایل‌های شما",
+      "mail_search": "خواندن ایمیل‌های شما",
+      "mail_news": "جست‌وجوی ایمیل تازه"
     },
     "value": {
       "chat": "گفتگو",

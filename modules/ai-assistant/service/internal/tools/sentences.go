@@ -24,7 +24,7 @@ var codes = []string{
 	"wiki_page", "no_wiki_page", "file_found", "no_file_found", "search_partial", "event", "no_events", "event_all_day", "no_event_words",
 	"my_task", "my_task_no_date", "no_tasks", "contact", "no_contact", "feature_ready", "feature_off", "feature_denied",
 	"howto", "howto_off", "no_howto", "no_past_events",
-	"file_match", "no_file_match", "file_search_part", "wiki_list", "no_wiki_pages", "folder_list", "folder_empty", "recent_list", "no_recent_list", "trash_list", "no_trash_list", "file_close", "contact_list", "no_contacts", "contact_close", "my_boards", "board_task", "board_task_no_date", "no_board_task", "you_are", "chat_message", "no_chat_message", "chat_unread", "no_unread", "no_mail_account", "no_mail", "mail", "mail_new", "meeting", "no_meetings", "my_extension", "no_extension", "extensions",
+	"file_match", "no_file_match", "file_search_part", "wiki_list", "no_wiki_pages", "folder_list", "folder_empty", "recent_list", "no_recent_list", "trash_list", "no_trash_list", "file_close", "contact_list", "no_contacts", "contact_close", "my_boards", "board_task", "board_task_no_date", "no_board_task", "you_are", "chat_message", "no_chat_message", "chat_unread", "no_unread", "no_mail_account", "no_mail", "mail", "mail_new", "mail_match", "mail_file_match", "no_mail_match", "mail_unread", "mail_waiting", "no_mail_news", "meeting", "no_meetings", "my_extension", "no_extension", "extensions",
 	"document", "document_today", "document_part", "document_kind", "document_big", "document_scan", "document_damaged", "document_unread", "document_more", "no_documents",
 }
 
@@ -121,6 +121,12 @@ var sentences = map[string]string{
 	"folder_list":        "Folder {folder}: {names}.",
 	"folder_empty":       "Folder {folder} is empty.",
 	"file_match":         "The file {name} says: {text}",
+	"mail_match":         "Email from {from} on {at}, {subject}, says: {text}",
+	"mail_file_match":    "The file {name}, attached to the email from {from} on {at}, {subject}, says: {text}",
+	"no_mail_match":      "No email of yours says that.",
+	"mail_unread":        "New unread email from {from} on {at}, {subject}: {text}",
+	"mail_waiting":       "Email not answered yet, from {from} on {at}, {subject}: {text}",
+	"no_mail_news":       "No new email, and none waiting for your answer.",
 	"no_file_match":      "Looking inside your files, none of your files says that ({count} read).",
 	"file_search_part":   "Only {read} of {total} files could be read.",
 	"recent_list":        "Your newest files: {names}.",
