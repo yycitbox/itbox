@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { showDark } from './darkMode'
 import { t } from './i18n'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useAuthStore } from './stores/auth'
 import { usePortalStore } from './stores/portal'
 import { usePortalModulesStore } from './stores/portalModules'
 import { useChatStore } from './stores/chat'
+import { useMailNoticeStore } from './stores/mailNotice'
 import { useThemeStore } from './stores/theme'
 import { useRoute, useRouter } from 'vue-router'
 import { signedOut } from './session'
@@ -16,6 +17,7 @@ const auth = useAuthStore()
 const portal = usePortalStore()
 const portalModules = usePortalModulesStore()
 const chat = useChatStore()
+const mailNotice = useMailNoticeStore()
 const themeStore = useThemeStore()
 
 const route = useRoute()
@@ -73,6 +75,26 @@ watch(
   },
 )
 
+// New mail is looked for while someone is signed in, on whatever page.
+let mailTimer: ReturnType<typeof setInterval> | undefined
+const checkMail = () => {
+  if (portal.username && portalModules.modules.email) void mailNotice.check(portal.username, route.name === 'portal-mail')
+}
+watch(
+  () => [portal.username, portalModules.modules.email, route.name] as const,
+  ([username, installed]) => {
+    clearInterval(mailTimer)
+    if (!username || !installed) {
+      mailNotice.dot = false
+      return
+    }
+    checkMail()
+    mailTimer = setInterval(checkMail, 60_000)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => clearInterval(mailTimer))
+
 // Unread chat count in the browser tab's title, e.g. "(3) OfficeMarmot" — the
 // one place you can see it while working in another tab.
 watch(
@@ -119,6 +141,7 @@ async function handleLogout() {
         </router-link>
         <router-link v-if="portalModules.modules.email" :to="{ name: 'portal-mail' }">
           <Icon name="mail" :size="16" /> {{ t('nav.mail') }}
+          <span v-if="mailNotice.dot" class="nav-badge" :aria-label="t('nav.unread')"></span>
         </router-link>
         <router-link v-if="portalModules.modules.chat" :to="{ name: 'portal-chat' }">
           <Icon name="chat" :size="16" /> {{ t('nav.chat') }}

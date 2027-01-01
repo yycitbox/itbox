@@ -19,6 +19,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -199,6 +200,8 @@ type fixture struct {
 	api  *httptest.Server
 	mail *mailServers
 }
+
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }
 
 func newFixture(t *testing.T) *fixture {
 	t.Helper()

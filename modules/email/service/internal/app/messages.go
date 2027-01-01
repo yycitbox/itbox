@@ -47,6 +47,14 @@ func (a *App) folders(r *http.Request, user string) (any, error) {
 	return out, err
 }
 
+// unread says when the newest unread inbox message was sent, for the dot in the
+// side menu: the browser knows what it has already shown.
+func (a *App) unread(r *http.Request, user string) (any, error) {
+	var newest *time.Time
+	err := a.DB.QueryRow(r.Context(), `SELECT max(m.sent_at)`+mine+`WHERE a.username = $1 AND f.role = 'inbox' AND NOT m.seen`, user).Scan(&newest)
+	return map[string]any{"newest": newest}, err
+}
+
 type summary struct {
 	ID        int64     `json:"id"`
 	AccountID int64     `json:"account_id"`

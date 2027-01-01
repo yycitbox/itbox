@@ -86,6 +86,7 @@ func (a *App) Handler() http.Handler {
 		mux.HandleFunc(method+" "+portal+path, a.employee(h))
 	}
 	emp("GET /setup", a.setup)
+	emp("GET /unread", a.unread)
 	emp("POST /accounts", a.connect)
 	emp("PUT /accounts/{id}", a.updateAccount)
 	emp("DELETE /accounts/{id}", a.removeAccount)
