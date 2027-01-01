@@ -216,7 +216,7 @@ Modules currently in the catalog:
 | `network-devices` | implemented — watches the office LAN (arp-scan in a host-network container, handing results to the web half through a file) and lists every device that has connected; unapproved ones show as New and alert after ten minutes |
 | `voip` | implemented — feature module, office phone system (Asterisk): extensions, a main number that rings a group, one SIP outside line, voicemail, call log — all managed from our own panel; employees get their phone setup + a directory in the portal |
 | `office` | implemented — edit Word, Excel and PowerPoint files from the portal Files page, together, via ONLYOFFICE (needs `fileshare-webdav`); saved back to the share once a minute |
-| `email` | implemented — read and send company email bought from an outside provider (Migadu, Zoho Mail, Atriomail or any IMAP/SMTP one) (needs `ldap-openldap`; see [Email](#email)). Not yet tried against a real provider account, so it is **hidden** from the Module Store (`hidden: true` in its manifest) |
+| `email` | implemented — read and send company email bought from an outside provider (Migadu, Zoho Mail, Atriomail or any IMAP/SMTP one) (needs `ldap-openldap`; see [Email](#email)). Tried with a personal Gmail account, but not yet with Migadu, Zoho Mail or Atriomail, so it is still **hidden** from the Module Store (`hidden: true` in its manifest) |
 
 **Why Garage, not MinIO:** MinIO was the original pick, but its
 community edition's web console was stripped out in mid-2025 and the
@@ -1100,6 +1100,13 @@ of each connected mailbox on this server.
   sends. With the light model, summaries have been good but replies and facts
   are sometimes wrong, more so in Persian.
 
+**Connecting a mailbox.** The newest 200 messages of the inbox, Sent and Drafts
+are copied first, then everything older, with the archive (Gmail's "All Mail")
+last. A bar on the Mail page shows how far the copy is, and new mail keeps
+arriving while it runs. Gmail's "Important" and "Starred" are not copied, as
+they only repeat other messages. A mailbox with about 2,800 copies took around
+20 minutes.
+
 | Provider | Manage from OfficeMarmot | Note |
 |---|---|---|
 | Migadu | yes | list answers in their API are assumed, not yet checked |
@@ -1116,8 +1123,12 @@ Neither is backed up, and database backups leave mail out: after restoring onto
 a new server, people enter their mail password again (and the admin the API
 key), and the mail is copied from the provider again.
 
-Google and Microsoft mailboxes (they need OAuth), shared mailboxes, mail rules
-and conversation threading are not supported.
+A Gmail mailbox can be connected as "Other" (`imap.gmail.com` 993,
+`smtp.gmail.com` 465) with an [app password](https://myaccount.google.com/apppasswords),
+which needs two-step verification. Connecting, receiving, sending and attachments
+were tried this way with a personal account. Signing in with Google (OAuth),
+Microsoft mailboxes, shared mailboxes, mail rules and conversation threading are
+not supported.
 
 ## Licence
 
