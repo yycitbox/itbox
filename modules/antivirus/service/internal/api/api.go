@@ -47,25 +47,26 @@ func (a *App) Handler() http.Handler {
 		events, err := a.Store.Events(r.Context())
 		return map[string]any{"events": append([]store.Event{}, events...)}, err
 	}))
-	mux.HandleFunc("POST "+prefix+"/quarantine/{id}/restore", a.admin(a.item(func(r *http.Request, id int64, who string) error {
-		return a.Store.Restore(r.Context(), id, a.Share, who)
+	mux.HandleFunc("POST "+prefix+"/quarantine/{id}/restore", a.admin(a.item(func(r *http.Request, id int64, who string) (any, error) {
+		path, err := a.Store.Restore(r.Context(), id, a.Share, who)
+		return map[string]string{"path": path}, err
 	})))
-	mux.HandleFunc("DELETE "+prefix+"/quarantine/{id}", a.admin(a.item(func(r *http.Request, id int64, who string) error {
-		return a.Store.Delete(r.Context(), id, who)
+	mux.HandleFunc("DELETE "+prefix+"/quarantine/{id}", a.admin(a.item(func(r *http.Request, id int64, who string) (any, error) {
+		if err := a.Store.Delete(r.Context(), id, who); err != nil {
+			return nil, err
+		}
+		return nil, errNoContent
 	})))
 	return mux
 }
 
-func (a *App) item(do func(*http.Request, int64, string) error) func(*http.Request, string) (any, error) {
+func (a *App) item(do func(*http.Request, int64, string) (any, error)) func(*http.Request, string) (any, error) {
 	return func(r *http.Request, who string) (any, error) {
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil {
 			return nil, store.ErrGone
 		}
-		if err := do(r, id, who); err != nil {
-			return nil, err
-		}
-		return nil, errNoContent
+		return do(r, id, who)
 	}
 }
 

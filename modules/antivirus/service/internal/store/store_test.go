@@ -67,8 +67,8 @@ func TestRestore(t *testing.T) {
 	root, dir := share(t)
 	path := "/alice/new folder/گزارش 100% #2.txt"
 	it := keep(t, s, path, "bad")
-	if err := s.Restore(ctx, it.ID, root, "admin"); err != nil {
-		t.Fatal(err)
+	if at, err := s.Restore(ctx, it.ID, root, "admin"); err != nil || at != path {
+		t.Fatal(at, err)
 	}
 	if got, err := os.ReadFile(filepath.Join(dir, path)); string(got) != "bad" {
 		t.Errorf("restored: %q %v", got, err)
@@ -85,18 +85,16 @@ func TestRestoreNeverOverwrites(t *testing.T) {
 	s, _ := setup(t)
 	root, dir := share(t)
 	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("newer"), 0o644)
+	os.WriteFile(filepath.Join(dir, "a (2).txt"), []byte("another"), 0o644)
 	it := keep(t, s, "/a.txt", "bad")
-	if err := s.Restore(ctx, it.ID, root, "admin"); !errors.Is(err, ErrExists) {
-		t.Errorf("got %v", err)
+	at, err := s.Restore(ctx, it.ID, root, "admin")
+	if err != nil || at != "/a (3).txt" {
+		t.Fatal(at, err)
 	}
-	if got, _ := os.ReadFile(filepath.Join(dir, "a.txt")); string(got) != "newer" {
-		t.Errorf("overwritten: %q", got)
-	}
-	if ok, _ := s.Allowed(ctx, "hash-bad"); ok {
-		t.Error("a failed restore must not allow the file")
-	}
-	if items, _ := s.List(ctx); len(items) != 1 {
-		t.Errorf("items: %+v", items)
+	for name, want := range map[string]string{"a.txt": "newer", "a (2).txt": "another", "a (3).txt": "bad"} {
+		if got, _ := os.ReadFile(filepath.Join(dir, name)); string(got) != want {
+			t.Errorf("%s: %q", name, got)
+		}
 	}
 }
 
@@ -105,7 +103,7 @@ func TestRestoreWithoutTheCopy(t *testing.T) {
 	root, _ := share(t)
 	it := keep(t, s, "/a.txt", "bad")
 	os.Remove(filepath.Join(s.Dir, it.File))
-	if err := s.Restore(ctx, it.ID, root, "admin"); !errors.Is(err, ErrGone) {
+	if _, err := s.Restore(ctx, it.ID, root, "admin"); !errors.Is(err, ErrGone) {
 		t.Errorf("got %v", err)
 	}
 	if err := s.Delete(ctx, it.ID, "admin"); err != nil {
@@ -119,7 +117,7 @@ func TestRestoreStaysInTheShare(t *testing.T) {
 	outside := t.TempDir()
 	os.Symlink(outside, filepath.Join(dir, "link"))
 	it := keep(t, s, "/link/a.txt", "bad")
-	if err := s.Restore(ctx, it.ID, root, "admin"); err == nil {
+	if _, err := s.Restore(ctx, it.ID, root, "admin"); err == nil {
 		t.Error("restored through a link")
 	}
 	if _, err := os.Stat(filepath.Join(outside, "a.txt")); err == nil {
@@ -151,5 +149,26 @@ func TestTrimAndPurge(t *testing.T) {
 	s.Purge(ctx, time.Now().Add(366*24*time.Hour))
 	if events, _ := s.Events(ctx); len(events) != 0 {
 		t.Errorf("after a year: %+v", events)
+	}
+}
+
+// Mapped drives and phones try a refused upload again and again.
+func TestTheSameFileAgainIsKeptAndToldOnce(t *testing.T) {
+	s, told := setup(t)
+	keep(t, s, "/a.exe", "bad")
+	keep(t, s, "/a.exe", "bad")
+	items, _ := s.List(ctx)
+	events, _ := s.Events(ctx)
+	if len(items) != 1 || len(events) != 1 || len(*told) != 1 {
+		t.Errorf("items %d, events %d, told %d", len(items), len(events), len(*told))
+	}
+	// Office saves differ each time: keep each, alert once an hour.
+	keep(t, s, "/a.exe", "bad again")
+	if items, _ := s.List(ctx); len(items) != 2 || len(*told) != 1 {
+		t.Errorf("new content: items %d, told %d", len(items), len(*told))
+	}
+	keep(t, s, "/b.exe", "bad")
+	if len(*told) != 2 {
+		t.Errorf("another file: told %d", len(*told))
 	}
 }

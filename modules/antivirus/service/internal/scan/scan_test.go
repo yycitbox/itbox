@@ -57,7 +57,7 @@ func TestCleanLeavesNothing(t *testing.T) {
 func TestInfectedIsKept(t *testing.T) {
 	s := setup(t)
 	body := strings.Repeat("x", 100<<10) + "TEST-VIRUS" + strings.Repeat("y", 100<<10)
-	if v := check(s, body); v.Verdict != "infected" || v.Threat != "Test.Virus" {
+	if v := check(s, body); v.Verdict != "infected" || v.Threat != "Test.Virus" || !v.Kept {
 		t.Fatalf("got %+v", v)
 	}
 	items, _ := s.Store.List(ctx)

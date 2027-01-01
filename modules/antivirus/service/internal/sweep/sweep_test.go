@@ -215,3 +215,79 @@ func TestAFileTheEngineNeverFinishesDoesNotStallTheSweep(t *testing.T) {
 		t.Error("mark did not move")
 	}
 }
+
+// Old programs, and anyone on purpose, can make names that are not text.
+func TestNamesThatAreNotTextDoNotStopTheSweep(t *testing.T) {
+	f := setup(t)
+	f.start()
+	f.write("a\xffb/in.exe", "TEST-VIRUS one")
+	f.write("x\xff.exe", "TEST-VIRUS two")
+	f.write("z.exe", "TEST-VIRUS three")
+	f.once()
+	if items, _ := f.s.Store.List(ctx); len(items) != 3 {
+		t.Errorf("items: %+v", items)
+	}
+	if f.mark() == "2000-01-01T00:00:00Z" {
+		t.Error("mark did not move")
+	}
+}
+
+// kills takes the engine down when given one particular file.
+type kills struct {
+	clamd.Engine
+	dead *bool
+}
+
+func (k kills) Scan(ctx context.Context, body io.Reader) (string, error) {
+	all, err := io.ReadAll(body)
+	if err != nil {
+		return "", err
+	}
+	if *k.dead || strings.Contains(string(all), "BOMB") {
+		*k.dead = true
+		return "", clamd.ErrUnavailable
+	}
+	return k.Engine.Scan(ctx, strings.NewReader(string(all)))
+}
+
+func (k kills) Version(ctx context.Context) (clamd.Version, error) {
+	if *k.dead {
+		return clamd.Version{}, clamd.ErrUnavailable
+	}
+	return k.Engine.Version(ctx)
+}
+
+func TestAFileThatKillsTheEngineIsGivenUpAfterTwice(t *testing.T) {
+	f := setup(t)
+	f.start()
+	f.write("a.zip", "BOMB")
+	f.write("b.exe", "TEST-VIRUS")
+	dead := false
+	f.s.Scanner.Engine = kills{f.s.Scanner.Engine, &dead}
+	for range 2 {
+		if err := f.s.Once(ctx); err == nil {
+			t.Fatal("the engine died: no error")
+		}
+		dead = false // restarted
+	}
+	f.once()
+	if f.exists("b.exe") || !f.exists("a.zip") || f.events("skipped") != 1 {
+		t.Errorf("b there %v, skipped %d", f.exists("b.exe"), f.events("skipped"))
+	}
+}
+
+func TestAnEngineThatIsJustDownBlamesNoFile(t *testing.T) {
+	f := setup(t)
+	f.start()
+	f.write("a.exe", "TEST-VIRUS")
+	dead := true
+	f.s.Scanner.Engine = kills{f.s.Scanner.Engine, &dead}
+	for range 3 {
+		f.s.Once(ctx)
+	}
+	dead = false
+	f.once()
+	if f.exists("a.exe") || f.events("skipped") != 0 {
+		t.Errorf("a there %v, skipped %d", f.exists("a.exe"), f.events("skipped"))
+	}
+}

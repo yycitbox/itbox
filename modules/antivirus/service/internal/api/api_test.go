@@ -72,7 +72,7 @@ func (f *fixture) call(method, path, session string) (int, map[string]any) {
 
 func (f *fixture) infect(path string) string {
 	f.t.Helper()
-	resp, err := http.Post(f.api.URL+"/scan", "application/octet-stream", strings.NewReader("TEST-VIRUS"))
+	resp, err := http.Post(f.api.URL+"/scan", "application/octet-stream", strings.NewReader("TEST-VIRUS "+path))
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -131,9 +131,10 @@ func TestRestoreAndDelete(t *testing.T) {
 	f := setup(t)
 	item := f.infect("/a.txt")
 	os.WriteFile(filepath.Join(f.dir, "a.txt"), []byte("newer"), 0o644)
-	if code, body := f.call("POST", item+"/restore", "good"); code != 409 || body["detail"] != "A file with that name is already there." {
+	if code, body := f.call("POST", item+"/restore", "good"); code != 200 || body["path"] != "/a (2).txt" {
 		t.Errorf("exists: %d %v", code, body)
 	}
+	item = f.infect("/c.txt")
 	files, _ := f.store.List(ctx)
 	os.Remove(filepath.Join(f.store.Dir, files[0].File))
 	if code, body := f.call("POST", item+"/restore", "good"); code != 410 || body["detail"] != "The quarantined copy is no longer on this server." {
@@ -143,7 +144,7 @@ func TestRestoreAndDelete(t *testing.T) {
 		t.Errorf("delete: %d", code)
 	}
 	item = f.infect("/b.txt")
-	if code, _ := f.call("POST", item+"/restore", "good"); code != 204 {
+	if code, body := f.call("POST", item+"/restore", "good"); code != 200 || body["path"] != "/b.txt" {
 		t.Errorf("restore: %d", code)
 	}
 	if _, err := os.Stat(filepath.Join(f.dir, "b.txt")); err != nil {

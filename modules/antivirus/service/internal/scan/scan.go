@@ -25,7 +25,7 @@ type Verdict struct {
 	Verdict string `json:"verdict"` // clean, infected or unscanned
 	Threat  string `json:"threat,omitempty"`
 	Reason  string `json:"reason,omitempty"` // why unscanned: unavailable, rejected, too_big or error
-	Kept    bool   `json:"-"`                // an infected file has a copy in quarantine
+	Kept    bool   `json:"kept,omitempty"`   // an infected file has a copy in quarantine
 }
 
 type Source struct{ Kind, Path, User string }
@@ -108,10 +108,9 @@ func (s *Scanner) Check(ctx context.Context, src Source, r io.Reader) Verdict {
 		err = copied.err
 	}
 	log.Printf("scan: couldn't keep %s: %v", src.Path, err)
-	if err := s.Store.Record(ctx, store.Event{Kind: "infected", Path: src.Path, User: src.User, Threat: threat, Detail: "no copy kept"}); err != nil {
+	if err := s.Store.Report(ctx, it, "no copy kept"); err != nil {
 		log.Printf("scan: record: %v", err)
 	}
-	s.Store.Announce(it)
 	return found
 }
 
