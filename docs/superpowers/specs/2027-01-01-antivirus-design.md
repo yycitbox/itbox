@@ -38,8 +38,7 @@ engines need per-customer licences. Our service talks to the engine through one
 small interface (scan a stream, report version), so another can be added later.
 
 ## The module
-`modules/antivirus`, category security, requires `fileshare-webdav` and
-`ldap-openldap` (for the group and user names in reports).
+`modules/antivirus`, category security, requires `fileshare-webdav`.
 
 | Container | What | Network | Memory limit |
 |---|---|---|---|
@@ -81,6 +80,9 @@ written and synced and before the file gets a name:
    it would have replaced stays as it was.
 3. Anything else, including no answer within 60 seconds or no module installed:
    publish as today.
+
+The user is the WebDAV login. The web file browser writes with the admin login,
+so for those the path, not the user, says whose folder it was.
 
 This covers mapped drives, phones, the web file browser and Office saves. A
 ranged write is scanned as the whole resulting file. Copy and move add no new
