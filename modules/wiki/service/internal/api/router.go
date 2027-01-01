@@ -28,6 +28,12 @@ type Server struct {
 	DB *pgxpool.Pool
 }
 
+// What a scheduled job of the AI assistant may read (see auth/jobpass.go).
+var jobReads = []string{
+	"/api/portal/wiki/pages",
+	"/api/portal/wiki/passages",
+}
+
 func NewRouter(s *Server) http.Handler {
 	router := chi.NewMux()
 	api := humachi.New(router, huma.DefaultConfig("Wiki Module API", "1.0.0"))
@@ -48,7 +54,7 @@ func NewRouter(s *Server) http.Handler {
 	registerPermissions(api, s)
 	registerPassages(api, s)
 
-	return router
+	return auth.Jobs(s.DB, jobReads, router)
 }
 
 // internalError logs the real cause server-side and returns a generic 500
