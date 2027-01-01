@@ -10,6 +10,7 @@ import { factText, marks, type Fact } from '../../aiFacts'
 import ContactCard, { type Offer } from '../../components/ContactCard.vue'
 import JobCard from '../../components/JobCard.vue'
 import WikiCard, { type PageOffer } from '../../components/WikiCard.vue'
+import MailCard, { type MailOffer } from '../../components/MailCard.vue'
 import FileCard, { type FoundFile } from '../../components/FileCard.vue'
 import JobList from '../../components/JobList.vue'
 import { active, jobError, jobProblem, jobTime, useJobs, zone, type JobNote, type JobOffer } from '../../jobs'
@@ -22,7 +23,7 @@ import Icon from '../../components/Icon.vue'
 
 interface Source { path: string; title: string }
 interface Passage { page?: number; text: string }
-interface Turn { question: string; answer?: string; sources?: Source[]; passages?: Passage[]; partial?: boolean; problem?: string; contact?: Offer; plan?: Plan; request?: string; closed?: boolean; looked?: Looked; unsaved?: boolean; card?: string; job?: JobOffer; typed?: boolean; jobProblem?: string; scheduled?: JobNote; ran?: JobNote; web?: WebNote; byWeb?: boolean; page?: PageOffer; files?: FoundFile[] }
+interface Turn { question: string; answer?: string; sources?: Source[]; passages?: Passage[]; partial?: boolean; problem?: string; contact?: Offer; plan?: Plan; request?: string; closed?: boolean; looked?: Looked; unsaved?: boolean; card?: string; job?: JobOffer; typed?: boolean; jobProblem?: string; scheduled?: JobNote; ran?: JobNote; web?: WebNote; byWeb?: boolean; page?: PageOffer; files?: FoundFile[]; mail?: MailOffer }
 interface Looked { steps: string[]; facts: Fact[]; waiting?: boolean; unchecked?: boolean; general?: boolean }
 type Event =
   | { type: 'chat'; chat: number; title: string }
@@ -34,7 +35,7 @@ type Event =
   | { type: 'opinion'; text: string; unchecked?: boolean; general?: boolean }
   | { type: 'error'; code: 'model' | 'timeout' | WebProblem }
   | ({ type: 'web' } & WebNote)
-  | { type: 'offer'; contact?: Offer; plan?: Plan; page?: PageOffer; request: string }
+  | { type: 'offer'; contact?: Offer; plan?: Plan; page?: PageOffer; mail?: MailOffer; request: string }
   | { type: 'files'; files: FoundFile[] }
   | ({ type: 'job' } & JobOffer)
 
@@ -246,7 +247,7 @@ let missed = 0
 const onScreen = () => chats.list.find((c) => c.id === chats.current)
 // A card that still has something typed or chosen in it: saved ones have no
 // request left.
-const filling = () => turns.value.some((x) => x.job || ((x.contact || x.plan || x.page) && !x.closed && x.request !== undefined))
+const filling = () => turns.value.some((x) => x.job || ((x.contact || x.plan || x.page || x.mail) && !x.closed && x.request !== undefined))
 async function lookForResults() {
   const behind = () => onScreen()?.unseen || (!!missed && missed === chats.current)
   if (!jobs.list.some(active) && !behind()) return
@@ -329,6 +330,7 @@ function take(e: Event, turn: Turn) {
       turn.contact = e.contact
       turn.plan = e.plan
       turn.page = e.page
+      turn.mail = e.mail
       turn.request = e.request
       break
     case 'job':
@@ -578,6 +580,7 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
           <ContactCard v-else-if="x.contact && !x.closed" :offer="x.contact" class="bubble theirs" @cancel="x.closed = true" @saved="x.request = undefined" />
           <PlanCard v-else-if="x.plan && !x.closed" :offer="x.plan" :request="x.request ?? x.question" class="bubble theirs" @cancel="x.closed = true" @saved="x.request = undefined" />
           <WikiCard v-else-if="x.page && !x.closed" :offer="x.page" class="bubble theirs" @cancel="x.closed = true" @saved="x.request = undefined" />
+          <MailCard v-else-if="x.mail && !x.closed" :offer="x.mail" class="bubble theirs" @cancel="x.closed = true" @saved="x.request = undefined" />
           <div v-else-if="x.files || x.answer || x.problem || x.card || x.scheduled || x.looked?.facts.length || (busy && i === turns.length - 1)" class="theirs">
             <span class="avatar"><Icon name="assistant" :size="16" /></span>
             <div class="said">

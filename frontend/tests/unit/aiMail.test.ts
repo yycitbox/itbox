@@ -6,6 +6,7 @@ import { defineComponent, h } from 'vue'
 import { api } from '../../src/api/client'
 import Assistant from '../../src/views/portal/Assistant.vue'
 import Mail from '../../src/views/portal/Mail.vue'
+import MailCard from '../../src/components/MailCard.vue'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -57,4 +58,36 @@ it('opens the message named in the address of the Mail page', async () => {
   expect(w.get('article.message').text()).toContain('85 dollars each')
   expect(w.findAll('select').map((s) => (s.element as HTMLSelectElement).value)).toContain('3')
   w.unmount()
+})
+
+const offer = { to: 'ali@acme.test', subject: 'Meeting moved', text: 'Hello Ali', account: 3, reply_to: 7 }
+
+it('offers a mail that is sent only on Send', async () => {
+  const post = vi.spyOn(api, 'post').mockResolvedValue({})
+  const w = await assistant([{ type: 'offer', mail: offer, request: 'tell Ali' }], 'tell Ali the meeting moves')
+  const card = w.get('.mail-card')
+  expect(post).not.toHaveBeenCalled()
+  await card.get('textarea').setValue('Hello Ali, it moves to Monday.')
+  await card.get('form').trigger('submit')
+  await flushPromises()
+  expect(post).toHaveBeenCalledWith('/portal/email/send', {
+    account: 3, reply_to: 7, to: 'ali@acme.test', subject: 'Meeting moved', text: 'Hello Ali, it moves to Monday.', draft: false,
+  })
+  expect(card.text()).toContain('Message sent')
+})
+
+it('keeps what was typed when sending fails', async () => {
+  vi.spyOn(api, 'get').mockResolvedValue({ accounts: [{ id: 3, address: 'ann@acme.test' }] })
+  vi.spyOn(api, 'post').mockRejectedValue(new Error('down'))
+  const w = mount(MailCard, { props: { offer: { to: '', subject: '', text: 'Hi', account: 3, choices: ['a@x.test', 'b@x.test'] } }, global: { stubs: { RouterLink: RouterLinkStub } } })
+  await flushPromises()
+  // Nobody to send to yet.
+  expect(w.get('button[type=submit]').attributes('disabled')).toBeDefined()
+  expect(w.findAll('datalist option')).toHaveLength(2)
+  await w.get('input[type=text]').setValue('a@x.test')
+  await w.get('form').trigger('submit')
+  await flushPromises()
+  expect(w.find('[role=alert]').exists()).toBe(true)
+  expect((w.get('textarea').element as HTMLTextAreaElement).value).toBe('Hi')
+  expect(w.emitted('saved')).toBeUndefined()
 })

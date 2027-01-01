@@ -27,11 +27,12 @@ var pastWords = regexp.MustCompile(`(?i)\b(yesterday|last (week|month))\b.*\b(ca
 
 // offered is the card for a contact, event or task the message asks for.
 type offered struct {
-	Type    string `json:"type"` // offer
-	Contact any    `json:"contact,omitempty"`
-	Plan    any    `json:"plan,omitempty"`
-	Page    any    `json:"page,omitempty"`
-	Request string `json:"request"`
+	Type    string     `json:"type"` // offer
+	Contact any        `json:"contact,omitempty"`
+	Plan    any        `json:"plan,omitempty"`
+	Page    any        `json:"page,omitempty"`
+	Mail    *mailOffer `json:"mail,omitempty"`
+	Request string     `json:"request"`
 }
 
 func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
@@ -90,7 +91,13 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 	if _, typed := web.Query(asked); in.Web && !typed {
 		asked = "search the web for " + asked
 	}
-	if job, ok := offerJob(asked, in.Zone); ok && !in.NowOK {
+	// A mail to be written: who it is for is read here, before anything else
+	// can take the sentence for a job or an event.
+	var mail *mailOffer
+	if _, search := web.Query(in.Question); !search && !in.Web {
+		mail = a.mailFor(r, in.Question)
+	}
+	if job, ok := offerJob(asked, in.Zone); ok && !in.NowOK && mail == nil {
 		s, end := begin(w)
 		defer end()
 		s.send(job)
@@ -110,7 +117,7 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 		writing = err == nil && ok
 	}
 	// "search the web for meeting rooms" is no request to add a meeting.
-	if _, search := web.Query(in.Question); !search && !in.Web && !writing && (mightBeContact(text) || mightBePlan(text)) {
+	if _, search := web.Query(in.Question); !search && !in.Web && !writing && mail == nil && (mightBeContact(text) || mightBePlan(text)) {
 		card, err = a.offer(r, user, model.Tag, text, in.Today)
 		if errors.Is(err, errBusy) {
 			problem(w, http.StatusTooManyRequests, "busy")
@@ -169,6 +176,21 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 		}
 		rec.detail.Card = "wiki"
 		s.send(offered{Type: "offer", Page: page, Request: in.Question})
+		done()
+		return
+	}
+
+	if mail != nil {
+		if err := a.compose(ctx, model.Tag, in.Question, mail); err != nil {
+			if ctx.Err() == nil {
+				log.Printf("think: write mail: %v", err)
+				send(think.Event{Type: "error", Code: "model"})
+				done()
+			}
+			return
+		}
+		rec.detail.Card = "mail"
+		s.send(offered{Type: "offer", Mail: mail, Request: in.Question})
 		done()
 		return
 	}

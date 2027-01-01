@@ -2083,7 +2083,8 @@
       "contact": "Une fiche de contact était proposée ici. Redemandez pour avoir le formulaire.",
       "event": "Un événement était proposé ici. Redemandez pour avoir le formulaire.",
       "task": "Une tâche était proposée ici. Redemandez pour avoir le formulaire.",
-      "wiki": "Une fiche de page wiki a été proposée ici. Redemandez pour avoir le formulaire."
+      "wiki": "Une fiche de page wiki a été proposée ici. Redemandez pour avoir le formulaire.",
+      "mail": "Un e-mail a été proposé ici. Redemandez pour obtenir le formulaire."
     },
     "examples": {
       "wiki": "Que dit le wiki sur les congés ?",
@@ -2144,5 +2145,9 @@
     "saved": "Page créée.",
     "exists": "Une page de ce nom existe déjà à cet endroit. Changez le titre.",
     "failed": "Impossible de créer la page. Réessayez."
+  },
+  "mailCard": {
+    "new": "Nouvel e-mail : rien n'est envoyé avant que vous appuyiez sur Envoyer",
+    "reply": "Réponse : rien n'est envoyé avant que vous appuyiez sur Envoyer"
   }
 }

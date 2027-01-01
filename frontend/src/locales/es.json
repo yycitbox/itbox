@@ -2083,7 +2083,8 @@
       "contact": "Aquí se ofreció una ficha de contacto. Pídelo de nuevo para ver el formulario.",
       "event": "Aquí se ofreció un evento. Pídelo de nuevo para ver el formulario.",
       "task": "Aquí se ofreció una tarea. Pídelo de nuevo para ver el formulario.",
-      "wiki": "Aquí se ofreció una ficha de página de wiki. Vuelve a pedirlo para ver el formulario."
+      "wiki": "Aquí se ofreció una ficha de página de wiki. Vuelve a pedirlo para ver el formulario.",
+      "mail": "Aquí se ofreció un correo. Pídalo de nuevo para ver el formulario."
     },
     "examples": {
       "wiki": "¿Qué dice la wiki sobre las vacaciones?",
@@ -2144,5 +2145,9 @@
     "saved": "Página creada.",
     "exists": "Ya existe una página con ese nombre ahí. Cambia el título.",
     "failed": "No se pudo crear la página. Inténtalo de nuevo."
+  },
+  "mailCard": {
+    "new": "Correo nuevo: no se envía nada hasta que pulse Enviar",
+    "reply": "Respuesta: no se envía nada hasta que pulse Enviar"
   }
 }

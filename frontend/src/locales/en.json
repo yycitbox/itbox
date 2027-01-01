@@ -2083,7 +2083,8 @@
       "contact": "A contact card was offered here. Ask again to get the form.",
       "event": "An event card was offered here. Ask again to get the form.",
       "task": "A task card was offered here. Ask again to get the form.",
-      "wiki": "A wiki page card was offered here. Ask again to get the form."
+      "wiki": "A wiki page card was offered here. Ask again to get the form.",
+      "mail": "An email was offered here. Ask again to get the form."
     },
     "examples": {
       "wiki": "What does the wiki say about leave?",
@@ -2144,5 +2145,9 @@
     "saved": "Page created.",
     "exists": "A page with this name already exists there. Change the title.",
     "failed": "Couldn’t create the page. Try again."
+  },
+  "mailCard": {
+    "new": "New email — nothing is sent until you press Send",
+    "reply": "Reply — nothing is sent until you press Send"
   }
 }
