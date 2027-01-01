@@ -87,6 +87,7 @@ withDefaults(defineProps<{ name: string; size?: number }>(), { size: 18 })
     <template v-else-if="name === 'copy'"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 012-2h8" /></template>
     <template v-else-if="name === 'check'"><path d="m5 13 4 4L19 7" /></template>
     <template v-else-if="name === 'edit'"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" /></template>
+    <template v-else-if="name === 'clock'"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></template>
     <template v-else-if="name === 'trash'"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13" /></template>
     <template v-else-if="name === 'file'"><path d="M6 3h8l4 4v14H6zM14 3v4h4" /></template>
     <template v-else-if="name === 'folder'">

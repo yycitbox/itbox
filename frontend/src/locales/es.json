@@ -2061,5 +2061,42 @@
     "working": "Esta pregunta aún se está respondiendo. Vuelve a abrir el chat en un momento.",
     "greeting": "¿En qué puedo ayudarte, {name}?",
     "disclaimer": "El asistente puede equivocarse. Comprueba lo importante."
+  },
+  "jobs": {
+    "new": "Trabajo para más tarde",
+    "task": "Qué hacer",
+    "date": "Fecha",
+    "time": "Hora",
+    "daily": "Cada día",
+    "everyDay": "cada día",
+    "confirm": "Confirmar",
+    "now": "Responder ahora",
+    "schedule": "Programar",
+    "scheduled": "Programado para {when}",
+    "ran": "Trabajo programado, ejecutado {when}",
+    "mine": "Mis trabajos",
+    "back": "Volver al chat",
+    "none": "Todavía no hay trabajos.",
+    "stop": "Detener",
+    "last": "última vez {when}",
+    "newAnswer": "Respuesta nueva",
+    "state": {
+      "waiting": "En espera",
+      "working": "En curso",
+      "done": "Hecho",
+      "stopped": "Detenido",
+      "error": "Falló"
+    },
+    "problem": {
+      "too_many": "Ya tienes 10 trabajos en espera. Detén o elimina uno.",
+      "past": "Esa hora ya pasó.",
+      "too_small": "Los trabajos necesitan un modelo más grande. Pídelo a tu administrador.",
+      "not_ready": "El asistente no estaba listo.",
+      "no_access": "Ya no tienes permiso para ejecutarlo.",
+      "timeout": "Tardó demasiado y se detuvo.",
+      "model": "El modelo no pudo responder.",
+      "interrupted": "Un reinicio lo interrumpió. Pídelo otra vez.",
+      "other": "No se pudo programar. Inténtalo de nuevo."
+    }
   }
 }

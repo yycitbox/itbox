@@ -4,7 +4,7 @@ import { reactive } from 'vue'
 import { api } from './api/client'
 import type { Fact, Finding } from './aiFacts'
 
-export interface Chat { id: number; title: string; file?: string; updated: string }
+export interface Chat { id: number; title: string; file?: string; updated: string; unseen?: boolean }
 export interface SavedDetail {
   facts?: Fact[]
   quick?: Finding[]
@@ -16,6 +16,7 @@ export interface SavedDetail {
   general?: boolean
   code?: string
   card?: string
+  job?: { run_at: string; daily?: boolean }
 }
 export interface SavedMessage { id: number; question: string; answer: string; detail: SavedDetail; state: 'working' | 'done' | 'stopped' | 'error'; created: string }
 
@@ -40,6 +41,20 @@ export function useChats(base: '/portal/ai/chats' | '/ai/chats') {
       } catch {
         // Without the list the assistant still answers.
       }
+    },
+    // The newest page again, keeping what older pages brought.
+    async refresh() {
+      try {
+        const res = await api.get<{ chats: Chat[] }>(`${base}?offset=0`)
+        const found = res.chats ?? []
+        chats.list = [...found, ...chats.list.filter((c) => !found.some((x) => x.id === c.id))]
+      } catch {
+        // The next look tries again.
+      }
+    },
+    seen(id: number) {
+      const chat = chats.list.find((c) => c.id === id)
+      if (chat) chat.unseen = false
     },
     async open(id: number) {
       return api.get<{ chat: Chat; messages: SavedMessage[] }>(`${base}/${id}`)

@@ -2061,5 +2061,42 @@
     "working": "This question is still being answered. Open the chat again in a moment.",
     "greeting": "How can I help, {name}?",
     "disclaimer": "The assistant can be wrong. Check what matters."
+  },
+  "jobs": {
+    "new": "Job for later",
+    "task": "What to do",
+    "date": "Date",
+    "time": "Time",
+    "daily": "Every day",
+    "everyDay": "every day",
+    "confirm": "Confirm",
+    "now": "Answer now",
+    "schedule": "Schedule",
+    "scheduled": "Scheduled for {when}",
+    "ran": "Scheduled job, run {when}",
+    "mine": "My jobs",
+    "back": "Back to chat",
+    "none": "No jobs yet.",
+    "stop": "Stop",
+    "last": "last run {when}",
+    "newAnswer": "New answer",
+    "state": {
+      "waiting": "Waiting",
+      "working": "Working",
+      "done": "Done",
+      "stopped": "Stopped",
+      "error": "Failed"
+    },
+    "problem": {
+      "too_many": "You already have 10 jobs waiting. Stop or delete one first.",
+      "past": "That time has passed.",
+      "too_small": "Jobs need a larger model. Ask your administrator.",
+      "not_ready": "The assistant wasn’t ready.",
+      "no_access": "You are no longer allowed to run this.",
+      "timeout": "It took too long and was stopped.",
+      "model": "The model could not answer.",
+      "interrupted": "A restart interrupted it. Ask again.",
+      "other": "It could not be scheduled. Try again."
+    }
   }
 }

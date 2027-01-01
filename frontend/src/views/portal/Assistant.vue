@@ -8,6 +8,9 @@ import PlanCard, { type Plan } from '../../components/PlanCard.vue'
 import { today } from '../../tasks'
 import { factText, marks, type Fact } from '../../aiFacts'
 import ContactCard, { type Offer } from '../../components/ContactCard.vue'
+import JobCard from '../../components/JobCard.vue'
+import JobList from '../../components/JobList.vue'
+import { active, jobError, jobProblem, jobTime, useJobs, zone, type JobNote, type JobOffer } from '../../jobs'
 import ChatList from '../../components/ChatList.vue'
 import AnswerText from '../../components/AnswerText.vue'
 import { copyText, useChats, type SavedMessage } from '../../chats'
@@ -17,7 +20,7 @@ import Icon from '../../components/Icon.vue'
 
 interface Source { path: string; title: string }
 interface Passage { page?: number; text: string }
-interface Turn { question: string; answer?: string; sources?: Source[]; passages?: Passage[]; partial?: boolean; problem?: string; contact?: Offer; plan?: Plan; request?: string; closed?: boolean; looked?: Looked; unsaved?: boolean; card?: string }
+interface Turn { question: string; answer?: string; sources?: Source[]; passages?: Passage[]; partial?: boolean; problem?: string; contact?: Offer; plan?: Plan; request?: string; closed?: boolean; looked?: Looked; unsaved?: boolean; card?: string; job?: JobOffer; typed?: boolean; jobProblem?: string; scheduled?: JobNote; ran?: JobNote }
 interface Looked { steps: string[]; facts: Fact[]; waiting?: boolean; unchecked?: boolean; general?: boolean }
 type Event =
   | { type: 'chat'; chat: number; title: string }
@@ -29,6 +32,7 @@ type Event =
   | { type: 'opinion'; text: string; unchecked?: boolean; general?: boolean }
   | { type: 'error'; code: 'model' | 'timeout' }
   | { type: 'offer'; contact?: Offer; plan?: Plan; request: string }
+  | ({ type: 'job' } & JobOffer)
 
 // Opened from the Files page, or in a chat begun there, the questions are
 // about that one file.
@@ -40,6 +44,8 @@ const file = computed(() => chatFile.value || query('file'))
 const fileName = computed(() => file.value.split('/').pop() ?? '')
 
 const chats = useChats('/portal/ai/chats')
+const jobs = useJobs()
+const showJobs = ref(false)
 const portalModules = usePortalModulesStore()
 const portal = usePortalStore()
 const title = computed(() => chats.list.find((c) => c.id === chats.current)?.title ?? t('assistant.title'))
@@ -80,6 +86,7 @@ function leave() {
   problem.value = ''
   copied.value = -1
   listOpen.value = false
+  showJobs.value = false
 }
 
 // The open chat is in the address, so a reload keeps it and Back goes to the
@@ -105,11 +112,14 @@ async function openChat(id: number) {
   // Clicking the chat on screen must not cut off its answer.
   if (id === chats.current && turns.value.length) {
     listOpen.value = false
+    showJobs.value = false
+    chats.seen(id)
     return
   }
   leave()
   const mine = shown
   chats.current = id
+  chats.seen(id)
   turns.value = []
   address(id, 'push')
   try {
@@ -143,6 +153,7 @@ async function remove(id: number) {
     return
   }
   if (open) fresh()
+  jobs.load() // its jobs went with it
 }
 async function rename(id: number, title: string) {
   try {
@@ -155,9 +166,16 @@ async function rename(id: number, title: string) {
 function turnFrom(m: SavedMessage): Turn {
   const d = m.detail ?? {}
   const turn: Turn = { question: m.question, answer: m.answer || undefined, sources: d.sources, passages: d.passages, partial: d.partial, card: d.card }
+  if (d.job) {
+    if (d.card === 'job') {
+      turn.scheduled = d.job
+      turn.card = undefined
+    } else turn.ran = d.job
+  }
   if (d.facts?.length || d.general || d.unchecked) turn.looked = { steps: [], facts: d.facts ?? [], unchecked: d.unchecked, general: d.general }
   if (m.state === 'working') turn.problem = t('chats.working')
   else if (m.state === 'stopped') turn.problem = t('aiThink.stopped')
+  else if (d.job && ['no_access', 'not_ready', 'too_small'].includes(d.code ?? '')) turn.problem = jobProblem(d.code!)
   else if (d.code === 'no_facts') turn.problem = t('aiThink.noFacts')
   else if (d.code === 'nothing') turn.problem = t('assistant.nothingFound')
   else if (d.code === 'timeout') turn.problem = t('aiThink.errorTimeout')
@@ -205,8 +223,31 @@ async function copy(i: number, text: string) {
 }
 watch(question, grow)
 
+// While a job is waiting, look now and then for its answer.
+let looking: ReturnType<typeof setInterval> | undefined
+async function lookForResults() {
+  if (!jobs.list.some(active)) return
+  await Promise.all([chats.refresh(), jobs.load()])
+  const open = chats.list.find((c) => c.id === chats.current)
+  // The open chat shows its new answer, unless a card in it is being filled in.
+  if (!open?.unseen || busy.value || turns.value.some((x) => (x.contact || x.plan || x.job) && !x.closed && !x.scheduled)) return
+  const mine = shown
+  try {
+    const found = await chats.open(open.id)
+    if (mine !== shown || busy.value) return
+    chats.seen(open.id)
+    turns.value = found.messages.map(turnFrom)
+    scroll()
+  } catch {
+    // The dot stays, and opening the chat reads it.
+  }
+}
+onBeforeUnmount(() => clearInterval(looking))
+
 onMounted(async () => {
   chats.load()
+  jobs.load()
+  looking = setInterval(lookForResults, 30_000)
   if (Number(query('chat'))) openChat(Number(query('chat')))
   try {
     const status = await api.get<{ ready: boolean; think?: boolean; contacts?: boolean; calendar?: boolean; tasks?: boolean }>('/portal/ai/status')
@@ -256,6 +297,9 @@ function take(e: Event, turn: Turn) {
       turn.contact = e.contact
       turn.plan = e.plan
       turn.request = e.request
+      break
+    case 'job':
+      turn.job = { task: e.task, run_at: e.run_at, daily: e.daily }
   }
 }
 
@@ -266,7 +310,7 @@ const waitingCard = () => turns.value.slice(0, -1).reverse().find((x) => (x.cont
 // Which chat the next question belongs to.
 const inChat = () => (chats.current ? { chat: chats.current } : {})
 
-async function lookThrough(text: string, turn: Turn) {
+async function lookThrough(text: string, turn: Turn, now = false) {
   turn.looked = { steps: [], facts: [] }
   const mine = shown
   const waiting = waitingCard()
@@ -274,7 +318,7 @@ async function lookThrough(text: string, turn: Turn) {
   stopper = new AbortController()
   const signal = stopper.signal
   try {
-    await api.stream<Event>('/portal/ai/think', { question: text, today: today(), ...inChat(), ...(waiting ? { pending: waiting.request } : {}) }, (e) => {
+    await api.stream<Event>('/portal/ai/think', { question: text, today: today(), zone: zone(), ...(now ? { now_ok: true } : {}), ...inChat(), ...(waiting ? { pending: waiting.request } : {}) }, (e) => {
       if (mine !== shown) return
       if (e.type === 'done') done = true
       else {
@@ -357,6 +401,66 @@ async function ask() {
   }
 }
 
+async function answerNow(turn: Turn) {
+  if (busy.value) return
+  turn.job = undefined
+  const mine = shown
+  busy.value = true
+  try {
+    await lookThrough(turn.question, turn, true)
+  } catch (e) {
+    if (mine !== shown) return
+    if (gone(e)) lost(chats.current)
+    else turn.problem = why(e)
+  } finally {
+    if (mine === shown) {
+      busy.value = false
+      scroll()
+    }
+  }
+}
+
+// The Schedule button: for a sentence the assistant did not read a time in.
+function schedule() {
+  const text = question.value.trim()
+  if (!text || busy.value) return
+  turns.value.push({ question: text, job: { task: text, run_at: '', daily: false }, typed: true })
+  question.value = ''
+  scroll()
+}
+
+async function confirmJob(turn: Turn, job: JobOffer) {
+  const mine = shown
+  turn.jobProblem = undefined
+  try {
+    const res = await jobs.add({ ...job, chat: chats.current })
+    if (mine !== shown) return
+    turn.job = undefined
+    turn.question = job.task
+    turn.scheduled = { run_at: job.run_at, daily: job.daily }
+    chats.started(res.chat, res.title)
+    address(res.chat)
+    jobs.load()
+  } catch (e) {
+    if (mine !== shown) return
+    if (gone(e)) lost(chats.current)
+    else turn.jobProblem = jobError(e)
+  }
+}
+
+function cancelJob(turn: Turn) {
+  if (turn.typed) question.value ||= turn.question
+  turns.value = turns.value.filter((x) => x !== turn)
+}
+
+async function changeJob(what: 'stop' | 'remove', id: number) {
+  try {
+    await jobs[what](id)
+  } catch {
+    problem.value = t('assistant.failed')
+  }
+}
+
 // A whole page is for the model; the reader gets its start and the link.
 function short(f: Fact): string {
   const text = f.params?.text
@@ -385,7 +489,11 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
       @rename="rename"
       @remove="remove"
       @older="chats.older()"
-    />
+    >
+      <button type="button" class="secondary my-jobs" @click="showJobs = true; listOpen = false">
+        <Icon name="clock" :size="16" /> {{ t('jobs.mine') }}
+      </button>
+    </ChatList>
     <section class="talk">
       <header class="bar">
         <button type="button" class="secondary toggle" :aria-expanded="listOpen" @click="listOpen = !listOpen">{{ t('chats.title') }}</button>
@@ -399,7 +507,10 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
       <p v-if="ready === false" class="column" role="status">{{ t('assistant.notReady') }}</p>
       <p v-if="problem" role="alert" class="column error-message">{{ problem }}</p>
 
-      <div ref="log" class="log" aria-live="polite">
+      <div v-if="showJobs" class="log">
+        <JobList class="column" :jobs="jobs.list" @close="showJobs = false" @open="openChat" @stop="changeJob('stop', $event)" @remove="changeJob('remove', $event)" />
+      </div>
+      <div v-show="!showJobs" ref="log" class="log" aria-live="polite">
         <div v-if="!turns.length" class="empty column">
           <span class="avatar big"><Icon name="assistant" :size="26" /></span>
           <h2>{{ t('chats.greeting', { name: portal.username ?? '' }) }}</h2>
@@ -409,14 +520,19 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
           </div>
         </div>
         <div v-for="(x, i) in turns" :key="i" class="turn column">
+          <p v-if="x.ran" class="note ran">{{ t('jobs.ran', { when: jobTime(x.ran.run_at) }) }}</p>
           <p class="bubble mine" dir="auto">{{ x.question }}</p>
-          <ContactCard v-if="x.contact && !x.closed" :offer="x.contact" class="bubble theirs" @cancel="x.closed = true" @saved="x.request = undefined" />
+          <JobCard v-if="x.job" :offer="x.job" :able="think" :typed="x.typed" :problem="x.jobProblem" class="bubble theirs" @confirm="confirmJob(x, $event)" @cancel="cancelJob(x)" @now="answerNow(x)" />
+          <ContactCard v-else-if="x.contact && !x.closed" :offer="x.contact" class="bubble theirs" @cancel="x.closed = true" @saved="x.request = undefined" />
           <PlanCard v-else-if="x.plan && !x.closed" :offer="x.plan" :request="x.request ?? x.question" class="bubble theirs" @cancel="x.closed = true" @saved="x.request = undefined" />
-          <div v-else-if="x.answer || x.problem || x.card || x.looked?.facts.length || (busy && i === turns.length - 1)" class="theirs">
+          <div v-else-if="x.answer || x.problem || x.card || x.scheduled || x.looked?.facts.length || (busy && i === turns.length - 1)" class="theirs">
             <span class="avatar"><Icon name="assistant" :size="16" /></span>
             <div class="said">
             <AnswerText v-if="x.answer" :text="x.answer" />
             <p v-if="x.card" class="note">{{ t(`chats.card.${x.card}`) }}</p>
+            <p v-if="x.scheduled" class="note">
+              {{ t('jobs.scheduled', { when: jobTime(x.scheduled.run_at) }) }}<template v-if="x.scheduled.daily"> · {{ t('jobs.everyDay') }}</template>
+            </p>
             <p v-if="x.problem">{{ x.problem }}</p>
             <template v-if="busy && i === turns.length - 1">
               <p role="status" class="thinking"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>{{ x.looked?.waiting ? t('aiThink.waiting') : x.looked ? t('aiThink.looking') : file ? t('assistant.readingFile') : t('assistant.working') }}</p>
@@ -471,6 +587,7 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
             :placeholder="t('assistant.question')"
             @keydown.enter.exact.prevent="ask"
           ></textarea>
+          <button v-if="!file && ready" type="button" class="round secondary schedule" :aria-label="t('jobs.schedule')" :title="t('jobs.schedule')" :disabled="busy || !question.trim()" @click="schedule"><Icon name="clock" :size="18" /></button>
           <button v-if="busy && think && !file" type="button" class="round stop" :aria-label="t('aiThink.stop')" :title="t('aiThink.stop')" @click="stopper?.abort()"><Icon name="stop" :size="18" /></button>
           <button v-else type="submit" class="round" :aria-label="t('assistant.ask')" :title="t('assistant.ask')" :disabled="busy || !question.trim() || ready === false || (!file && ready === null)"><Icon name="send" :size="18" /></button>
         </div>

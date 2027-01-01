@@ -42,12 +42,13 @@ function remove(id: number) {
 <template>
   <nav class="chat-list" :aria-label="t('chats.title')">
     <button type="button" class="secondary new" @click="emit('new')"><Icon name="plus" :size="16" /> {{ t('chats.new') }}</button>
+    <slot />
     <template v-for="g in groups" :key="g.name">
       <h2>{{ g.name }}</h2>
       <ul>
         <li v-for="c in g.chats" :key="c.id">
           <div class="row" :class="{ current: c.id === current }">
-            <button type="button" class="open" :aria-current="c.id === current || undefined" dir="auto" @click="emit('open', c.id)">{{ c.title }}</button>
+            <button type="button" class="open" :aria-current="c.id === current || undefined" dir="auto" @click="emit('open', c.id)"><span v-if="c.unseen" class="new-answer" :title="t('jobs.newAnswer')" :aria-label="t('jobs.newAnswer')" role="img"></span>{{ c.title }}</button>
             <button type="button" class="more" :aria-expanded="menu === c.id" :aria-label="t('chats.options', { title: c.title })" @click="toggle(c.id)">⋯</button>
           </div>
           <div v-if="menu === c.id" class="menu">
@@ -147,6 +148,14 @@ ul {
   white-space: nowrap;
   text-overflow: ellipsis;
   display: block;
+}
+.new-answer {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.35rem;
+  border-radius: 50%;
+  background: var(--accent);
 }
 .current .open {
   font-weight: 600;

@@ -2061,5 +2061,42 @@
     "working": "La réponse à cette question est en cours. Rouvrez la discussion dans un instant.",
     "greeting": "Comment puis-je vous aider, {name} ?",
     "disclaimer": "L’assistant peut se tromper. Vérifiez ce qui compte."
+  },
+  "jobs": {
+    "new": "Tâche pour plus tard",
+    "task": "Que faire",
+    "date": "Date",
+    "time": "Heure",
+    "daily": "Chaque jour",
+    "everyDay": "chaque jour",
+    "confirm": "Confirmer",
+    "now": "Répondre maintenant",
+    "schedule": "Programmer",
+    "scheduled": "Programmé pour {when}",
+    "ran": "Tâche programmée, exécutée {when}",
+    "mine": "Mes tâches programmées",
+    "back": "Retour à la discussion",
+    "none": "Aucune tâche pour l’instant.",
+    "stop": "Arrêter",
+    "last": "dernière fois {when}",
+    "newAnswer": "Nouvelle réponse",
+    "state": {
+      "waiting": "En attente",
+      "working": "En cours",
+      "done": "Terminée",
+      "stopped": "Arrêtée",
+      "error": "Échec"
+    },
+    "problem": {
+      "too_many": "Vous avez déjà 10 tâches en attente. Arrêtez-en ou supprimez-en une.",
+      "past": "Cette heure est passée.",
+      "too_small": "Les tâches programmées demandent un modèle plus grand. Voyez votre administrateur.",
+      "not_ready": "L’assistant n’était pas prêt.",
+      "no_access": "Vous n’avez plus le droit de l’exécuter.",
+      "timeout": "Trop long : la tâche a été arrêtée.",
+      "model": "Le modèle n’a pas pu répondre.",
+      "interrupted": "Un redémarrage l’a interrompue. Redemandez.",
+      "other": "Impossible de la programmer. Réessayez."
+    }
   }
 }
