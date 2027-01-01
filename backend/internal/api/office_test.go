@@ -486,3 +486,17 @@ func TestOfficeDoesNotRetryASaveRefusedAsAVirus(t *testing.T) {
 		}
 	}
 }
+
+// With no copy in quarantine, the held document is the only one there is.
+func TestOfficeKeepsARefusedDocumentThatHasNoCopy(t *testing.T) {
+	f := newOfficeFixture(t)
+	_, callbackURL, key := f.open("alice", "alice/a.docx")
+	f.dav.Virus, f.dav.NoCopy = "Test.Virus", true
+	if got := f.callback(callbackURL, officeKey, saved("alice", key, 2)); got != `{"error":0}` {
+		t.Fatalf("answer = %s", got)
+	}
+	f.svc.retryPending(t.Context())
+	if data, err := f.svc.store.HeldData(t.Context(), key); err != nil || string(data) != "edited" {
+		t.Errorf("held: %q %v", data, err)
+	}
+}

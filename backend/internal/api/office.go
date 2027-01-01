@@ -30,6 +30,7 @@ import (
 	"it-platform/backend/internal/directory"
 	"it-platform/backend/internal/filebrowser"
 	"it-platform/backend/internal/office"
+	"it-platform/backend/internal/syslog"
 	"it-platform/backend/internal/webdavfs"
 )
 
@@ -387,7 +388,8 @@ func (o *officeService) handleCallback(r *http.Request) error {
 	}
 	defer func() { file.Close(); os.Remove(file.Name()) }()
 
-	err = o.write(ctx, c.K, c.P, []string{editor, c.U}, file)
+	// Sending a file closes it, and it is read again below if that fails.
+	err = o.write(ctx, c.K, c.P, []string{editor, c.U}, io.NopCloser(file))
 	if cb.Status != officeMustSave {
 		// The document is still open, so the editor keeps it for next time.
 		return err
@@ -395,7 +397,7 @@ func (o *officeService) handleCallback(r *http.Request) error {
 	if err == nil {
 		return o.store.Close(ctx, c.K)
 	}
-	if refusedAsVirus(err) {
+	if refusedAsVirus(err, c.P, editor) {
 		return o.store.Close(ctx, c.K)
 	}
 	// Everyone has left: nobody else will try again, so we keep it.
@@ -500,21 +502,22 @@ func (o *officeService) writeHeld(ctx context.Context, key string) error {
 		return err
 	}
 	last := sess.Users[len(sess.Users)-1]
-	if err := o.write(ctx, key, sess.Path, []string{last}, bytes.NewReader(data)); err != nil && !refusedAsVirus(err) {
+	if err := o.write(ctx, key, sess.Path, []string{last}, bytes.NewReader(data)); err != nil && !refusedAsVirus(err, sess.Path, last) {
 		return err
 	}
 	return o.store.Close(ctx, key)
 }
 
-// refusedAsVirus reports a save the scanner turned away. Trying it again would
-// only be refused again, with another quarantine copy and alert each time: the
-// copy the admin can restore is the one already there.
-func refusedAsVirus(err error) bool {
+// refusedAsVirus reports a save the scanner turned away and has a copy of.
+// Trying it again would only be refused again, and the person has left, so the
+// system log says whose work is in quarantine. Without a copy the held document
+// is the only one, and is kept.
+func refusedAsVirus(err error, document, user string) bool {
 	var virus *webdavfs.InfectedError
-	if !errors.As(err, &virus) {
+	if !errors.As(err, &virus) || !virus.Kept {
 		return false
 	}
-	log.Printf("office: %v; not trying again, the copy is in quarantine", err)
+	syslog.Warn("office", "The changes %s made to %s were not saved: virus %s. A copy is in the Antivirus quarantine.", user, document, virus.Threat)
 	return true
 }
 

@@ -27,10 +27,11 @@ type node struct {
 // Server holds the files; paths are decoded and start with "/" ("/alice/a.txt").
 type Server struct {
 	*httptest.Server
-	mu    sync.Mutex
-	nodes map[string]*node
-	Calls []string // "METHOD /decoded/path", in order, for asserting what was (not) touched
-	Virus string   // when set, every PUT is refused the way a scanned share does
+	mu     sync.Mutex
+	nodes  map[string]*node
+	Calls  []string // "METHOD /decoded/path", in order, for asserting what was (not) touched
+	Virus  string   // when set, every PUT is refused the way a scanned share does
+	NoCopy bool     // ... without having kept a copy in quarantine
 }
 
 func New() *Server {
@@ -170,6 +171,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	case "PUT":
 		if s.Virus != "" {
 			w.Header().Set("X-Itbox-Virus", s.Virus)
+			if !s.NoCopy {
+				w.Header().Set("X-Itbox-Virus-Kept", "1")
+			}
 			w.WriteHeader(http.StatusForbidden)
 			return
 		}

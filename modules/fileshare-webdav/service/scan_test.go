@@ -33,9 +33,9 @@ func scanner(t *testing.T) *fakeScanner {
 		f.bodies = append(f.bodies, string(b))
 		f.path, f.user, f.source = r.Header.Get("X-Scan-Path"), r.Header.Get("X-Scan-User"), r.Header.Get("X-Scan-Source")
 		f.mu.Unlock()
-		v := map[string]string{"verdict": "clean"}
+		v := map[string]any{"verdict": "clean"}
 		if strings.Contains(string(b), "TEST-VIRUS") {
-			v = map[string]string{"verdict": "infected", "threat": "Test.Virus\r\nX-Evil: 1"}
+			v = map[string]any{"verdict": "infected", "threat": "Test.Virus\r\nX-Evil: 1", "kept": strings.Contains(string(b), "KEPT")}
 		}
 		json.NewEncoder(w).Encode(v)
 	}))
@@ -135,7 +135,7 @@ func TestScanSkipsVeryLargeFiles(t *testing.T) {
 	defer tmp.Close()
 	require.NoError(t, tmp.Truncate(scanLimit+1))
 	r := httptest.NewRequest("PUT", "/big", nil)
-	require.Empty(t, scanUpload(r, tmp, scanLimit+1, "/big"))
+	require.Empty(t, scanUpload(r, tmp, scanLimit+1, "/big").threat)
 	require.Empty(t, f.bodies)
 }
 
@@ -169,4 +169,21 @@ func TestScanSeesTheWholeFileAfterARangedWrite(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, resp.StatusCode)
 	require.Equal(t, "the NEW content", read(dir, "old.txt"))
 	require.Equal(t, []string{"the NEW content"}, f.bodies)
+}
+
+// A name nobody here answers to may be answered by the office's DNS, by a
+// stranger's machine. Files go only to a network this container is on.
+func TestScanOnlySendsToItsOwnNetworks(t *testing.T) {
+	for _, address := range []string{"8.8.8.8:8080", "192.0.2.1:8080", "[2001:db8::1]:8080", "junk"} {
+		require.Error(t, localOnly("tcp", address, nil), address)
+	}
+	require.NoError(t, localOnly("tcp", "127.0.0.1:8080", nil))
+}
+
+func TestScanSaysWhetherACopyWasKept(t *testing.T) {
+	scanner(t)
+	srv, _ := share(t)
+	defer srv.Close()
+	require.Equal(t, "1", put(t, srv, "a", "TEST-VIRUS KEPT").Header.Get("X-Itbox-Virus-Kept"))
+	require.Empty(t, put(t, srv, "b", "TEST-VIRUS").Header.Get("X-Itbox-Virus-Kept"))
 }
