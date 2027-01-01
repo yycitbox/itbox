@@ -17,9 +17,11 @@ const under = ref(props.offer.under ?? '')
 const pages = ref<{ path: string; title: string }[]>([])
 const state = ref<'new' | 'saving' | 'saved' | 'exists' | 'failed'>('new')
 
-// A page that is named but not there yet can still be filed under.
+// The pages and the folders above them. One that is named but not there yet can
+// still be filed under.
+const folders = computed(() => [...new Set(pages.value.flatMap((p) => p.path.split('/').map((_, i, all) => all.slice(0, i + 1).join('/'))))].sort())
 const places = computed(() => {
-  const found = pages.value.map((p) => p.path)
+  const found = folders.value
   return under.value && !found.includes(under.value) ? [under.value, ...found] : found
 })
 
@@ -27,8 +29,8 @@ onMounted(async () => {
   try {
     pages.value = (await api.get<{ pages: { path: string; title: string }[] | null }>('/portal/wiki/pages')).pages ?? []
     const said = under.value.toLowerCase()
-    const match = said && pages.value.find((p) => p.title.toLowerCase() === said || p.path.toLowerCase() === said)
-    if (match) under.value = match.path
+    const match = said && (pages.value.find((p) => p.title.toLowerCase() === said)?.path ?? folders.value.find((f) => f.toLowerCase() === said))
+    if (match) under.value = match
   } catch {
     // The page can still be made; the list only helps choosing the place.
   }

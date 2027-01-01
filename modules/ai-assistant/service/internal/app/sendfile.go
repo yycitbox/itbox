@@ -22,7 +22,7 @@ var (
 		`((send|give|get|show|download|share) me|find( me)?|download|open)\b(.*)$`)
 	fileWord = regexp.MustCompile(`(?i)\b(files?|pdf|docx|documents?|doc|spreadsheet|xlsx|contract|agreement|invoice|receipt)\b|\.(pdf|docx|txt|md|xlsx)\b`)
 	// These ask for something other than the file itself.
-	notTheFile = regexp.MustCompile(`(?i)\b(about|that|says?|with|which|list|summary|summari[sz]e|today|week|latest|newest|recent|new|yesterday|folder|link|message)\b`)
+	notTheFile = regexp.MustCompile(`(?i)\b(about|that|says?|with|which|list|summary|summari[sz]e|today|week|latest|newest|recent|new|yesterday|folder|link|message|write|draft|template|sample|example)\b`)
 	fileKind   = regexp.MustCompile(`(?i)\b(pdf|docx|xlsx)\b|\.(pdf|docx|txt|md|xlsx)\b`)
 )
 

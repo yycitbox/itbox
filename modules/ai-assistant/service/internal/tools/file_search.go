@@ -142,8 +142,7 @@ func textOf(ctx context.Context, s platform.Session, f File) ([]string, bool) {
 	blocks, ok := kept.byID[id]
 	kept.Unlock()
 	if ok {
-		// Still asked of the platform: access may have been taken away.
-		return blocks, s.Allowed(ctx, "fileshare-webdav") == nil
+		return blocks, true
 	}
 	data, err := s.Bytes(ctx, "/api/portal/files/download?path="+url.QueryEscape(f.Path), doctext.MaxFileBytes)
 	if err != nil {

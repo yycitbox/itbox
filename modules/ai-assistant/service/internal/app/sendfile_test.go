@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"it-platform/ai/internal/fakeplatform"
@@ -88,5 +89,32 @@ func TestSendingAFileThatIsNotTheirs(t *testing.T) {
 	_, events := f.staffAsk("staff", "send me the majid contract file")
 	if got := named(t, events); len(got) != 0 {
 		t.Fatalf("%v", got)
+	}
+}
+
+// When no file says it, the answer is told so rather than left to guess.
+func TestAQuestionNoFileAnswersSaysSo(t *testing.T) {
+	f, _ := filed(t)
+	f.replies = []string{`{"next":"answer","args":{},"text":""}`, "I don't know [1]."}
+	_, events := f.staffAsk("staff", "what is the notice period of my lease?")
+	if !strings.Contains(fmt.Sprint(events), "no_file_match") {
+		t.Fatalf("%s %v", kinds(events), events)
+	}
+}
+
+// Asking for something to be written is no search of the files.
+func TestWritingIsNoFileQuestion(t *testing.T) {
+	for _, q := range []string{"help me write my resume", "draft a contract for a cleaner", "write an invoice reminder email", "give me a sample lease agreement", "how do I sign a contract?"} {
+		if aboutAFile(q) {
+			t.Errorf("%q taken as a file question", q)
+		}
+		if words, _, ok := fileAsked(q); ok {
+			t.Errorf("%q taken as a file request: %v", q, words)
+		}
+	}
+	for _, q := range []string{"when does my contract end?", "what is on the last invoice?", "search my files for the parking permit"} {
+		if !aboutAFile(q) {
+			t.Errorf("%q not taken as a file question", q)
+		}
 	}
 }

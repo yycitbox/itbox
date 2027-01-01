@@ -81,3 +81,13 @@ it('says when the page already exists', async () => {
   expect(w.text()).toContain('already exists')
   expect(w.emitted('saved')).toBeUndefined()
 })
+
+it('files under a folder that is there, whatever its capitals', async () => {
+  vi.spyOn(api, 'get').mockResolvedValue({ pages: [{ path: 'it/remote', title: 'Remote work' }] })
+  const post = vi.spyOn(api, 'post').mockResolvedValue({})
+  const w = mount(WikiCard, { props: { offer: { title: 'Solutions', under: 'IT' } }, global: { stubs: { RouterLink: RouterLinkStub } } })
+  await flushPromises()
+  await w.get('form').trigger('submit')
+  await flushPromises()
+  expect(post).toHaveBeenCalledWith('/portal/wiki/page', expect.objectContaining({ path: 'it/Solutions' }))
+})

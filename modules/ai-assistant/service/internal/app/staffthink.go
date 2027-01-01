@@ -260,6 +260,14 @@ var docsWhen = regexp.MustCompile(`(?i)\b(today|this week|new|newest|latest|rece
 // What people keep in files.
 var filedWords = regexp.MustCompile(`(?i)\b(contracts?|agreements?|invoices?|receipts?|lease|payslips?|certificates?|offer letter|resume|cv|quotation)\b|\b(in|inside|from|search) (my |our |the )?(files?|documents?)\b`)
 
+// Something to be written is not something to be looked up.
+var composing = regexp.MustCompile(`(?i)\b(write|draft|compose|create|make|template|sample|example|help me)\b`)
+
+// aboutAFile reports whether the answer is likely kept in one of their files.
+func aboutAFile(question string) bool {
+	return filedWords.MatchString(question) && !howWords.MatchString(question) && !composing.MatchString(question)
+}
+
 // lookThrough lets the model look, with the person's own session and tools.
 func (a *App) lookThrough(ctx context.Context, session platform.Session, model Model, question string, history []think.Turn, today string, send func(any)) error {
 	allowed := thinkSlow
@@ -308,9 +316,10 @@ func (a *App) lookThrough(ctx context.Context, session platform.Session, model M
 		read("documents", "no_documents", args)
 	}
 	// A question about something a person keeps in a file: look inside them.
-	if filedWords.MatchString(question) && !howWords.MatchString(question) {
+	if aboutAFile(question) {
 		args := map[string]string{"words": question}
 		read("file_search", "file_match", args)
+		read("file_search", "no_file_match", args)
 	}
 	if found := pastWords.FindString(question); found != "" {
 		days := "7"
