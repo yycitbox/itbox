@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"strings"
 	"testing"
 )
 
@@ -40,5 +41,31 @@ func TestAConnectionIsCheckedByItsAddress(t *testing.T) {
 		if err := allow("tcp", address, nil); (err == nil) != allowed {
 			t.Errorf("%s: %v", address, err)
 		}
+	}
+}
+
+// firstHop answers the first request itself, as a public site that redirects
+// would; every later one goes out through the real, checked connection.
+type firstHop struct {
+	to    string
+	real  http.RoundTripper
+	asked []string
+}
+
+func (f *firstHop) RoundTrip(r *http.Request) (*http.Response, error) {
+	f.asked = append(f.asked, r.URL.String())
+	if r.URL.Host == "shop.example" {
+		return &http.Response{StatusCode: 302, Header: http.Header{"Location": {f.to}}, Body: http.NoBody, Request: r}, nil
+	}
+	return f.real.RoundTrip(r)
+}
+
+func TestARedirectToALocalAddressIsRefused(t *testing.T) {
+	c := New("")
+	hop := &firstHop{to: "http://127.0.0.1/", real: c.HTTP.Transport}
+	c.HTTP.Transport = hop
+	_, err := c.HTTP.Get("https://shop.example/")
+	if err == nil || !strings.Contains(err.Error(), "not a public web address") || len(hop.asked) != 2 {
+		t.Fatal(err, hop.asked)
 	}
 }
