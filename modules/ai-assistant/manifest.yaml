@@ -14,7 +14,7 @@ compose_file: docker-compose.yaml
 needs_database: true
 # What this module's own database login may touch.
 database:
-  tables: [ai_settings, ai_summaries, ai_chats, ai_messages]
+  tables: [ai_settings, ai_summaries, ai_chats, ai_messages, ai_jobs]
   read: [transcripts]
 # The engine plus the default model. The engine's own ceiling is higher, for
 # the bigger models an admin may choose on a bigger server.
