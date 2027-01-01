@@ -23,6 +23,19 @@ func TestHelpWithADraft(t *testing.T) {
 			t.Error(do, f.sent[0])
 		}
 	}
+	// A small model shifts the Persian weekdays, so code names them.
+	for body, want := range map[string]string{
+		`{"text":"See you Tuesday or thursday","do":"translate","to":"fa"}`: "See you سه‌شنبه or پنجشنبه",
+		`{"text":"سه‌شنبه یا پنج شنبه، شنبه","do":"translate","to":"en"}`:   "Tuesday یا Thursday، Saturday",
+		`{"text":"دوشنبه","do":"translate","to":"fr"}`:                      "Monday",
+		`{"text":"Tuesday","do":"fix"}`:                                     "Tuesday",
+	} {
+		f.sent = nil
+		f.do("POST", "/api/portal/ai/write", "ann", body)
+		if !strings.Contains(f.sent[0], want) {
+			t.Error(body, f.sent[0])
+		}
+	}
 	for body, want := range map[string]int{
 		"{" + draft + `,"do":"delete"}`:                           400,
 		"{" + draft + `,"do":"translate","to":"xx"}`:              400,
