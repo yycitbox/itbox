@@ -21,7 +21,9 @@ const problem = ref('')
 const showCopies = ref(!!(d.cc || d.bcc))
 // What the person writes is in the formatting box. The signature and the
 // message quoted below a reply, or passed on, are plain text under it.
-const saved = props.start.draft_id ? props.start.html : undefined
+// An empty line is kept in a message as <p><br></p>, which the writing box
+// would read as two.
+const saved = props.start.draft_id ? props.start.html?.replace(/<br\s*\/?>(?=\s*<\/p>)/g, '') : undefined
 const first = saved ? { own: '', rest: '' } : splitMail(props.start.text, t('mail.forwarded'))
 const written = ref(saved || textToHtml(first.own))
 const rest = ref(first.rest)

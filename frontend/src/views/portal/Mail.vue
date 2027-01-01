@@ -414,12 +414,14 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
               <button type="button" class="secondary" :disabled="busy" @click="together('delete')">{{ t('mail.delete') }}</button>
               <button type="button" class="secondary" :disabled="busy" @click="together('read')">{{ t('mail.markRead') }}</button>
               <button type="button" class="secondary" :disabled="busy" @click="together('unread')">{{ t('mail.markUnread') }}</button>
-              <DropMenu :label="t('mail.moveTo')">
+              <DropMenu :label="t('mail.moveTo')" start>
                 <button v-for="f in folders.filter((f) => f.id !== here?.id)" :key="f.id" type="button" :disabled="busy" @click="together('move', f.id)">{{ folderName(f) }}</button>
               </DropMenu>
             </template>
             <button v-else-if="here && (here.role === 'trash' || here.role === 'junk')" type="button" class="secondary" :disabled="busy" @click="emptyFolder">{{ here.role === 'trash' ? t('mail.emptyTrash') : t('mail.emptyJunk') }}</button>
           </div>
+          <!-- Only this part scrolls, so the menu above it is not cut off. -->
+          <div class="rows">
           <div v-for="m in messages" :key="m.id" class="item" :class="{ on: open?.id === m.id }">
             <input v-model="ticked" type="checkbox" :value="m.id" :aria-label="t('mail.select', { subject: m.subject || t('mail.noSubject') })" />
             <button type="button" class="row" :class="{ unread: !m.seen }" @click="read(m)">
@@ -430,6 +432,7 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
             </button>
           </div>
           <button v-if="more" type="button" class="secondary older" @click="attempt(older)">{{ t('mail.older') }}</button>
+          </div>
         </section>
         <div class="reader">
           <Compose v-if="draft" ref="writing" :key="`${draft.draft_id}-${draft.reply_to}-${draft.forward_of}`" :start="draft" :accounts="accounts.filter((a) => !a.problem)" :ai="aiReady" @done="sent" @cancel="draft = null" />
@@ -458,8 +461,9 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
 .folders button { display: flex; justify-content: space-between; gap: 0.5rem; text-align: start; border-color: transparent; background: transparent; }
 .folders button.on { background: var(--accent-soft); }
 .count { font-weight: 700; }
-.list { max-height: 75vh; overflow: auto; }
-.selection { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); z-index: 1; font-size: 0.82rem; }
+.list { max-height: 75vh; display: flex; flex-direction: column; }
+.rows { overflow: auto; min-height: 0; }
+.selection { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); font-size: 0.82rem; }
 .selection :deep(> button), .selection :deep(.drop > button) { font-size: 0.8rem; padding: 0.25rem 0.5rem; min-height: 1.9rem; }
 .item { display: flex; align-items: stretch; border-bottom: 1px solid var(--border); }
 .item > input, .selection > input { width: auto; margin: 0; flex-shrink: 0; }

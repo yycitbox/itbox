@@ -61,3 +61,11 @@ it('has buttons for bold, lists and links', async () => {
   await w.get('button[aria-label="Bulleted list"]').trigger('click')
   expect(w.get('.ProseMirror').html()).toContain('<ul>')
 })
+
+// As the server writes a saved draft back, empty lines and all.
+it('does not grow blank lines each time a draft is reopened', async () => {
+  const html = '<p style="margin:0"><strong>Yes</strong></p><p style="margin:0"><br></p><p style="margin:0">-- </p><p style="margin:0">Ann</p>'
+  const { sent } = await send(draft({ text: 'Yes\n\n-- \nAnn', html, draft_id: 5 }))
+  expect(sent.text).toBe('Yes\n\n-- \nAnn')
+  expect(sent.html).toBe(html.replace('<br>', ''))
+})
