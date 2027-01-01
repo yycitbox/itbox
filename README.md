@@ -1061,7 +1061,10 @@ covered yet: installing a model on a server without internet.
 
 On an RTX 3090 an answer about the system took about 1 s with the 4B model,
 against 16 s on the same server's processor. NVIDIA cards only, on the main
-server. Once, on the server, in the folder OfficeMarmot was installed from (Ubuntu/Debian):
+server. On a server with a card, `./install.sh` asks whether to set it up; say
+yes and it does everything, restarting the server at the end if the driver is
+new. To do it later, run this on the server, in the folder OfficeMarmot was
+installed from (Ubuntu/Debian):
 
 ```sh
 ./scripts/install-gpu.sh
@@ -1069,8 +1072,9 @@ server. Once, on the server, in the folder OfficeMarmot was installed from (Ubun
 
 It installs the driver (Ubuntu) and the
 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html),
-then checks that Docker can use the card. After a new driver it asks you to
-reboot and run it again. Restarting Docker stops OfficeMarmot for a moment.
+then checks that Docker can use the card. After a new driver, reboot; there is
+nothing more to run. With Secure Boot you may have to confirm a password on the
+server's screen. Restarting Docker stops OfficeMarmot for a moment.
 
 Then open the AI Assistant page and press **Use the graphics card**. The first
 time downloads several GB and needs 10 GB of free disk; Docker Compose must be

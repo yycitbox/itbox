@@ -49,8 +49,11 @@ didnt()  { ! grep -q -- "$1" "$tmp/log" || fail "ran '$1'"; }
 name="no card"; fresh; rm -r "$tmp/pci/0000:01:00.0"; run
 exits 1; says "No NVIDIA graphics card"; didnt apt-get
 
+# Everything is set up before the restart, so there is nothing to run after it.
 name="no driver"; fresh; run
-exits 0; did "ubuntu-drivers install"; says "sudo reboot"; didnt nvidia-container-toolkit; didnt restart
+exits 0; did "ubuntu-drivers install"; did "install -y nvidia-container-toolkit"; did "nvidia-ctk runtime configure --runtime=docker"
+says "Restart the server"; didnt "docker run"
+did "DPkg::Lock::Timeout" # a new server is often busy installing its own updates
 
 name="driver there, no toolkit"; fresh; touch "$tmp/driver"; run
 exits 0; did "install -y nvidia-container-toolkit"; did "nvidia-ctk runtime configure --runtime=docker"
@@ -67,5 +70,62 @@ exits 1; says "2.24"
 
 name="Debian without a driver"; fresh; echo 'ID=debian' > "$tmp/os-release"; run
 exits 1; says "Install the NVIDIA driver"; didnt ubuntu-drivers
+
+# --- What install.sh does with it (scripts/gpu-step.sh) ------------------------
+step() { # step <answer> -> sets $out and $code
+  code=0
+  out=$(PATH="$tmp/bin:/usr/bin:/bin" T="$tmp" LOG="$tmp/log" GPU_WAIT=0 \
+    GPU_SYS_PCI="$tmp/pci" GPU_OS_RELEASE="$tmp/os-release" GPU_DAEMON_JSON="$tmp/daemon.json" \
+    GPU_APT_LIST="$tmp/nvidia.list" GPU_KEYRING="$tmp/keyring.gpg" \
+    bash -c 'set -euo pipefail; . scripts/gpu-step.sh; gpu_offer; echo "starting the platform"; gpu_restart' <<<"$1" 2>&1) || code=$?
+}
+asked() { says "This server has an NVIDIA graphics card"; }
+quiet() { ! grep -qi "graphics card" <<<"$out" || fail "spoke about a graphics card"; }
+new_server() { fresh; fake mokutil 'echo "SecureBoot disabled"'; }
+
+name="installer: no card"; new_server; rm -r "$tmp/pci/0000:01:00.0"; step y
+exits 0; quiet; didnt apt-get; didnt reboot
+
+name="installer: card already set up"; new_server; touch "$tmp/driver"; run; : > "$tmp/log"; step y
+exits 0; quiet; didnt apt-get; didnt reboot
+
+name="installer: answer no"; new_server; step n
+exits 0; asked; didnt apt-get; didnt reboot; says "install-gpu.sh"
+
+name="installer: just Enter means no"; new_server; step ""
+exits 0; didnt apt-get
+
+name="installer: yes, new driver"; new_server; step y
+exits 0; asked; did "ubuntu-drivers install"; says "Restarting in"; did "systemctl reboot"
+says "don't restart yet"
+[ "$(grep -n "starting the platform" <<<"$out" | cut -d: -f1)" -lt "$(grep -n "Restarting in" <<<"$out" | cut -d: -f1)" ] || fail "restarted before the platform started"
+
+name="installer: yes, driver already there"; new_server; touch "$tmp/driver"; step y
+exits 0; did "install -y nvidia-container-toolkit"; didnt reboot
+
+name="installer: Secure Boot"; new_server; fake mokutil 'echo "SecureBoot enabled"'; step y
+exits 0; did "ubuntu-drivers install"; didnt reboot; says "Secure Boot"
+
+name="installer: setup fails"; new_server; echo 'ID=debian' > "$tmp/os-release"; step y
+exits 0; says "starting the platform"; says "could not be set up"; didnt reboot
+
+# The whole installer, run again on a server where OfficeMarmot is already up
+# (so its own web ports are taken), now saying yes to the card.
+name="installer run again on a running server"; new_server
+mkdir -p "$tmp/repo"; cp -r install.sh scripts "$tmp/repo/"; echo BASE_DOMAIN=localhost > "$tmp/repo/.env"
+fake docker 'echo "docker $*" >> "$LOG"
+case "$*" in
+  "compose version"*) echo 2.30.0 ;;
+  "compose ps -q nginx") echo abc123 ;;
+  run*) echo "NVIDIA GeForce RTX 3090, 24576 MiB" ;;
+esac'
+fake ss 'echo "LISTEN 0 4096 0.0.0.0:80 0.0.0.0:*"'
+fake ip 'exit 0'
+code=0
+out=$(PATH="$tmp/bin:/usr/bin:/bin" T="$tmp" LOG="$tmp/log" GPU_WAIT=0 \
+  GPU_SYS_PCI="$tmp/pci" GPU_OS_RELEASE="$tmp/os-release" GPU_DAEMON_JSON="$tmp/daemon.json" \
+  GPU_APT_LIST="$tmp/nvidia.list" GPU_KEYRING="$tmp/keyring.gpg" \
+  "$tmp/repo/install.sh" <<<$'y\nn\ny' 2>&1) || code=$?
+exits 0; did "ubuntu-drivers install"; did "compose up -d"; did "systemctl reboot"
 
 echo ok

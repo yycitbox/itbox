@@ -157,10 +157,16 @@ if command -v systemctl >/dev/null 2>&1; then
   echo
 fi
 
-# --- 4. Start ----------------------------------------------------------------
+# --- 4. Graphics card ----------------------------------------------------------
+# Before the start, as setting up the card restarts Docker.
+. "$REPO_ROOT/scripts/gpu-step.sh"
+gpu_offer
+
+# --- 5. Start ----------------------------------------------------------------
 # The platform serves the standard web ports. If something else already
 # listens on one, say so now instead of failing halfway through the start.
-if command -v ss >/dev/null 2>&1; then
+# Not asked when it is already running here: then the ports are its own.
+if command -v ss >/dev/null 2>&1 && [ -z "$(docker compose ps -q nginx 2>/dev/null)" ]; then
   busy=""
   for port in 80 443; do
     if ss -ltn "( sport = :$port )" 2>/dev/null | grep -q LISTEN; then
@@ -216,3 +222,6 @@ if [ "$ready" -eq 1 ]; then
 else
   echo "Still starting — 'docker compose logs -f backend' to watch it, or 'docker compose ps' to check container status."
 fi
+
+# Last, so that everything else is already in place.
+gpu_restart
