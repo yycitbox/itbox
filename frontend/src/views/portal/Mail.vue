@@ -109,7 +109,7 @@ const reload = () => attempt(async () => { await loadSetup(); await loadFolders(
 async function chooseAccount() {
   folderID.value = 0
   open.value = null
-  signature.value = null
+  signature.value = folderForm.value = null
   search.value = searched.value = ''
   await attempt(async () => { await loadFolders(); await loadList() })
 }
@@ -252,6 +252,20 @@ async function emptyFolder() {
   busy.value = false
 }
 
+// A folder being made (id 0) or renamed.
+const folderForm = ref<{ id: number; name: string } | null>(null)
+async function saveFolder() {
+  const f = folderForm.value
+  if (!f) return
+  await attempt(async () => {
+    const url = `/portal/email/accounts/${accountID.value}/folders`
+    if (f.id) await api.put(`${url}/${f.id}`, { name: f.name })
+    else await api.post(url, { name: f.name })
+    folderForm.value = null
+    await loadFolders()
+  })
+}
+
 async function connect() {
   if (busy.value) return
   busy.value = true
@@ -350,6 +364,8 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
         </form>
         <button type="button" class="secondary icon-button" :aria-label="t('mail.check')" :title="t('mail.check')" @click="syncNow"><Icon name="refresh" :size="16" /></button>
         <DropMenu :label="t('mail.more')" icon="more" icon-only>
+          <button type="button" @click="folderForm = { id: 0, name: '' }">{{ t('mail.newFolder') }}</button>
+          <button v-if="here && !here.role" type="button" @click="folderForm = { id: here.id, name: here.name.split('/').pop() ?? here.name }">{{ t('mail.renameFolder') }}</button>
           <button type="button" @click="signature = account.signature ?? ''">{{ t('mail.signature') }}</button>
           <button type="button" @click="adding = true">{{ t('mail.addAccount') }}</button>
           <button v-if="!account.shared" type="button" @click="disconnect">{{ t('mail.disconnect') }}</button>
@@ -362,6 +378,14 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
         <p class="actions">
           <button type="submit">{{ t('common.save') }}</button>
           <button type="button" class="secondary" @click="signature = null">{{ t('common.cancel') }}</button>
+        </p>
+      </form>
+
+      <form v-if="folderForm" class="card pad narrow folder-name" @submit.prevent="saveFolder">
+        <label>{{ t('mail.folderName') }}<input v-model="folderForm.name" type="text" required maxlength="60" dir="auto" /></label>
+        <p class="actions">
+          <button type="submit">{{ t('common.save') }}</button>
+          <button type="button" class="secondary" @click="folderForm = null">{{ t('common.cancel') }}</button>
         </p>
       </form>
 

@@ -1680,7 +1680,10 @@
     "below": "Signature et message cité",
     "shared": "partagée",
     "sharedProblem": "Cette boîte partagée est inaccessible. Demandez à votre administrateur de saisir à nouveau son mot de passe.",
-    "answeredBy": "Répondu par {name}"
+    "answeredBy": "Répondu par {name}",
+    "newFolder": "Nouveau dossier",
+    "renameFolder": "Renommer le dossier",
+    "folderName": "Nom du dossier"
   },
   "mailAdmin": {
     "title": "E-mail",

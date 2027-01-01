@@ -1680,7 +1680,10 @@
     "below": "Signature and quoted message",
     "shared": "shared",
     "sharedProblem": "This shared mailbox can’t be reached. Ask your administrator to enter its password again.",
-    "answeredBy": "Answered by {name}"
+    "answeredBy": "Answered by {name}",
+    "newFolder": "New folder",
+    "renameFolder": "Rename folder",
+    "folderName": "Folder name"
   },
   "mailAdmin": {
     "title": "Email",

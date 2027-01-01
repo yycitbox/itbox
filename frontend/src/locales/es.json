@@ -1680,7 +1680,10 @@
     "below": "Firma y mensaje citado",
     "shared": "compartido",
     "sharedProblem": "No se puede acceder a este buzón compartido. Pide al administrador que vuelva a escribir su contraseña.",
-    "answeredBy": "Respondido por {name}"
+    "answeredBy": "Respondido por {name}",
+    "newFolder": "Nueva carpeta",
+    "renameFolder": "Cambiar nombre de carpeta",
+    "folderName": "Nombre de la carpeta"
   },
   "mailAdmin": {
     "title": "Correo",

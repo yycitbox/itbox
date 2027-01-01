@@ -1680,7 +1680,10 @@
     "below": "امضا و پیام نقل‌شده",
     "shared": "مشترک",
     "sharedProblem": "به این صندوق مشترک دسترسی نیست. از مدیر بخواهید رمز آن را دوباره وارد کند.",
-    "answeredBy": "{name} پاسخ داده است"
+    "answeredBy": "{name} پاسخ داده است",
+    "newFolder": "پوشهٔ تازه",
+    "renameFolder": "تغییر نام پوشه",
+    "folderName": "نام پوشه"
   },
   "mailAdmin": {
     "title": "ایمیل",

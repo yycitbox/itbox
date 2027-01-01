@@ -94,6 +94,8 @@ func (a *App) Handler() http.Handler {
 	emp("DELETE /accounts/{id}", a.removeAccount)
 	emp("POST /accounts/{id}/sync", a.syncNow)
 	emp("GET /accounts/{id}/folders", a.folders)
+	emp("POST /accounts/{id}/folders", a.createFolder)
+	emp("PUT /accounts/{id}/folders/{folder}", a.renameFolder)
 	emp("GET /messages", a.list)
 	emp("GET /messages/{id}", a.message)
 	emp("GET /messages/{id}/files/{n}", a.file)
