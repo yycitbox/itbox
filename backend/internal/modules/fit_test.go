@@ -77,3 +77,13 @@ func TestNeedsMemoryReplacesTheCeilings(t *testing.T) {
 		t.Errorf("got %d MB, want 4096", got)
 	}
 }
+
+func TestStrictMemoryBlocksBelowTheFullFigure(t *testing.T) {
+	f := strict(judge("Antivirus", 3<<30, 1024*mb, 2<<30, 20<<30, true, true), "Antivirus", 2<<30, true)
+	if f.Level != FitBlock || !strings.Contains(f.Message, "2.0 GB free") {
+		t.Errorf("got %+v", f)
+	}
+	if f := strict(judge("Antivirus", 3<<30, 1024*mb, 4<<30, 20<<30, true, true), "Antivirus", 4<<30, true); f.Level != FitOK {
+		t.Errorf("with enough memory: %+v", f)
+	}
+}

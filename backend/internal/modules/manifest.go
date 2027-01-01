@@ -87,6 +87,14 @@ type Manifest struct {
 	// Leave it out to add up the compose file's mem_limit values.
 	NeedsMemoryMB int `yaml:"needs_memory_mb,omitempty" json:"-"`
 
+	// StrictMemory refuses the install unless the whole memory figure is free,
+	// for a module that cannot start with less.
+	StrictMemory bool `yaml:"strict_memory,omitempty" json:"-"`
+
+	// UsesVolumes lists modules whose volumes this one mounts. They can't be
+	// removed while it is installed.
+	UsesVolumes []string `yaml:"uses_volumes,omitempty" json:"-"`
+
 	// NeedsDatabase gets the module DATABASE_URL at install time (the
 	// platform's own shared Postgres) — see Manager.databaseURL's doc
 	// comment for why this exists at all despite modules normally being

@@ -60,6 +60,33 @@ func (m *Manager) checkNoAddons(ctx context.Context, moduleID string) error {
 	return fmt.Errorf("Remove %s first.", name)
 }
 
+// checkVolumesFree refuses to remove a module while another one mounts its
+// volumes: Docker would fail half way through.
+func (m *Manager) checkVolumesFree(ctx context.Context, moduleID string) error {
+	var installed []*Manifest
+	for _, other := range m.registry.List() {
+		if _, ok, err := m.GetInstalled(ctx, other.ID); err != nil {
+			return err
+		} else if ok {
+			installed = append(installed, other)
+		}
+	}
+	if name := volumeUser(moduleID, installed); name != "" {
+		return fmt.Errorf("Remove %s first.", name)
+	}
+	return nil
+}
+
+// volumeUser names an installed module that mounts moduleID's volumes, or "".
+func volumeUser(moduleID string, installed []*Manifest) string {
+	for _, other := range installed {
+		if slices.Contains(other.UsesVolumes, moduleID) {
+			return other.Name
+		}
+	}
+	return ""
+}
+
 // refreshHosts renders and restarts every running module that lists addonID.
 func (m *Manager) refreshHosts(addonID string) {
 	ctx, cancel := longOp()

@@ -890,6 +890,9 @@ func (m *Manager) Uninstall(_ context.Context, moduleID string) error {
 	if err := m.checkNoAddons(ctx, moduleID); err != nil {
 		return err
 	}
+	if err := m.checkVolumesFree(ctx, moduleID); err != nil {
+		return err
+	}
 	m.beforeStop(ctx, moduleID)
 
 	if err := m.proxy.RemoveRoutes(ctx, moduleID); err != nil {

@@ -143,7 +143,7 @@ func judge(name string, needs, needsDisk, availMem, freeDsk int64, haveMem, have
 	switch {
 	case availMem < needs/2:
 		f.Level = FitBlock
-		f.Message = fmt.Sprintf("%s needs about %s of memory; this server has only %s free. Free some up or use a bigger server.", name, humanMB(needs), humanMB(availMem))
+		f.Message = tooLittleMemory(name, needs, availMem)
 	case availMem < needs:
 		f.Level = FitWarn
 		f.Message = fmt.Sprintf("%s can use up to %s of memory; this server has %s free. It should run, but the server may get slow.", name, humanMB(needs), humanMB(availMem))
@@ -163,5 +163,26 @@ func CheckFit(m *Manifest) Fit {
 	if needs == 0 {
 		needs = moduleMemory(m)
 	}
-	return judge(m.Name, needs, needsDisk, mem, disk, haveMem, haveDisk)
+	f := judge(m.Name, needs, needsDisk, mem, disk, haveMem, haveDisk)
+	if m.StrictMemory {
+		f = strict(f, m.Name, mem, haveMem)
+	}
+	return f
+}
+
+// strict blocks anything short of the whole memory figure.
+func strict(f Fit, name string, availMem int64, haveMem bool) Fit {
+	needs := int64(f.NeedsMB) * mb
+	if !haveMem || availMem >= needs {
+		return f
+	}
+	// A disk block already says what to fix.
+	if f.Level != FitBlock {
+		f.Level, f.Message = FitBlock, tooLittleMemory(name, needs, availMem)
+	}
+	return f
+}
+
+func tooLittleMemory(name string, needs, availMem int64) string {
+	return fmt.Sprintf("%s needs about %s of memory; this server has only %s free. Free some up or use a bigger server.", name, humanMB(needs), humanMB(availMem))
 }
