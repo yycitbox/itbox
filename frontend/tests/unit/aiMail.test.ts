@@ -173,3 +173,37 @@ it('keeps the less used actions of a message in one menu', async () => {
   expect(patch).toHaveBeenCalledWith('/portal/email/messages/9/move', { folder: 5 })
   expect(w.emitted('changed')).toEqual([[true]])
 })
+
+it('keeps the top row of the Email page short', async () => {
+  vi.spyOn(api, 'get').mockImplementation(async (path: string) => {
+    if (path === '/portal/ai/status') return { ready: true }
+    if (path === '/portal/email/setup') return { configured: true, accounts: [{ id: 1, address: 'a@acme.test', synced_at: 'x' }] }
+    if (path.endsWith('/folders')) return [{ id: 11, name: 'INBOX', role: 'inbox', unread: 0 }]
+    return { messages: [], more: false }
+  })
+  const post = vi.spyOn(api, 'post').mockImplementation(async (path: string) => (path === '/portal/ai/email-search' ? { words: 'chairs' } : {}))
+  const pinia = createPinia()
+  usePortalModulesStore(pinia).modules['ai-assistant'] = true
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/portal/mail', name: 'portal-mail', component: Mail }] })
+  router.push('/portal/mail')
+  await router.isReady()
+  const w = mount(defineComponent({ render: () => h(RouterView) }), { global: { plugins: [router, pinia] } })
+  await flushPromises()
+  const bar = w.get('.bar')
+  const named = (name: string) => bar.get(`button[aria-label="${name}"]`)
+  expect(bar.findAll('button')).toHaveLength(4)
+  expect(bar.text()).not.toContain('Disconnect')
+  await named('More').trigger('click')
+  expect(bar.text()).toContain('Add mailbox')
+  expect(bar.text()).toContain('Disconnect')
+  await named('Check now').trigger('click')
+  expect(post).toHaveBeenCalledWith('/portal/email/accounts/1/sync')
+  // Asking in your own words is a switch.
+  await named('Ask in your own words').trigger('click')
+  expect(named('Ask in your own words').attributes('aria-pressed')).toBe('true')
+  await bar.get('input[type=search]').setValue('what about the chairs')
+  await bar.get('form').trigger('submit')
+  await flushPromises()
+  expect(post).toHaveBeenCalledWith('/portal/ai/email-search', { question: 'what about the chairs' })
+  w.unmount()
+})

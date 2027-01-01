@@ -4,6 +4,8 @@ import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { api, errorText } from '../../api/client'
 import { formatDate, t } from '../../i18n'
 import { usePortalModulesStore } from '../../stores/portalModules'
+import DropMenu from '../../components/DropMenu.vue'
+import Icon from '../../components/Icon.vue'
 import Compose from '../../components/mail/Compose.vue'
 import MessageView from '../../components/mail/MessageView.vue'
 import MailCopy from '../../components/MailCopy.vue'
@@ -295,13 +297,15 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
           <option v-for="a in accounts" :key="a.id" :value="a.id">{{ a.address }}</option>
         </select>
         <form class="search" role="search" @submit.prevent="runSearch">
-          <input v-model="search" type="search" :placeholder="t('mail.search')" :aria-label="t('mail.search')" dir="auto" />
-          <label v-if="aiReady" class="ask"><input v-model="askAI" type="checkbox" /> {{ t('mail.askAI') }}</label>
-          <button type="submit" class="secondary" :disabled="busy">{{ t('mail.searchButton') }}</button>
+          <input v-model="search" type="search" :placeholder="askAI ? t('mail.askAI') : t('mail.search')" :aria-label="t('mail.search')" dir="auto" />
+          <button v-if="aiReady" type="button" class="secondary icon-button ask" :aria-pressed="askAI" :aria-label="t('mail.askAI')" :title="t('mail.askAI')" @click="askAI = !askAI"><Icon name="assistant" :size="16" /></button>
+          <button type="submit" class="secondary icon-button" :disabled="busy" :aria-label="t('mail.searchButton')" :title="t('mail.searchButton')"><Icon name="search" :size="16" /></button>
         </form>
-        <button type="button" class="secondary" @click="syncNow">{{ t('mail.check') }}</button>
-        <button type="button" class="secondary" @click="adding = true">{{ t('mail.addAccount') }}</button>
-        <button type="button" class="secondary" @click="disconnect">{{ t('mail.disconnect') }}</button>
+        <button type="button" class="secondary icon-button" :aria-label="t('mail.check')" :title="t('mail.check')" @click="syncNow"><Icon name="refresh" :size="16" /></button>
+        <DropMenu :label="t('mail.more')" icon="more" icon-only>
+          <button type="button" @click="adding = true">{{ t('mail.addAccount') }}</button>
+          <button type="button" @click="disconnect">{{ t('mail.disconnect') }}</button>
+        </DropMenu>
       </div>
 
       <form v-if="account.problem" class="card pad narrow" @submit.prevent="repassword">
@@ -344,10 +348,12 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
 .narrow label { display: flex; flex-direction: column; gap: 0.25rem; }
 .dim { color: var(--text-dim); }
 .actions { display: flex; gap: 0.5rem; }
-.bar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
-.search { display: flex; gap: 0.4rem; flex: 1 1 18rem; align-items: center; }
+.bar { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.5rem; margin-bottom: 0.75rem; }
+.bar > select { max-width: 100%; }
+.search { display: flex; gap: 0.4rem; flex: 1 1 14rem; align-items: center; }
 .search input[type='search'] { flex: 1; min-width: 0; }
-.ask { display: flex; gap: 0.25rem; align-items: center; white-space: nowrap; font-size: 0.85rem; }
+.icon-button { display: inline-flex; align-items: center; padding-inline: 0.65rem; }
+.ask[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .panes { display: grid; grid-template-columns: 10rem minmax(15rem, 22rem) minmax(0, 1fr); gap: 0.75rem; align-items: start; }
 .folders { display: flex; flex-direction: column; gap: 2px; }
 .folders button { display: flex; justify-content: space-between; gap: 0.5rem; text-align: start; border-color: transparent; background: transparent; }
