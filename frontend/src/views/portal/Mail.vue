@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
+import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { api, errorText } from '../../api/client'
 import { formatDate, t } from '../../i18n'
 import { usePortalModulesStore } from '../../stores/portalModules'
@@ -157,6 +157,32 @@ async function read(m: MailSummary) {
   })
 }
 
+// A message named in the address, such as one the assistant answered from.
+const route = useRoute()
+const named = () => Number(route?.query.message) || 0
+async function openNamed() {
+  const id = named()
+  if (!id || open.value?.id === id || !mayLeave()) return
+  const n = ++opening
+  await attempt(async () => {
+    const full = await api.get<MailMessage>(`/portal/email/messages/${id}`)
+    if (n !== opening) return
+    draft.value = null
+    accountID.value = full.account_id
+    folderID.value = full.folder_id
+    search.value = searched.value = ''
+    await loadFolders()
+    await loadList()
+    open.value = full
+    if (!full.seen) {
+      await api.patch(`/portal/email/messages/${id}`, { seen: true })
+      full.seen = true
+      await loadFolders()
+    }
+  })
+}
+watch(named, openNamed)
+
 async function changed(gone: boolean) {
   if (gone) open.value = null
   else if (open.value) open.value = await api.get<MailMessage>(`/portal/email/messages/${open.value.id}`).catch(() => null)
@@ -218,6 +244,7 @@ const syncNow = () => attempt(async () => {
 
 onMounted(async () => {
   await reload()
+  await openNamed()
   // Quicker at first, while a new account's mail is still being copied.
   let ticks = 0
   timer = setInterval(() => {

@@ -516,6 +516,15 @@ function filesUsed(x: Turn): FoundFile[] {
   return [...new Map((used.length ? used : found).map((f) => [f.params!.path, { path: f.params!.path }])).values()]
 }
 
+// The messages an answer stands on, opened on the Mail page.
+const MAIL_FACTS = ['mail_match', 'mail_file_match', 'mail_unread', 'mail_waiting']
+function mailUsed(x: Turn) {
+  const cited = new Set([...(x.answer ?? '').matchAll(/\[([\d, ]+)\]/g)].flatMap((m) => m[1].split(',').map(Number)))
+  const found = (x.looked?.facts ?? []).filter((f) => MAIL_FACTS.includes(f.code) && f.params?.id)
+  const used = found.filter((f) => cited.has(f.n))
+  return [...new Map((used.length ? used : found).map((f) => [f.params!.id, { id: f.params!.id, from: f.params!.from, subject: f.params!.subject }])).values()].slice(0, 5)
+}
+
 const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: path.split('/') } })
 </script>
 
@@ -621,6 +630,10 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
             <p v-if="x.looked && pagesUsed(x).length" class="sources">
               {{ t('assistant.sources') }}
               <router-link v-for="s in pagesUsed(x)" :key="s.path" :to="wikiPage(s.path)"><bdi>{{ s.title }}</bdi></router-link>
+            </p>
+            <p v-if="x.answer && mailUsed(x).length" class="sources mail-used">
+              {{ t('assistant.fromMail') }}
+              <router-link v-for="m in mailUsed(x)" :key="m.id" :to="{ name: 'portal-mail', query: { message: m.id } }"><bdi>{{ m.from }}: {{ m.subject || t('mail.noSubject') }}</bdi></router-link>
             </p>
             <p v-if="x.sources?.length" class="sources">
               {{ t('assistant.sources') }}

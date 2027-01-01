@@ -1506,7 +1506,8 @@
     "unreadable": "Impossible de lire ce fichier. Il est peut-être endommagé ou protégé par mot de passe.",
     "introThink": "Posez une question sur votre travail : le wiki, vos fichiers, agenda, tâches et contacts. Il peut se tromper ; vérifiez ce qu’il a utilisé.",
     "myFiles": "Mes fichiers",
-    "noSuchFile": "Je n’ai trouvé aucun fichier de ce genre parmi ceux que vous pouvez ouvrir."
+    "noSuchFile": "Je n’ai trouvé aucun fichier de ce genre parmi ceux que vous pouvez ouvrir.",
+    "fromMail": "Dans vos e-mails :"
   },
   "summary": {
     "title": "Résumé",

@@ -1506,7 +1506,8 @@
     "unreadable": "No se pudo leer el archivo. Puede estar dañado o protegido con contraseña.",
     "introThink": "Pregunte sobre su trabajo: la wiki, sus archivos, calendario, tareas y contactos. Puede equivocarse; revise lo que usó.",
     "myFiles": "Mis archivos",
-    "noSuchFile": "No he encontrado ningún archivo así entre los que puedes abrir."
+    "noSuchFile": "No he encontrado ningún archivo así entre los que puedes abrir.",
+    "fromMail": "De su correo:"
   },
   "summary": {
     "title": "Resumen",

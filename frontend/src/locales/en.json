@@ -1506,7 +1506,8 @@
     "unreadable": "That file couldn’t be read. It may be damaged or locked with a password.",
     "introThink": "Ask about your work: the wiki, your files, calendar, tasks and contacts. It can be wrong, so check what it used.",
     "myFiles": "My files",
-    "noSuchFile": "I found no file like that among the ones you can open."
+    "noSuchFile": "I found no file like that among the ones you can open.",
+    "fromMail": "From your mail:"
   },
   "summary": {
     "title": "Summary",
