@@ -28,6 +28,7 @@ type outgoing struct {
 	Bcc     string `json:"bcc"`
 	Subject string `json:"subject"`
 	Text    string `json:"text"`
+	HTML    string `json:"html"` // the formatted form, if any
 	// ReplyTo is the message being answered; ForwardOf one being passed on.
 	ReplyTo   int64 `json:"reply_to"`
 	ForwardOf int64 `json:"forward_of"`
@@ -59,7 +60,7 @@ func recipients(s string) ([]mailx.Address, error) {
 // compose builds the message and returns the message being answered and the
 // draft being replaced, if any.
 func (a *App) compose(ctx context.Context, user string, acc account, in outgoing) (o mailx.Outgoing, answered, draft *stored, err error) {
-	o = mailx.Outgoing{From: mailx.Address{Name: acc.Name, Email: acc.Address}, Subject: in.Subject, Text: in.Text, Files: in.Files, KeepBcc: in.Draft}
+	o = mailx.Outgoing{From: mailx.Address{Name: acc.Name, Email: acc.Address}, Subject: in.Subject, Text: in.Text, HTML: mailx.Clean(in.HTML), Files: in.Files, KeepBcc: in.Draft}
 	for _, f := range []struct {
 		text string
 		into *[]mailx.Address
@@ -235,7 +236,9 @@ func (a *App) send(r *http.Request, user string) (any, error) {
 		}
 	}
 	if answered != nil {
-		if err := a.onServer(ctx, *answered, true, func(c *imapclient.Client) error { return store(c, imap.UIDSetNum(answered.uid), true, imap.FlagAnswered) }); err == nil {
+		if err := a.onServer(ctx, *answered, true, func(c *imapclient.Client) error {
+			return store(c, imap.UIDSetNum(answered.uid), true, imap.FlagAnswered)
+		}); err == nil {
 			a.DB.Exec(ctx, `UPDATE mail_messages SET answered = true WHERE id = $1`, answered.ID)
 		}
 	}

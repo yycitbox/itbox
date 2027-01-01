@@ -14,9 +14,11 @@ type Outgoing struct {
 	To, Cc, Bcc []Address
 	Subject     string
 	Text        string
-	InReplyTo   string
-	References  []string
-	Files       []File
+	// HTML is the formatted form of Text, empty for a plain message.
+	HTML       string
+	InReplyTo  string
+	References []string
+	Files      []File
 	// KeepBcc writes the Bcc header, for a draft that will be edited again.
 	KeepBcc bool
 }
@@ -69,13 +71,7 @@ func Compose(o Outgoing) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	var th mail.InlineHeader
-	th.SetContentType("text/plain", map[string]string{"charset": "utf-8"})
-	body, err := w.CreateSingleInline(th)
-	if err != nil {
-		return nil, err
-	}
-	if err := writeAll(body, []byte(o.Text)); err != nil {
+	if err := writeBody(w, o); err != nil {
 		return nil, err
 	}
 	for _, f := range o.Files {
@@ -99,6 +95,34 @@ func Compose(o Outgoing) ([]byte, error) {
 		return nil, err
 	}
 	return out.Bytes(), nil
+}
+
+// writeBody writes the words: plain, or plain and formatted as two forms of
+// one text.
+func writeBody(w *mail.Writer, o Outgoing) error {
+	part := func(create func(mail.InlineHeader) (io.WriteCloser, error), kind, text string) error {
+		var h mail.InlineHeader
+		h.SetContentType(kind, map[string]string{"charset": "utf-8"})
+		body, err := create(h)
+		if err != nil {
+			return err
+		}
+		return writeAll(body, []byte(text))
+	}
+	if o.HTML == "" {
+		return part(w.CreateSingleInline, "text/plain", o.Text)
+	}
+	both, err := w.CreateInline()
+	if err != nil {
+		return err
+	}
+	if err := part(both.CreatePart, "text/plain", o.Text); err != nil {
+		return err
+	}
+	if err := part(both.CreatePart, "text/html", o.HTML); err != nil {
+		return err
+	}
+	return both.Close()
 }
 
 func writeAll(w io.WriteCloser, data []byte) error {
