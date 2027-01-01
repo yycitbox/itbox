@@ -1941,6 +1941,7 @@
       "event_all_day": "{day} (تمام روز): {title}.",
       "no_event_words": "در {days} روز آینده رویدادی با {words} نیست.",
       "document": "فایل {name}، تغییر در {at}، می‌گوید: {text}",
+      "document_today": "فایل {name} امروز تغییر کرده است، در {at}. می‌گوید: {text}",
       "document_part": "فایل {name}، تغییر در {at}، بلند است و فقط ابتدای آن خوانده شد: {text}",
       "document_kind": "خوانده نشد، این نوع فایل خوانده نمی‌شود: {name}.",
       "document_big": "خوانده نشد، خیلی بزرگ است: {name}.",

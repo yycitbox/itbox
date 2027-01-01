@@ -25,11 +25,12 @@ var codes = []string{
 	"my_task", "my_task_no_date", "no_tasks", "contact", "no_contact", "feature_ready", "feature_off", "feature_denied",
 	"howto", "howto_off", "no_howto", "no_past_events",
 	"wiki_list", "no_wiki_pages", "folder_list", "folder_empty", "recent_list", "no_recent_list", "trash_list", "no_trash_list", "file_close", "contact_list", "no_contacts", "contact_close", "my_boards", "board_task", "board_task_no_date", "no_board_task", "you_are", "chat_message", "no_chat_message", "chat_unread", "no_unread", "no_mail_account", "no_mail", "mail", "mail_new", "meeting", "no_meetings", "my_extension", "no_extension", "extensions",
-	"document", "document_part", "document_kind", "document_big", "document_scan", "document_damaged", "document_unread", "document_more", "no_documents",
+	"document", "document_today", "document_part", "document_kind", "document_big", "document_scan", "document_damaged", "document_unread", "document_more", "no_documents",
 }
 
 var sentences = map[string]string{
 	"document":         "The file {name}, changed {at}, says: {text}",
+	"document_today":   "The file {name} was changed today, at {at}. It says: {text}",
 	"document_part":    "The file {name}, changed {at}, is long and only its beginning was read: {text}",
 	"document_kind":    "Not read, this kind of file can't be: {name}.",
 	"document_big":     "Not read, too big: {name}.",

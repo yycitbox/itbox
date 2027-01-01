@@ -1941,6 +1941,7 @@
       "event_all_day": "{day} (todo el día): {title}.",
       "no_event_words": "Ningún evento con {words} en los próximos {days} días.",
       "document": "El archivo {name}, modificado el {at}, dice: {text}",
+      "document_today": "El archivo {name} se modificó hoy, {at}. Dice: {text}",
       "document_part": "El archivo {name}, modificado el {at}, es largo y solo se leyó el principio: {text}",
       "document_kind": "No leído, este tipo de archivo no se puede leer: {name}.",
       "document_big": "No leído, demasiado grande: {name}.",

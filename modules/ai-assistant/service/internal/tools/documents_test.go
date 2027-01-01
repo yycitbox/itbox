@@ -78,7 +78,7 @@ func read(t *testing.T, s platform.Session, args map[string]string) (codes strin
 func TestDocumentsChangedToday(t *testing.T) {
 	s, _ := drive(t, file("alice/new.txt", "The fee is 500.", 0), file("alice/old.txt", "Old.", 30*time.Hour))
 	codes, found := read(t, s, map[string]string{"changed": "today"})
-	if codes != "document:new.txt" || found[0].Params["text"] != "The fee is 500." {
+	if codes != "document_today:new.txt" || found[0].Params["text"] != "The fee is 500." {
 		t.Fatal(codes, found)
 	}
 	if codes, _ := read(t, s, map[string]string{"changed": "week"}); codes != "document:new.txt document:old.txt" {
@@ -164,5 +164,14 @@ func TestFileTimesAreInThePersonsZone(t *testing.T) {
 	_, found := read(t, s, nil)
 	if want := at.In(zone).Format("2006-01-02 15:04"); found[0].Params["at"] != want {
 		t.Fatal(found[0].Params["at"], "want", want)
+	}
+}
+
+// A model given only a time has answered that nothing was changed today.
+func TestTodaysFilesAreSaidToBeTodays(t *testing.T) {
+	s, _ := drive(t, file("alice/new.txt", "The fee is 500.", 0))
+	_, found := read(t, s, map[string]string{"changed": "today"})
+	if said := English(found[0]); !strings.Contains(said, "was changed today") {
+		t.Fatal(said)
 	}
 }

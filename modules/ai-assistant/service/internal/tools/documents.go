@@ -120,6 +120,10 @@ func runDocuments(ctx context.Context, c *call) error {
 			all.WriteString(b.Text + "\n")
 		}
 		text, code := strings.TrimSpace(all.String()), "document"
+		// Said in words: from a time alone a model has answered "nothing today".
+		if strings.EqualFold(c.args["changed"], "today") {
+			code = "document_today"
+		}
 		if r := []rune(text); len(r) > doctext.Budget {
 			text, code = string(r[:doctext.Budget]), "document_part"
 		}
