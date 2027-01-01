@@ -217,6 +217,7 @@ Modules currently in the catalog:
 | `voip` | implemented — feature module, office phone system (Asterisk): extensions, a main number that rings a group, one SIP outside line, voicemail, call log — all managed from our own panel; employees get their phone setup + a directory in the portal |
 | `office` | implemented — edit Word, Excel and PowerPoint files from the portal Files page, together, via ONLYOFFICE (needs `fileshare-webdav`); saved back to the share once a minute |
 | `email` | implemented — read and send company email bought from an outside provider (Gmail, Migadu, Zoho Mail, Atriomail or any IMAP/SMTP one) (needs `ldap-openldap`; see [Email](#email)). Tried with a personal Gmail account, **not yet with Migadu, Zoho Mail or Atriomail** |
+| `antivirus` | **new, not released** — blocks known malware in files saved to File Share, using ClamAV on this server; quarantine and alerts in our own panel (needs `fileshare-webdav` and about 3 GB of free memory). Email, chat and wiki attachments are not scanned yet |
 
 **Why Garage, not MinIO:** MinIO was the original pick, but its
 community edition's web console was stripped out in mid-2025 and the

@@ -68,7 +68,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        module: [ai-assistant, chat, meeting-transcripts, email, tasks, voip, wiki]
+        module: [ai-assistant, antivirus, chat, meeting-transcripts, email, tasks, voip, wiki]
     services:
       postgres:
         image: postgres:16

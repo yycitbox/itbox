@@ -1,0 +1,66 @@
+# Cap each container's log (Docker keeps them forever otherwise, and a chatty
+# container can fill a small disk): 3 files of 10 MB per container.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+networks:
+  default: {}
+  edge:
+    external: true
+    name: it-platform-edge
+
+# None is backed up: definitions are downloaded again, and quarantined files are
+# known malware.
+volumes:
+  definitions: {}
+  quarantine: {}
+  share:
+    external: true
+    name: itp-fileshare-webdav_webdav_data
+
+services:
+  # ClamAV. Its port has no password, so it is only on this module's own
+  # network, which is also its way out for definition updates.
+  engine:
+    logging: *logging
+    image: clamav/clamav@sha256:e5e9d956ed5e67841bb82c082f65ffd0057b15d70cbcf3a4524ce2f2ce8fd72e  # 1.5.5-debian
+    restart: unless-stopped
+    mem_limit: 3g
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        [ -z "$$MIRROR" ] || grep -q '^PrivateMirror ' /etc/clamav/freshclam.conf || echo "PrivateMirror $$MIRROR" >> /etc/clamav/freshclam.conf
+        exec /init
+    environment:
+      TZ: UTC
+      MIRROR: ${mirror}
+      FRESHCLAM_CHECKS: "12"
+      CLAMD_CONF_StreamMaxLength: 200M
+      CLAMD_CONF_MaxFileSize: 200M
+      CLAMD_CONF_MaxScanSize: 400M
+      # Two copies of the definitions in memory at once would double it; scans
+      # pause for the reload instead.
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"
+    volumes:
+      - definitions:/var/lib/clamav
+    networks:
+      - default
+
+  app:
+    logging: *logging
+    build: ${MODULE_DIR}/service
+    image: majidphp/itbox-antivirus:${MODULE_VERSION}
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+    volumes:
+      - quarantine:/quarantine
+      - share:/share
+    networks:
+      default: {}
+      edge:
+        aliases: [itbox-antivirus]

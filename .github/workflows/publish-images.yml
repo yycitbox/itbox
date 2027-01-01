@@ -111,6 +111,7 @@ jobs:
           - { name: ai-search, dir: modules/ai-assistant/search, manifest: modules/ai-assistant/manifest.yaml }
           - { name: tasks, dir: modules/tasks/service, manifest: modules/tasks/manifest.yaml }
           - { name: email, dir: modules/email/service, manifest: modules/email/manifest.yaml }
+          - { name: antivirus, dir: modules/antivirus/service, manifest: modules/antivirus/manifest.yaml }
           - { name: asterisk, dir: modules/voip/asterisk, manifest: modules/voip/manifest.yaml }
     steps:
       - uses: actions/checkout@v4

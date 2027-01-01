@@ -146,8 +146,8 @@ func TestEveryModuleStatementIsAllowedAndNothingElse(t *testing.T) {
 		}
 		list = append(list, moduledb.Module{ID: manifest.ID, Access: *manifest.Database})
 	}
-	if len(list) != 9 {
-		t.Fatalf("expected 9 modules with a database, found %d", len(list))
+	if len(list) != 10 {
+		t.Fatalf("expected 10 modules with a database, found %d", len(list))
 	}
 	for i := 0; i < 2; i++ { // repeating it changes nothing
 		if err := moduledb.Sync(ctx, pool, platform, list); err != nil {

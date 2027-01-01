@@ -272,6 +272,16 @@ def transcripts_facts(s):
             'listed': len(s.admin.call('GET', '/api/transcripts/list').get('transcripts') or [])}
 
 
+# Quarantined files and definitions are deliberately not in a backup; the
+# decisions the admin made are.
+def seed_antivirus(s):
+    s.sql("insert into av_allowed (sha256, added_by) values ('restore-test', 'ann')")
+
+
+def antivirus_facts(s):
+    return {'allowed': s.sql('select sha256, added_by from av_allowed')}
+
+
 def fail():
     raise RuntimeError('not yet')
 
@@ -300,6 +310,7 @@ ALL = [
     Module('contacts-radicale', seed_contacts, contacts_facts, USERS),
     Module('assets', seed_assets, assets_facts),
     Module('email', seed_email, email_facts, USERS),
+    Module('antivirus', seed_antivirus, antivirus_facts, ['fileshare-webdav']),
     Module('voip', seed_voip, voip_facts, USERS),
     Module('vpn-netbird', seed_vpn, vpn_facts, needs=USERS, before_backup=join_laptop, take=take_laptop, bring=bring_laptop),
     Module('compute-mesh', seed_mesh, mesh_facts),
