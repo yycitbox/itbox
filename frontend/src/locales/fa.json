@@ -1670,7 +1670,8 @@
     "emptyTrash": "خالی کردن سطل زباله",
     "emptyJunk": "خالی کردن هرزنامه‌ها",
     "confirmEmpty": "همه چیز در این پوشه برای همیشه حذف شود؟",
-    "confirmDeleteMany": "این {count} پیام برای همیشه حذف شوند؟"
+    "confirmDeleteMany": "این {count} پیام برای همیشه حذف شوند؟",
+    "conversation": "در این گفتگو"
   },
   "mailAdmin": {
     "title": "ایمیل",

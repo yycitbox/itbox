@@ -4,14 +4,14 @@ import { computed, ref, watch } from 'vue'
 import { api, ApiError, errorText } from '../../api/client'
 import { formatDateTime, formatSize, t } from '../../i18n'
 import { usePortalModulesStore } from '../../stores/portalModules'
-import { addressList, editDraft, fetchBlob, forward, frameDocument, hasRemotePictures, reply, type Draft, type MailFile, type MailFolder, type MailMessage } from '../../mail'
+import { addressList, editDraft, fetchBlob, forward, frameDocument, hasRemotePictures, reply, type Draft, type MailFile, type MailFolder, type MailMessage, type MailSummary } from '../../mail'
 import DropMenu from '../DropMenu.vue'
 import Icon from '../Icon.vue'
 import FilePicker from './FilePicker.vue'
 import PlanCard, { type Plan } from '../PlanCard.vue'
 
 const props = defineProps<{ message: MailMessage; me: string; folders: MailFolder[]; ai: boolean }>()
-const emit = defineEmits<{ compose: [Draft]; changed: [gone: boolean]; back: [] }>()
+const emit = defineEmits<{ compose: [Draft]; changed: [gone: boolean]; back: []; open: [MailSummary] }>()
 const modules = usePortalModulesStore()
 
 const problem = ref('')
@@ -176,6 +176,15 @@ function useReply() {
       <iframe v-if="!plain" :srcdoc="frame" sandbox="allow-popups allow-popups-to-escape-sandbox" :title="t('mail.text')"></iframe>
     </template>
     <p v-if="!message.html || plain" class="body" dir="auto">{{ message.text }}</p>
+
+    <section v-if="message.thread?.length" class="thread">
+      <h3>{{ t('mail.conversation') }}</h3>
+      <button v-for="m in message.thread" :key="m.id" type="button" class="secondary" :class="{ unread: !m.seen }" @click="emit('open', m)">
+        <bdi class="from">{{ m.from_name || m.from_addr }}</bdi>
+        <bdi class="dim snippet">{{ m.snippet }}</bdi>
+        <span class="dim">{{ formatDateTime(m.date) }}</span>
+      </button>
+    </section>
   </article>
 </template>
 
@@ -199,6 +208,12 @@ h2 { margin: 0 0 0.5rem; overflow-wrap: anywhere; }
 .ai { background: var(--accent-soft); border-radius: 8px; padding: 0.75rem; margin: 0.5rem 0; }
 .answer, .body { white-space: pre-wrap; overflow-wrap: anywhere; }
 iframe { width: 100%; height: 60vh; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.thread { display: flex; flex-direction: column; gap: 2px; margin-top: 1rem; border-top: 1px solid var(--border); }
+.thread h3 { font-size: 0.9rem; margin: 0.75rem 0 0.25rem; }
+.thread button { display: flex; gap: 0.6rem; align-items: baseline; text-align: start; font-weight: 400; font-size: 0.82rem; min-width: 0; }
+.thread .from { flex-shrink: 0; max-width: 35%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thread .snippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thread .unread .from { font-weight: 700; }
 .back { display: none; }
 @media (max-width: 900px) { .back { display: inline-block; margin-bottom: 0.5rem; } }
 </style>

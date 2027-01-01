@@ -407,7 +407,7 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
         </section>
         <div class="reader">
           <Compose v-if="draft" ref="writing" :key="`${draft.draft_id}-${draft.reply_to}-${draft.forward_of}`" :start="draft" :accounts="accounts.filter((a) => !a.problem)" :ai="aiReady" @done="sent" @cancel="draft = null" />
-          <MessageView v-else-if="open" :message="open" :me="account.address" :folders="folders" :ai="aiReady" @compose="draft = $event" @changed="changed" @back="open = null" />
+          <MessageView v-else-if="open" :message="open" :me="account.address" :folders="folders" :ai="aiReady" @compose="draft = $event" @changed="changed" @back="open = null" @open="read" />
           <p v-else class="dim pad">{{ t('mail.choose') }}</p>
         </div>
       </div>

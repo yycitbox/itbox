@@ -1670,7 +1670,8 @@
     "emptyTrash": "Empty Trash",
     "emptyJunk": "Empty Junk",
     "confirmEmpty": "Delete everything in this folder for good?",
-    "confirmDeleteMany": "Delete these {count} messages for good?"
+    "confirmDeleteMany": "Delete these {count} messages for good?",
+    "conversation": "In this conversation"
   },
   "mailAdmin": {
     "title": "Email",

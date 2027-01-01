@@ -235,6 +235,10 @@ func (a *App) message(r *http.Request, user string) (any, error) {
 	for i, f := range full.Files {
 		files = append(files, fileOut{i, f.Name, f.Type, len(f.Data)})
 	}
+	thread, err := a.thread(r.Context(), m)
+	if err != nil {
+		return nil, err
+	}
 	return struct {
 		summary
 		Role  string          `json:"role"`
@@ -245,7 +249,9 @@ func (a *App) message(r *http.Request, user string) (any, error) {
 		Text  string          `json:"text"`
 		HTML  string          `json:"html"`
 		Files []fileOut       `json:"files"`
-	}{m.summary, m.role, full.From, full.To, full.Cc, full.Bcc, full.Text, full.HTML, files}, nil
+		// Thread is the rest of the conversation.
+		Thread []summary `json:"thread"`
+	}{m.summary, m.role, full.From, full.To, full.Cc, full.Bcc, full.Text, full.HTML, files, thread}, nil
 }
 
 func (a *App) file(r *http.Request, user string) (any, error) {

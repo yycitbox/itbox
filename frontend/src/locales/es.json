@@ -1670,7 +1670,8 @@
     "emptyTrash": "Vaciar la papelera",
     "emptyJunk": "Vaciar el correo no deseado",
     "confirmEmpty": "¿Eliminar definitivamente todo lo que hay en esta carpeta?",
-    "confirmDeleteMany": "¿Eliminar definitivamente estos {count} mensajes?"
+    "confirmDeleteMany": "¿Eliminar definitivamente estos {count} mensajes?",
+    "conversation": "En esta conversación"
   },
   "mailAdmin": {
     "title": "Correo",

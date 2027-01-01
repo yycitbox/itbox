@@ -696,12 +696,17 @@ func (a *App) copyMessage(ctx context.Context, c *imapclient.Client, accountID, 
 		date = meta.InternalDate
 	}
 	var id int64
+	// Some programs name only the message answered.
+	refs := m.References
+	if len(refs) == 0 && m.InReplyTo != "" {
+		refs = []string{m.InReplyTo}
+	}
 	err = a.DB.QueryRow(ctx, `
 		INSERT INTO mail_messages (folder_id, uid, message_id, refs, subject, from_name, from_addr, to_addrs, cc_addrs,
 			sent_at, seen, flagged, answered, has_files, size, snippet, body)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
 		ON CONFLICT (folder_id, uid) DO NOTHING RETURNING id`,
-		folderID, int64(meta.UID), m.MessageID, strings.Join(m.References, " "), cut(m.Subject, 500), cut(m.From.Name, 200), cut(m.From.Email, 254),
+		folderID, int64(meta.UID), m.MessageID, strings.Join(refs, " "), cut(m.Subject, 500), cut(m.From.Name, 200), cut(m.From.Email, 254),
 		cut(join(m.To), 4000), cut(join(m.Cc), 4000), date,
 		slices.Contains(meta.Flags, imap.FlagSeen), slices.Contains(meta.Flags, imap.FlagFlagged), slices.Contains(meta.Flags, imap.FlagAnswered),
 		len(m.Files) > 0, meta.RFC822Size, cut(strings.Join(strings.Fields(cut(m.Text, 1000)), " "), 200), cut(m.Text, maxBody),

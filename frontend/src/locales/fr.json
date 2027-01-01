@@ -1670,7 +1670,8 @@
     "emptyTrash": "Vider la corbeille",
     "emptyJunk": "Vider les indésirables",
     "confirmEmpty": "Supprimer définitivement tout le contenu de ce dossier ?",
-    "confirmDeleteMany": "Supprimer définitivement ces {count} messages ?"
+    "confirmDeleteMany": "Supprimer définitivement ces {count} messages ?",
+    "conversation": "Dans cette conversation"
   },
   "mailAdmin": {
     "title": "E-mail",

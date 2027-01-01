@@ -12,6 +12,8 @@ export interface MailFile { n: number; name: string; type: string; size: number 
 export interface MailMessage extends MailSummary {
   role: string; from: Address; to_list: Address[] | null; cc_list: Address[] | null; bcc_list: Address[] | null
   text: string; html: string; files: MailFile[]
+  // The rest of the conversation, oldest first.
+  thread?: MailSummary[] | null
 }
 // What the writing window starts with.
 export interface Draft {
