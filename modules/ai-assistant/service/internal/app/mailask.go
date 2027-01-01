@@ -24,12 +24,15 @@ var chatWords = regexp.MustCompile(`(?i)\b(chat|wiki)\b`)
 // alsoMail reports whether the mail is worth a look beside everything else.
 func alsoMail(question string) bool {
 	return mailRead(question) == "" && mailSaid.MatchString(question) && !chatWords.MatchString(question) &&
-		!howWords.MatchString(question) && !composing.MatchString(question)
+		!howWords.MatchString(question) && !asksForText.MatchString(question)
 }
+
+// A request to write something, which is no question about what was written.
+var asksForText = regexp.MustCompile(`(?i)^\s*(hey,? |hi,? )?(please |pls )?((can|could|will) you )?(please )?(write|draft|compose|create|make)\b|\bhelp me\b`)
 
 // mailRead is the mail tool to read with first, or "".
 func mailRead(question string) string {
-	if howWords.MatchString(question) || composing.MatchString(question) {
+	if howWords.MatchString(question) || asksForText.MatchString(question) {
 		return ""
 	}
 	switch {

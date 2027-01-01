@@ -73,7 +73,7 @@ async function send(draft: boolean) {
       </label>
       <label>{{ t('mail.subject') }}<input v-model="subject" type="text" maxlength="500" dir="auto" /></label>
       <textarea v-model="text" rows="8" dir="auto" :aria-label="t('mail.text')"></textarea>
-      <p class="note">{{ t('mail.aiCheck') }}</p>
+      <p v-if="offer.reply_to" class="note">{{ t('mail.aiCheck') }}</p>
       <p v-if="problem" role="alert" class="error-message">{{ problem }}</p>
       <div class="buttons">
         <button type="submit" :disabled="!to.trim() || state === 'sending'">{{ t('mail.send') }}</button>

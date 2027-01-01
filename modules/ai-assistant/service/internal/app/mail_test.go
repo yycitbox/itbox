@@ -78,6 +78,18 @@ func TestTheNewsIsAnsweredWithoutLookingAgain(t *testing.T) {
 	}
 }
 
+// "write" and "make" are not always a request to write something.
+func TestAskingWhatWasWrittenReadsTheMail(t *testing.T) {
+	for _, q := range []string{"what did Sara write in her email?", "did Sara make an offer in her email?"} {
+		if mailRead(q) != "mail_search" {
+			t.Error(q, mailRead(q))
+		}
+	}
+	if !alsoMail("what did Sara write about the chairs?") {
+		t.Error("what someone wrote")
+	}
+}
+
 func TestMailIsNotReadForOtherQuestions(t *testing.T) {
 	for _, q := range []string{"how do I connect my email?", "help me write an email asking for a day off", "ask your manager about leave"} {
 		if mailRead(q) != "" {
