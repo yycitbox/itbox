@@ -2232,6 +2232,7 @@
     "kindSkipped": "Not scanned",
     "kindEngineDown": "Scanner stopped working",
     "kindEngineUp": "Scanner working again",
-    "kindDefinitionsOld": "Definitions are old"
+    "kindDefinitionsOld": "Definitions are old",
+    "restoredAs": "Restored as {path}, because a file with the old name is there."
   }
 }

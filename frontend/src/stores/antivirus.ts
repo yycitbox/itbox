@@ -23,7 +23,7 @@ export const useAntivirusStore = defineStore('antivirus', {
       this.events = log.events ?? []
     },
     restore(id: number) {
-      return api.post(`/antivirus/quarantine/${id}/restore`, {})
+      return api.post<{ path: string }>(`/antivirus/quarantine/${id}/restore`, {})
     },
     remove(id: number) {
       return api.delete(`/antivirus/quarantine/${id}`)

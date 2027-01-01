@@ -81,3 +81,11 @@ it('shows why a restore failed', async () => {
   await press(w, 'Restore')
   expect(w.text()).toContain('A file with that name is already there.')
 })
+
+it('says the new name when the old one was taken', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  vi.spyOn(api, 'post').mockResolvedValue({ path: '/alice/bad (2).exe' })
+  const w = await show()
+  await press(w, 'Restore')
+  expect(w.text()).toContain('Restored as /alice/bad (2).exe')
+})

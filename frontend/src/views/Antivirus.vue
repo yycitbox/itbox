@@ -12,6 +12,7 @@ const ready = computed(() => modules.statuses['antivirus']?.status === 'running'
 const loading = ref(true)
 const loadError = ref('')
 const error = ref('')
+const notice = ref('')
 const busy = ref(0)
 
 async function load() {
@@ -51,6 +52,7 @@ async function act(item: QuarantinedFile, question: string, run: (id: number) =>
   if (!window.confirm(t(question, { path: item.path }))) return
   busy.value = item.id
   error.value = ''
+  notice.value = ''
   try {
     await run(item.id)
     await antivirus.fetchAll()
@@ -60,7 +62,10 @@ async function act(item: QuarantinedFile, question: string, run: (id: number) =>
     busy.value = 0
   }
 }
-const restore = (item: QuarantinedFile) => act(item, 'antivirus.restoreConfirm', antivirus.restore)
+const restore = (item: QuarantinedFile) => act(item, 'antivirus.restoreConfirm', async (id) => {
+  const res = await antivirus.restore(id)
+  if (res?.path && res.path !== item.path) notice.value = t('antivirus.restoredAs', { path: res.path })
+})
 const remove = (item: QuarantinedFile) => act(item, 'antivirus.deleteConfirm', antivirus.remove)
 </script>
 
@@ -88,6 +93,7 @@ const remove = (item: QuarantinedFile) => act(item, 'antivirus.deleteConfirm', a
       <h2>{{ t('antivirus.quarantine') }}</h2>
       <p class="hint">{{ t('antivirus.quarantineHint') }}</p>
       <p v-if="error" class="error-message">{{ error }}</p>
+      <p v-if="notice" role="status" class="notice">{{ notice }}</p>
       <div v-if="!antivirus.items.length" class="card empty">{{ t('antivirus.quarantineEmpty') }}</div>
       <div v-else class="table-wrap card">
         <table>

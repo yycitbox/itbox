@@ -2232,6 +2232,7 @@
     "kindSkipped": "No analizado",
     "kindEngineDown": "El analizador dejó de funcionar",
     "kindEngineUp": "El analizador vuelve a funcionar",
-    "kindDefinitionsOld": "Definiciones antiguas"
+    "kindDefinitionsOld": "Definiciones antiguas",
+    "restoredAs": "Restaurado como {path}, porque ya hay un archivo con el nombre anterior."
   }
 }

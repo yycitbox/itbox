@@ -2232,6 +2232,7 @@
     "kindSkipped": "بررسی نشد",
     "kindEngineDown": "اسکنر از کار افتاد",
     "kindEngineUp": "اسکنر دوباره کار می‌کند",
-    "kindDefinitionsOld": "تعریف‌ها قدیمی‌اند"
+    "kindDefinitionsOld": "تعریف‌ها قدیمی‌اند",
+    "restoredAs": "با نام {path} بازگردانده شد، چون فایلی با نام قبلی وجود دارد."
   }
 }

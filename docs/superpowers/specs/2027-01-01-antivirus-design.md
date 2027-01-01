@@ -179,3 +179,9 @@ Page layout, table columns, retry intervals and message wording.
 - The definition mirror is an install setting, not a field on the admin page.
 - When no copy can be kept (a full disk), an infected upload is still refused,
   and an infected file found by a sweep is left where it is.
+- (After review) A restore onto a taken name adds a number, as elsewhere in the
+  product, so a refused replacement can be recovered.
+- (After review) File Share sends uploads only to an address on its own
+  container networks, so a name answered by the office's DNS gets nothing.
+- (After review) The same content at the same path is quarantined once, and a
+  path raises at most one alert an hour.
