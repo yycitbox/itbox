@@ -108,6 +108,7 @@ jobs:
           - { name: transcripts-engine, dir: modules/meeting-transcripts/engine, manifest: modules/meeting-transcripts/manifest.yaml }
           - { name: ai, dir: modules/ai-assistant/service, manifest: modules/ai-assistant/manifest.yaml }
           - { name: ai-engine, dir: modules/ai-assistant/engine, manifest: modules/ai-assistant/manifest.yaml }
+          - { name: ai-search, dir: modules/ai-assistant/search, manifest: modules/ai-assistant/manifest.yaml }
           - { name: tasks, dir: modules/tasks/service, manifest: modules/tasks/manifest.yaml }
           - { name: email, dir: modules/email/service, manifest: modules/email/manifest.yaml }
           - { name: asterisk, dir: modules/voip/asterisk, manifest: modules/voip/manifest.yaml }

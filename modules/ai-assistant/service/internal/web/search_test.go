@@ -81,3 +81,15 @@ func TestFindSaysWhenTheSearchServiceIsDown(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// The search service knows "!!name" as "go to that site"; it is not followed.
+func TestFindFollowsNoRedirectOfTheSearchService(t *testing.T) {
+	reached := false
+	other := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached = true }))
+	defer other.Close()
+	srv := httptest.NewServer(http.RedirectHandler(other.URL, 302))
+	defer srv.Close()
+	if _, err := New(srv.URL).Find(t.Context(), "x"); !errors.Is(err, ErrDown) || reached {
+		t.Fatal(err, reached)
+	}
+}

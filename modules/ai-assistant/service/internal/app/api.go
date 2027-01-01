@@ -234,7 +234,7 @@ func (a *App) portalStatus(w http.ResponseWriter, r *http.Request, _ string) {
 		log.Printf("status: %v", err)
 	}
 	contacts, calendar, tasks := a.pages(r)
-	reply(w, http.StatusOK, map[string]bool{"ready": ready, "contacts": contacts, "calendar": calendar, "tasks": tasks, "think": ready && canThink(model)})
+	reply(w, http.StatusOK, map[string]bool{"ready": ready, "contacts": contacts, "calendar": calendar, "tasks": tasks, "think": ready && canThink(model), "web": ready && canThink(model) && a.webOn(r.Context())})
 }
 
 type passage struct {

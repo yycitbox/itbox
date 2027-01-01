@@ -162,3 +162,49 @@ func TestTalkKnowsAboutWebSearchOnlyWhenItIsOn(t *testing.T) {
 		}
 	}
 }
+
+func TestTheWebButtonSearchesForTheWholeMessage(t *testing.T) {
+	f, _ := staffed(t)
+	asked := f.searching(t, true, "https://shop.example/")
+	f.replies = []string{"Here [1]."}
+	_, events := f.staffBody("staff", `{"question":"add a meeting room, tomorrow","web":true}`)
+	if kinds(events) != "web web opinion done" || strings.Join(*asked, "|") != "add a meeting room, tomorrow" {
+		t.Fatal(events, *asked)
+	}
+}
+
+func TestTheWebButtonDoesNothingWhenSwitchedOff(t *testing.T) {
+	f, _ := staffed(t)
+	asked := f.searching(t, false, "https://shop.example/")
+	_, events := f.staffBody("staff", `{"question":"desks","web":true}`)
+	if events[0]["code"] != "web_off" || len(*asked) != 0 || len(f.sent) != 0 {
+		t.Fatal(events, *asked)
+	}
+}
+
+func TestAJobWithTheWebButtonSaysItSearches(t *testing.T) {
+	f, _, _ := jobbed(t)
+	asked := f.searching(t, true, "https://shop.example/")
+	_, events := f.staffBody("staff", `{"question":"cabinet factories at 11:59pm","zone":"UTC","web":true}`)
+	if events[0]["type"] != "job" || events[0]["task"] != "search the web for cabinet factories" || len(*asked) != 0 {
+		t.Fatal(events, *asked)
+	}
+	// "Answer now" on that card.
+	f.replies = []string{"Here [1]."}
+	_, events = f.staffBody("staff", `{"question":"cabinet factories","zone":"UTC","web":true,"now_ok":true}`)
+	if kinds(events) != "web web opinion done" {
+		t.Fatal(events)
+	}
+}
+
+func TestStaffSeeTheWebButtonOnlyWhenItWorks(t *testing.T) {
+	f, _ := staffed(t)
+	f.choose()
+	f.a.DB.Exec(t.Context(), `UPDATE ai_settings SET model = 'standard'`)
+	for _, on := range []bool{false, true} {
+		f.searching(t, on)
+		if _, out := f.do("GET", "/api/portal/ai/status", "staff", ""); out["web"] != on {
+			t.Fatal(on, out)
+		}
+	}
+}

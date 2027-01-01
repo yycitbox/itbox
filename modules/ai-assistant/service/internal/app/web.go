@@ -62,8 +62,12 @@ func (a *App) setWeb(w http.ResponseWriter, r *http.Request) {
 
 // searchWeb answers a message that asks for a web search, and says whether it
 // was one.
-func (a *App) searchWeb(ctx context.Context, model Model, question, today string, send func(any)) (bool, error) {
+// With the Web button the whole message is searched for.
+func (a *App) searchWeb(ctx context.Context, model Model, question, today string, button bool, send func(any)) (bool, error) {
 	words, asked := web.Query(question)
+	if !asked && button {
+		words, asked = web.Words(question), true
+	}
 	if !asked {
 		return false, nil
 	}
@@ -71,8 +75,11 @@ func (a *App) searchWeb(ctx context.Context, model Model, question, today string
 		send(think.Event{Type: "error", Code: code})
 		return true, nil
 	}
-	if !a.webOn(ctx) {
+	switch {
+	case !a.webOn(ctx):
 		return refuse("web_off")
+	case words == "":
+		return refuse("web_none")
 	}
 	start := time.Now()
 	send(webLine{Type: "web", Query: words})

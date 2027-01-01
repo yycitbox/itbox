@@ -6,6 +6,7 @@ import (
 	"net/netip"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestPublicRefusesEveryPrivateAddress(t *testing.T) {
@@ -67,5 +68,24 @@ func TestARedirectToALocalAddressIsRefused(t *testing.T) {
 	_, err := c.HTTP.Get("https://shop.example/")
 	if err == nil || !strings.Contains(err.Error(), "not a public web address") || len(hop.asked) != 2 {
 		t.Fatal(err, hop.asked)
+	}
+}
+
+// A page must not be able to keep the assistant busy.
+func TestAHostilePageIsReadQuickly(t *testing.T) {
+	c := New("")
+	c.HTTP.Transport = pages{"https://a.example/": {"text/html", "<p>hello</p>" + strings.Repeat("<svg><style></style>", 20000) + strings.Repeat("<!--<script", 20000)}}
+	start := time.Now()
+	text, ok := c.read(t.Context(), "https://a.example/")
+	if !ok || text != "hello" || time.Since(start) > 2*time.Second {
+		t.Fatal(text, ok, time.Since(start))
+	}
+}
+
+func TestAnUnclosedHeadDoesNotHideThePage(t *testing.T) {
+	c := New("")
+	c.HTTP.Transport = pages{"https://a.example/": {"text/html", "<html><head><title>T</title><body><svg/><p>words <noscript>no</noscript>here</p>"}}
+	if text, _ := c.read(t.Context(), "https://a.example/"); text != "words here" {
+		t.Fatal(text)
 	}
 }

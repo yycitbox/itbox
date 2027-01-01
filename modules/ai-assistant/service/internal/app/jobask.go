@@ -17,12 +17,13 @@ import (
 
 	"it-platform/ai/internal/chats"
 	"it-platform/ai/internal/jobs"
+	"it-platform/ai/internal/web"
 )
 
 // What a member of staff asks to have done later.
 
 var (
-	jobWork = regexp.MustCompile(`(?i)^(summari[sz]e|review|check|find|list|search|look|google|prepare|report|tell)\b`)
+	jobWork = regexp.MustCompile(`(?i)^(summari[sz]e|review|check|find|list|search|look|prepare|report|tell)\b`)
 	// What may come before the work in a sentence that asks for it.
 	jobLead = regexp.MustCompile(`(?i)^(?:[\s,.;:-]*\b(?:please|can you|could you|will you|would you|i want you to|i need you to|today|tonight|tomorrow|this (?:morning|afternoon|evening)|in the (?:morning|afternoon|evening)|(?:next )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|at|on|by|and|then)\b)*[\s,.;:-]*`)
 	// A question about a time, not work to do at it.
@@ -30,6 +31,7 @@ var (
 	jobNot    = regexp.MustCompile(`(?i)^\s*(please\s+)?(add|schedule|create|book|set up|put|remind)\b`)
 	everyDay  = regexp.MustCompile(`(?i)\b(every ?day|daily|(each|every) (day|morning|evening|night))\b`)
 	leadDay   = regexp.MustCompile(`(?i)^(today|tonight|tomorrow)\b`)
+	leftOver  = regexp.MustCompile(`(?i)(\s+(on|by|at))+$`)
 	loosePunc = " \t\n,.;:-"
 	spaced    = regexp.MustCompile(` ([?!.,])`)
 )
@@ -85,6 +87,12 @@ func readJob(text string, now time.Time) (task string, at time.Time, daily, ok b
 	task = everyDay.ReplaceAllString(task, "")
 	task = strings.Trim(spaced.ReplaceAllString(strings.Join(strings.Fields(task), " "), "$1"), loosePunc)
 	task = strings.Trim(leadDay.ReplaceAllString(task, ""), loosePunc)
+	// A web search is run from these words, so when to do it leaves them whole.
+	search := strings.Trim(jobLead.ReplaceAllString(asked, ""), loosePunc)
+	search = strings.Trim(leftOver.ReplaceAllString(search, ""), loosePunc)
+	if _, ok := web.Query(search); ok {
+		task = search
+	}
 	return task, at, daily, task != ""
 }
 

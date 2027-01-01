@@ -14,6 +14,13 @@ import (
 
 const maxResults = 5
 
+// service is the client for the search service: no proxy, and no redirect, so
+// that the words go there and nowhere else.
+var service = &http.Client{
+	Transport:     &http.Transport{DisableKeepAlives: true},
+	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+}
+
 // ErrDown means the search service gave no answer.
 var ErrDown = errors.New("web search is not answering")
 
@@ -57,7 +64,7 @@ func (c *Client) results(ctx context.Context, words string) ([]Result, error) {
 	}
 	// Without it the service writes an error to its log for every search.
 	req.Header.Set("X-Real-IP", "127.0.0.1")
-	res, err := http.DefaultClient.Do(req)
+	res, err := service.Do(req)
 	if err != nil {
 		log.Print("web: the search service can't be reached") // the error holds the words
 		return nil, ErrDown

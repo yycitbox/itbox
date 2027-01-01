@@ -9,10 +9,11 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
-	"regexp"
 	"strings"
 	"syscall"
 	"time"
+
+	xhtml "golang.org/x/net/html"
 )
 
 const (
@@ -73,10 +74,44 @@ func webAddress(link string) bool {
 		(u.Port() == "" || u.Port() == "80" || u.Port() == "443")
 }
 
-var (
-	unread = regexp.MustCompile(`(?is)<!--.*?-->|<script\b.*?</script>|<style\b.*?</style>|<noscript\b.*?</noscript>|<svg\b.*?</svg>|<head\b.*?</head>`)
-	tag    = regexp.MustCompile(`(?s)<[^>]*>`)
-)
+// What is inside these is not what the page says.
+var unread = map[string]bool{"script": true, "style": true, "noscript": true, "svg": true, "head": true}
+
+// pageText is the words of a page. It goes through the page once: a page must
+// not be able to keep the assistant busy.
+func pageText(page string) string {
+	z := xhtml.NewTokenizer(strings.NewReader(page))
+	inside := map[string]int{}
+	depth := 0
+	var text strings.Builder
+	for {
+		switch kind := z.Next(); kind {
+		case xhtml.ErrorToken:
+			return strings.Join(strings.Fields(strings.ToValidUTF8(text.String(), "")), " ")
+		case xhtml.TextToken:
+			if depth == 0 {
+				text.Write(z.Text())
+				text.WriteByte(' ')
+			}
+		case xhtml.StartTagToken, xhtml.EndTagToken:
+			tag, _ := z.TagName()
+			name := string(tag)
+			switch {
+			// A head is often left open; the body ends it.
+			case name == "body":
+				clear(inside)
+				depth = 0
+			case !unread[name]:
+			case kind == xhtml.StartTagToken:
+				inside[name]++
+				depth++
+			case inside[name] > 0:
+				inside[name]--
+				depth--
+			}
+		}
+	}
+}
 
 func flat(s string) string {
 	return strings.Join(strings.Fields(html.UnescapeString(strings.ToValidUTF8(s, ""))), " ")
@@ -104,10 +139,11 @@ func (c *Client) read(ctx context.Context, link string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	text := string(data)
-	if kind != "text/plain" {
-		text = tag.ReplaceAllString(unread.ReplaceAllString(text, " "), " ")
+	var text string
+	if kind == "text/plain" {
+		text = flat(string(data))
+	} else {
+		text = pageText(string(data))
 	}
-	text = flat(text)
 	return text, text != ""
 }

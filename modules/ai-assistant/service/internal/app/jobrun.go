@@ -269,7 +269,7 @@ func (a *App) runJob(ctx, run context.Context, j jobs.Job, model Model, pass str
 	start := time.Now()
 	send := func(e any) { rec.saw(e) }
 	// A job that names its work is not sorted first: it is never a greeting.
-	answered, err := a.searchWeb(run, model, j.Task, today, send)
+	answered, err := a.searchWeb(run, model, j.Task, today, false, send)
 	if !answered && err == nil && !jobWork.MatchString(jobLead.ReplaceAllString(j.Task, "")) {
 		answered, err = a.talk(run, model, j.Task, history, today, send)
 	}

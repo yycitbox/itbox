@@ -41,6 +41,7 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 		Today    string `json:"today"`
 		Zone     string `json:"zone"`
 		NowOK    bool   `json:"now_ok"` // "Answer now" on a job card
+		Web      bool   `json:"web"`    // the Web button is on
 	}
 	if !read(w, r, &in) {
 		return
@@ -83,7 +84,12 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 	history := turns(before, 6)
 
 	// Work asked for at a later time is a job: a card, and nothing is looked at.
-	if job, ok := offerJob(in.Question, in.Zone); ok && !in.NowOK {
+	// The card of a job has to say that it searches the web: it runs from its words.
+	asked := in.Question
+	if _, typed := web.Query(asked); in.Web && !typed {
+		asked = "search the web for " + asked
+	}
+	if job, ok := offerJob(asked, in.Zone); ok && !in.NowOK {
 		s, end := begin(w)
 		defer end()
 		s.send(job)
@@ -98,7 +104,7 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 	}
 	var card map[string]any
 	// "search the web for meeting rooms" is no request to add a meeting.
-	if _, search := web.Query(in.Question); !search && (mightBeContact(text) || mightBePlan(text)) {
+	if _, search := web.Query(in.Question); !search && !in.Web && (mightBeContact(text) || mightBePlan(text)) {
 		card, err = a.offer(r, user, model.Tag, text, in.Today)
 		if errors.Is(err, errBusy) {
 			problem(w, http.StatusTooManyRequests, "busy")
@@ -150,7 +156,7 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 	if _, err := time.Parse(time.DateOnly, today); err != nil {
 		today = time.Now().Format(time.DateOnly)
 	}
-	answered, err := a.searchWeb(ctx, model, in.Question, today, send)
+	answered, err := a.searchWeb(ctx, model, in.Question, today, in.Web, send)
 	if !answered && err == nil {
 		answered, err = a.talk(ctx, model, in.Question, history, today, send)
 	}
