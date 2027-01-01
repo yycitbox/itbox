@@ -12,8 +12,8 @@ the same panel.
 For a real deployment (a fresh Ubuntu/Debian server, or your own machine):
 
 ```sh
-git clone https://github.com/yycitbox/itbox.git
-cd itbox
+git clone https://github.com/yycitbox/officemarmot.git
+cd officemarmot
 ./install.sh
 ```
 
