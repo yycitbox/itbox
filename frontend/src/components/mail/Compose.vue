@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { api, ApiError, errorText } from '../../api/client'
 import { t } from '../../i18n'
 import { usePortalModulesStore } from '../../stores/portalModules'
 import type { Contact } from '../../api/types'
-import { fetchBlob, toBase64, type Draft, type MailAccount } from '../../mail'
+import { fetchBlob, resign, splitMail, toBase64, type Draft, type MailAccount } from '../../mail'
 import DropMenu from '../DropMenu.vue'
 import FilePicker from './FilePicker.vue'
 
@@ -18,6 +18,21 @@ const picking = ref(false)
 const busy = ref(false)
 const problem = ref('')
 const showCopies = ref(!!(d.cc || d.bcc))
+// The signature of the mailbox written from. A saved draft is left as it is.
+let signature = ''
+function sign() {
+  const next = props.accounts.find((a) => a.id === d.account)?.signature ?? ''
+  d.text = resign(d.text, signature, next, t('mail.forwarded'))
+  signature = next
+}
+if (!d.draft_id) sign()
+// What the window opened with, to tell whether closing would lose anything.
+const opened = { ...d }
+watch(() => d.account, () => {
+  const untouched = d.text === opened.text
+  sign()
+  if (untouched) opened.text = d.text
+})
 const LIMIT = 15 * 1024 * 1024
 const size = computed(() => [...d.kept, ...added.value].reduce((n, f) => n + f.size, 0))
 
@@ -59,15 +74,9 @@ async function fromFiles(path: string, name: string) {
   }
 }
 
-// Help with what is being written. The message quoted below a reply, or passed
-// on, is not part of it.
-function parts() {
-  const lines = d.text.split('\n')
-  let at = lines.findIndex((l) => l.startsWith('>') || l === t('mail.forwarded'))
-  if (at < 0) return { own: d.text.trim(), quoted: '' }
-  if (lines[at].startsWith('>') && at > 0 && lines[at - 1].trim()) at-- // "… wrote:"
-  return { own: lines.slice(0, at).join('\n').trim(), quoted: lines.slice(at).join('\n') }
-}
+// Help with what is being written. The signature and the message quoted below
+// a reply, or passed on, are not part of it.
+const parts = () => splitMail(d.text, t('mail.forwarded'))
 const own = computed(() => parts().own)
 const why = (e: unknown) =>
   errorText(e, '') === 'not_ready' ? t('assistant.notReady') : e instanceof ApiError && e.status === 429 ? t('assistant.busy') : t('assistant.failed')
@@ -103,8 +112,8 @@ async function suggestReply() {
 }
 const picker = ref<HTMLInputElement | null>(null)
 function take() {
-  const { quoted } = parts()
-  d.text = quoted ? `${suggestion.value}\n\n${quoted}` : suggestion.value
+  const { rest } = parts()
+  d.text = rest ? `${suggestion.value}\n\n${rest}` : suggestion.value
   suggestion.value = ''
 }
 
@@ -131,7 +140,7 @@ async function submit(draft: boolean) {
 // Something typed or attached that closing this would lose.
 const dirty = () =>
   added.value.length > 0 || d.kept.length !== props.start.kept.length ||
-  (['to', 'cc', 'bcc', 'subject', 'text'] as const).some((k) => d[k] !== props.start[k])
+  (['to', 'cc', 'bcc', 'subject', 'text'] as const).some((k) => d[k] !== opened[k])
 const mayLeave = () => !dirty() || confirm(t('mail.discard'))
 function discard() {
   if (mayLeave()) emit('cancel')

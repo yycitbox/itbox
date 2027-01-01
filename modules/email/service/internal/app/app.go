@@ -89,6 +89,7 @@ func (a *App) Handler() http.Handler {
 	emp("GET /unread", a.unread)
 	emp("POST /accounts", a.connect)
 	emp("PUT /accounts/{id}", a.updateAccount)
+	emp("PUT /accounts/{id}/signature", a.setSignature)
 	emp("DELETE /accounts/{id}", a.removeAccount)
 	emp("POST /accounts/{id}/sync", a.syncNow)
 	emp("GET /accounts/{id}/folders", a.folders)

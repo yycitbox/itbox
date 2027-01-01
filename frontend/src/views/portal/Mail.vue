@@ -109,6 +109,7 @@ const reload = () => attempt(async () => { await loadSetup(); await loadFolders(
 async function chooseAccount() {
   folderID.value = 0
   open.value = null
+  signature.value = null
   search.value = searched.value = ''
   await attempt(async () => { await loadFolders(); await loadList() })
 }
@@ -203,6 +204,16 @@ async function sent(text: string) {
   await reload()
   // The provider's copy shows up a moment later.
   setTimeout(() => void refresh().catch(() => {}), 4000)
+}
+
+// What goes under this mailbox's mail; null while it is not being changed.
+const signature = ref<string | null>(null)
+async function saveSignature() {
+  await attempt(async () => {
+    await api.put(`/portal/email/accounts/${accountID.value}/signature`, { signature: signature.value })
+    signature.value = null
+    await loadSetup()
+  })
 }
 
 async function connect() {
@@ -303,10 +314,20 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
         </form>
         <button type="button" class="secondary icon-button" :aria-label="t('mail.check')" :title="t('mail.check')" @click="syncNow"><Icon name="refresh" :size="16" /></button>
         <DropMenu :label="t('mail.more')" icon="more" icon-only>
+          <button type="button" @click="signature = account.signature ?? ''">{{ t('mail.signature') }}</button>
           <button type="button" @click="adding = true">{{ t('mail.addAccount') }}</button>
           <button type="button" @click="disconnect">{{ t('mail.disconnect') }}</button>
         </DropMenu>
       </div>
+
+      <form v-if="signature !== null" class="card pad narrow signature" @submit.prevent="saveSignature">
+        <label>{{ t('mail.signature') }}<textarea v-model="signature" rows="4" maxlength="2000" dir="auto"></textarea></label>
+        <p class="dim">{{ t('mail.signatureHint', { address: account.address }) }}</p>
+        <p class="actions">
+          <button type="submit">{{ t('common.save') }}</button>
+          <button type="button" class="secondary" @click="signature = null">{{ t('common.cancel') }}</button>
+        </p>
+      </form>
 
       <form v-if="account.problem" class="card pad narrow" @submit.prevent="repassword">
         <p role="alert" class="error-message">{{ t('mail.passwordProblem') }}</p>

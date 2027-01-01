@@ -2,7 +2,7 @@ import type { CopyState } from './components/MailCopy.vue'
 
 // Types and helpers for the Email pages.
 export interface Address { name?: string; email: string }
-export interface MailAccount { id: number; username?: string; address: string; name: string; problem: string; synced_at: string | null; copy?: CopyState }
+export interface MailAccount { id: number; username?: string; address: string; name: string; problem: string; synced_at: string | null; copy?: CopyState; signature?: string }
 export interface MailFolder { id: number; name: string; role: string; unread: number }
 export interface MailSummary {
   id: number; account_id: number; folder_id: number; subject: string; from_name: string; from_addr: string
@@ -27,6 +27,38 @@ export const addressList = (list: Address[] | null | undefined) => (list ?? []).
 const prefixed = (prefix: string, subject: string) => (subject.toLowerCase().startsWith(prefix.toLowerCase()) ? subject : `${prefix} ${subject}`)
 
 export const quoted = (heading: string, text: string) => `\n\n${heading}\n${text.split('\n').map((l) => `> ${l}`).join('\n')}`
+
+// Where what is quoted or passed on starts, or -1.
+function quoteAt(lines: string[], forwarded: string) {
+  let at = lines.findIndex((l) => l.startsWith('>') || l === forwarded)
+  if (at > 0 && lines[at].startsWith('>') && lines[at - 1].trim()) at-- // "… wrote:"
+  return at
+}
+
+// splitMail parts what the person wrote from what follows it: their signature
+// and the quoted message.
+export function splitMail(text: string, forwarded: string) {
+  const lines = text.split('\n')
+  const sig = lines.indexOf('-- ')
+  const quote = quoteAt(lines, forwarded)
+  const at = sig >= 0 && (quote < 0 || sig < quote) ? sig : quote
+  if (at < 0) return { own: text.trim(), rest: '' }
+  return { own: lines.slice(0, at).join('\n').trim(), rest: lines.slice(at).join('\n') }
+}
+
+const signatureBlock = (signature: string) => (signature ? `\n\n-- \n${signature}` : '')
+
+// resign swaps one signature for another, above anything quoted. A signature
+// the person has changed by hand stays as it is.
+export function resign(text: string, old: string, next: string, forwarded: string) {
+  if (old) return text.replace(signatureBlock(old), signatureBlock(next))
+  if (!next) return text
+  const lines = text.split('\n')
+  const at = quoteAt(lines, forwarded)
+  const own = at < 0 ? text : lines.slice(0, at).join('\n')
+  const quoted = at < 0 ? '' : `\n\n${lines.slice(at).join('\n')}`
+  return `${own.trimEnd()}${signatureBlock(next)}${quoted}`
+}
 
 export function reply(m: MailMessage, me: string, all: boolean, heading: string): Draft {
   // Answering my own sent message goes to the same people, not to me.

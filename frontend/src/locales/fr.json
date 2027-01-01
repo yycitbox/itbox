@@ -1660,7 +1660,9 @@
     "ai": "IA",
     "more": "Plus",
     "fromComputer": "Depuis cet ordinateur",
-    "writeFirst": "Écrivez d'abord votre message. L'IA peut ensuite le corriger, le raccourcir ou le traduire."
+    "writeFirst": "Écrivez d'abord votre message. L'IA peut ensuite le corriger, le raccourcir ou le traduire.",
+    "signature": "Signature",
+    "signatureHint": "Ajoutée sous ce que vous écrivez depuis {address}."
   },
   "mailAdmin": {
     "title": "E-mail",

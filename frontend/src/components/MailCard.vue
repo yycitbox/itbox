@@ -5,7 +5,7 @@
 import { onMounted, ref } from 'vue'
 import { api, errorText } from '../api/client'
 import { t } from '../i18n'
-import type { MailAccount } from '../mail'
+import { resign, type MailAccount } from '../mail'
 
 export interface MailOffer { to: string; subject: string; text: string; account?: number; reply_to?: number; choices?: string[] }
 
@@ -20,10 +20,19 @@ const accounts = ref<MailAccount[]>([])
 const state = ref<'new' | 'sending' | 'sent' | 'draft'>('new')
 const problem = ref('')
 
+// The signature of the mailbox it goes from, shown so it can be changed.
+let signature = ''
+function sign() {
+  const next = accounts.value.find((a) => a.id === account.value)?.signature ?? ''
+  text.value = resign(text.value, signature, next, t('mail.forwarded'))
+  signature = next
+}
+
 onMounted(async () => {
   try {
     accounts.value = (await api.get<{ accounts: MailAccount[] | null }>('/portal/email/setup')).accounts ?? []
     account.value ||= accounts.value[0]?.id ?? 0
+    sign()
   } catch {
     // The account named on the card is used.
   }
@@ -62,7 +71,7 @@ async function send(draft: boolean) {
       <p class="note">{{ offer.reply_to ? t('mailCard.reply') : t('mailCard.new') }}</p>
       <label v-if="accounts.length > 1">
         {{ t('mail.from') }}
-        <select v-model="account" :disabled="!!offer.reply_to">
+        <select v-model="account" :disabled="!!offer.reply_to" @change="sign">
           <option v-for="a in accounts" :key="a.id" :value="a.id">{{ a.address }}</option>
         </select>
       </label>

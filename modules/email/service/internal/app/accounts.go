@@ -45,6 +45,8 @@ type account struct {
 	password string     // sealed
 	// Copy is how far a large copy of old mail is, while there is one.
 	Copy *copyState `json:"copy,omitempty"`
+	// Signature is the asking person's own, filled in for them alone.
+	Signature string `json:"signature,omitempty"`
 }
 
 const accountColumns = `id, username, address, name, problem, synced_at, password`
@@ -102,8 +104,22 @@ func (a *App) setup(r *http.Request, user string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	rows, err := a.DB.Query(r.Context(), `SELECT account_id, signature FROM mail_signatures WHERE username = $1`, user)
+	if err != nil {
+		return nil, err
+	}
+	signatures := map[int64]string{}
+	var id int64
+	var text string
+	if _, err := pgx.ForEachRow(rows, []any{&id, &text}, func() error {
+		signatures[id] = text
+		return nil
+	}); err != nil {
+		return nil, err
+	}
 	for i := range accounts {
 		accounts[i].Copy = a.copyState(accounts[i].ID)
+		accounts[i].Signature = signatures[accounts[i].ID]
 	}
 	p, ok := provider.ByID(s.Provider)
 	out := map[string]any{"configured": ok && s.IMAP.Host != "" && s.SMTP.Host != "", "accounts": accounts}
@@ -207,6 +223,34 @@ func (a *App) updateAccount(r *http.Request, user string) (any, error) {
 		return nil, err
 	}
 	_, err = a.DB.Exec(r.Context(), `UPDATE mail_accounts SET name = $2 WHERE id = $1`, id, strings.TrimSpace(in.Name))
+	return nil, err
+}
+
+// setSignature keeps what the person puts under mail from this mailbox.
+func (a *App) setSignature(r *http.Request, user string) (any, error) {
+	id, err := pathID(r, "id")
+	if err != nil {
+		return nil, err
+	}
+	if _, err := a.owned(r.Context(), user, id); err != nil {
+		return nil, err
+	}
+	var in struct {
+		Signature string `json:"signature"`
+	}
+	if err := read(r, &in); err != nil {
+		return nil, err
+	}
+	text := strings.TrimSpace(strings.ReplaceAll(in.Signature, "\r\n", "\n"))
+	if len(text) > 2000 {
+		return nil, bad("That signature is too long.")
+	}
+	if text == "" {
+		_, err = a.DB.Exec(r.Context(), `DELETE FROM mail_signatures WHERE account_id = $1 AND username = $2`, id, user)
+		return nil, err
+	}
+	_, err = a.DB.Exec(r.Context(), `INSERT INTO mail_signatures (account_id, username, signature) VALUES ($1, $2, $3)
+		ON CONFLICT (account_id, username) DO UPDATE SET signature = excluded.signature`, id, user, text)
 	return nil, err
 }
 

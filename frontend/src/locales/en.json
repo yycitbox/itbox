@@ -1660,7 +1660,9 @@
     "ai": "AI",
     "more": "More",
     "fromComputer": "From this computer",
-    "writeFirst": "Type your message first. AI can then fix, shorten or translate it."
+    "writeFirst": "Type your message first. AI can then fix, shorten or translate it.",
+    "signature": "Signature",
+    "signatureHint": "Added under what you write from {address}."
   },
   "mailAdmin": {
     "title": "Email",
