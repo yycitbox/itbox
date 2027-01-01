@@ -1693,6 +1693,7 @@
     "provider": "Mail provider",
     "choose": "Choose…",
     "about": {
+      "gmail": "Gmail and Google Workspace. Each person needs an app password from their Google account (turn on two-step verification first), not their usual password.",
       "migadu": "One price per company, not per mailbox. Mailboxes can be managed here with an API key.",
       "zoho": "Turn on IMAP access for each mailbox in Zoho. Outside the US data centre, change the server names (for example .eu). Manage mailboxes in Zoho’s own admin pages.",
       "atriomail": "Paid per mailbox. Mailboxes can be managed here with an API key, and people can be connected without knowing a password.",

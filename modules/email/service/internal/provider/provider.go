@@ -32,6 +32,8 @@ type Provider struct {
 func tls(host string, port int) Server { return Server{Host: host, Port: port, Security: "tls"} }
 
 var all = []Provider{
+	// Gmail and Google Workspace. Each person signs in with an app password.
+	{ID: "gmail", Name: "Gmail", IMAP: tls("imap.gmail.com", 993), SMTP: tls("smtp.gmail.com", 465), SavesSent: true},
 	{ID: "migadu", Name: "Migadu", IMAP: tls("imap.migadu.com", 993), SMTP: tls("smtp.migadu.com", 465),
 		APIURL: "https://api.migadu.com/v1", APIUser: true},
 	// Zoho's servers for company domains. Accounts outside the US data centre

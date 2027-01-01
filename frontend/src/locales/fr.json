@@ -1693,6 +1693,7 @@
     "provider": "Fournisseur de messagerie",
     "choose": "Choisir…",
     "about": {
+      "gmail": "Gmail et Google Workspace. Chaque personne a besoin d’un mot de passe d’application de son compte Google (activez d’abord la validation en deux étapes), pas de son mot de passe habituel.",
       "migadu": "Un prix par entreprise, pas par boîte. Les boîtes se gèrent ici avec une clé API.",
       "zoho": "Activez l’accès IMAP de chaque boîte dans Zoho. Hors du centre de données américain, changez les noms de serveur (par exemple .eu). Gérez les boîtes dans l’administration Zoho.",
       "atriomail": "Payé par boîte. Les boîtes se gèrent ici avec une clé API, et l’on peut connecter des personnes sans connaître de mot de passe.",

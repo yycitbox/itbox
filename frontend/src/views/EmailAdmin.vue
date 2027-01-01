@@ -20,6 +20,8 @@ const page = ref<Page | null>(null)
 const form = reactive({ provider: '', imap: { host: '', port: 993, security: 'tls' }, smtp: { host: '', port: 465, security: 'tls' }, api_url: '', api_user: '', api_key: '' })
 const chosen = computed(() => page.value?.providers.find((p) => p.id === form.provider))
 const saved = computed(() => page.value?.providers.find((p) => p.id === page.value?.settings.provider))
+// Once chosen, the provider is one line until someone wants to change it.
+const editing = ref(false)
 const managing = computed(() => !!saved.value?.api_url && !!page.value?.has_key)
 
 const problem = ref('')
@@ -117,7 +119,13 @@ onMounted(async () => {
   }
 })
 
-const save = () => run(async () => { await api.put('/email/settings', form); form.api_key = '' }, t('mailAdmin.saved'))
+async function save() {
+  if (await run(async () => { await api.put('/email/settings', form); form.api_key = '' }, t('mailAdmin.saved'))) editing.value = false
+}
+function cancel() {
+  editing.value = false
+  fill()
+}
 const pickDomain = () => run(async () => {})
 async function createBox() {
   let warning = ''
@@ -165,7 +173,11 @@ function unlink(a: MailAccount) {
     <p v-if="!page && !problem" role="status">{{ t('common.loading') }}</p>
 
     <template v-if="page">
-      <form class="card pad" @submit.prevent="save">
+      <div v-if="saved && !editing" class="card pad provider-line">
+        <span>{{ t('mailAdmin.provider') }}: <strong><bdi>{{ saved.name }}</bdi></strong></span>
+        <button type="button" class="secondary" @click="editing = true">{{ t('mailAdmin.change') }}</button>
+      </div>
+      <form v-else class="card pad provider" @submit.prevent="save">
         <h2>{{ t('mailAdmin.provider') }}</h2>
         <label>{{ t('mailAdmin.provider') }}
           <select v-model="form.provider" required @change="choose">
@@ -195,7 +207,10 @@ function unlink(a: MailAccount) {
             <details><summary>{{ t('mailAdmin.apiAddress') }}</summary><input v-model="form.api_url" type="url" dir="ltr" :aria-label="t('mailAdmin.apiAddress')" /></details>
           </fieldset>
         </template>
-        <p><button type="submit" :disabled="busy || !form.provider">{{ t('common.save') }}</button></p>
+        <p class="actions">
+          <button type="submit" :disabled="busy || !form.provider">{{ t('common.save') }}</button>
+          <button v-if="saved" type="button" class="secondary" @click="cancel">{{ t('common.cancel') }}</button>
+        </p>
       </form>
 
       <template v-if="managing">
@@ -318,6 +333,7 @@ function unlink(a: MailAccount) {
 </template>
 
 <style scoped>
+.provider-line { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .pad { padding: 1rem; margin-bottom: 1rem; }
 .pad > label, fieldset label { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.6rem; max-width: 26rem; }
 .server, .inline { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; margin: 0.6rem 0; }

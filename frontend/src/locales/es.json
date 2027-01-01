@@ -1693,6 +1693,7 @@
     "provider": "Proveedor de correo",
     "choose": "Elija…",
     "about": {
+      "gmail": "Gmail y Google Workspace. Cada persona necesita una contraseña de aplicación de su cuenta de Google (active antes la verificación en dos pasos), no su contraseña habitual.",
       "migadu": "Un precio por empresa, no por buzón. Los buzones se pueden gestionar aquí con una clave API.",
       "zoho": "Active el acceso IMAP de cada buzón en Zoho. Fuera del centro de datos de EE. UU., cambie los nombres de servidor (por ejemplo .eu). Gestione los buzones en el panel de Zoho.",
       "atriomail": "Se paga por buzón. Los buzones se pueden gestionar aquí con una clave API, y conectar personas sin conocer contraseñas.",
