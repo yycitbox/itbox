@@ -216,7 +216,7 @@ Modules currently in the catalog:
 | `network-devices` | implemented — watches the office LAN (arp-scan in a host-network container, handing results to the web half through a file) and lists every device that has connected; unapproved ones show as New and alert after ten minutes |
 | `voip` | implemented — feature module, office phone system (Asterisk): extensions, a main number that rings a group, one SIP outside line, voicemail, call log — all managed from our own panel; employees get their phone setup + a directory in the portal |
 | `office` | implemented — edit Word, Excel and PowerPoint files from the portal Files page, together, via ONLYOFFICE (needs `fileshare-webdav`); saved back to the share once a minute |
-| `email` | implemented — read and send company email bought from an outside provider (Migadu, Zoho Mail, Atriomail or any IMAP/SMTP one) (needs `ldap-openldap`; see [Email](#email)). Tried with a personal Gmail account, but not yet with Migadu, Zoho Mail or Atriomail, so it is still **hidden** from the Module Store (`hidden: true` in its manifest) |
+| `email` | implemented — read and send company email bought from an outside provider (Migadu, Zoho Mail, Atriomail or any IMAP/SMTP one) (needs `ldap-openldap`; see [Email](#email)). Tried with a personal Gmail account, **not yet with Migadu, Zoho Mail or Atriomail** |
 
 **Why Garage, not MinIO:** MinIO was the original pick, but its
 community edition's web console was stripped out in mid-2025 and the
@@ -1091,10 +1091,17 @@ of each connected mailbox on this server.
 - **Admin (`/email-admin`, "Manage" in the Module Store)** chooses the provider
   and sees which mailboxes are connected, never anyone's mail. With a Migadu or
   Atriomail API key, mailboxes, passwords and aliases can also be managed here
-  and given to people. Domains are added on the provider's website.
+  and given to people. Domains are added on the provider's website. Shared
+  mailboxes such as `sales@` are added here with their password and the people
+  who use them; members read and answer them, see who answered each message,
+  and cannot see the password or disconnect them.
 - **Staff (`/portal/mail`)** connect their mailbox with its address and
   password, then read, write, search and sort mail, keep drafts, and move
-  attachments to and from Files. Messages are plain text when written here.
+  attachments to and from Files. Writing has bold, italic, lists and links (a
+  message without them is sent as plain text); each person sets a signature per
+  mailbox. Several messages can be ticked and moved, marked or deleted at once,
+  Trash and Spam emptied, and folders made and renamed. An opened message lists
+  the rest of its conversation, and a dot on "Email" shows new mail.
 - **AI Assistant** (optional) summarises a message, suggests a reply, lists key
   facts and turns a question into search words. It only writes text; a person
   sends. With the light model, summaries have been good but replies and facts
@@ -1127,8 +1134,8 @@ A Gmail mailbox can be connected as "Other" (`imap.gmail.com` 993,
 `smtp.gmail.com` 465) with an [app password](https://myaccount.google.com/apppasswords),
 which needs two-step verification. Connecting, receiving, sending and attachments
 were tried this way with a personal account. Signing in with Google (OAuth),
-Microsoft mailboxes, shared mailboxes, mail rules and conversation threading are
-not supported.
+Microsoft mailboxes, mail rules, spam filtering and holiday auto-replies are not
+supported; the last two belong to the mail provider.
 
 ## Licence
 
