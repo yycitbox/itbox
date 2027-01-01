@@ -213,7 +213,7 @@ func Webhook(db *pgxpool.Pool) func(text string)
 | `POST /scan` | Task 3 |
 
 - [ ] **Step 1: Failing tests:** every `/api/antivirus` route answers 401 without an admin session; a POST without `Content-Type: application/json` gets 415; restore maps `ErrExists` to 409 and `ErrGone` to 410; Delete works for an item whose file is missing.
-- [ ] **Step 2:** Fails. **Step 3:** Implement with the same `admin` wrapper shape as `email/internal/app/app.go`. `main.go`: `/share` as the `os.Root`, quarantine in `/quarantine`, engine `engine:3310`, port 8080, `http.NewCrossOriginProtection`, start `Sweeper.Run` and the watcher's one-minute tick.
+- [ ] **Step 2:** Fails. **Step 3:** Implement with the same `admin` wrapper shape as `email/internal/app/app.go`. `main.go`: `/share` as the `os.Root`, quarantine in `/quarantine`, engine `engine:3310`, port 8080, `http.NewCrossOriginProtection`, start `Sweeper.Run` and the watcher's one-minute tick. `Store.Notify` writes a system log line (`warn`) and calls `Webhook`, so each detection reaches both.
 - [ ] **Step 4:** `go vet ./... && TEST_DATABASE_URL=… go test -race ./...` passes. **Step 5:** Commit `antivirus: admin API`.
 
 ### Task 7: Package the module
