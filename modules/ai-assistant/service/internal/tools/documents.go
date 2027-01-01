@@ -137,7 +137,7 @@ func runDocuments(ctx context.Context, c *call) error {
 			text, code = string(r[:doctext.Budget/maxDocuments]), "document_part"
 		}
 		read++
-		c.add(platform.StatusInfo, code, "name", name, "at", clock(f.Modified.Format(time.RFC3339)), "text", text)
+		c.add(platform.StatusInfo, code, "name", name, "at", c.clock(f.Modified.Format(time.RFC3339)), "text", text)
 	}
 	if more > 0 {
 		c.add(platform.StatusUnknown, "document_more", "count", strconv.Itoa(more))

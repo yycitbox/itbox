@@ -72,9 +72,15 @@ func closeTo(wanted []string, name string) bool {
 }
 
 // clock says a time as the server's own, as the calendar does.
-func clock(at string) string {
-	if t, err := time.Parse(time.RFC3339, at); err == nil {
-		return t.In(time.Local).Format("2006-01-02 15:04")
+func (c *call) clock(at string) string {
+	t, err := time.Parse(time.RFC3339, at)
+	if err != nil {
+		return at
 	}
-	return at
+	// The zone of whoever asks, as "today" is theirs too.
+	zone := c.s.Zone
+	if zone == nil {
+		zone = time.Local
+	}
+	return t.In(zone).Format("2006-01-02 15:04")
 }

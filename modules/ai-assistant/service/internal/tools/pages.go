@@ -91,7 +91,7 @@ func runChat(ctx context.Context, c *call) error {
 			if m.Group != "" {
 				from += " in " + m.Group
 			}
-			c.add(platform.StatusInfo, "chat_message", "from", from, "at", clock(m.At), "text", cut(m.Content, 150))
+			c.add(platform.StatusInfo, "chat_message", "from", from, "at", c.clock(m.At), "text", cut(m.Content, 150))
 		}
 		if len(found.Messages) == 0 {
 			c.add(platform.StatusInfo, "no_chat_message", "words", words)
@@ -211,7 +211,7 @@ func runEmail(ctx context.Context, c *call) error {
 		if !m.Seen {
 			code = "mail_new"
 		}
-		c.add(platform.StatusInfo, code, "from", from, "subject", cut(m.Subject, 80), "at", clock(m.Date), "text", cut(m.Snippet, 80))
+		c.add(platform.StatusInfo, code, "from", from, "subject", cut(m.Subject, 80), "at", c.clock(m.Date), "text", cut(m.Snippet, 80))
 	}
 	if len(page.Messages) == 0 {
 		c.add(platform.StatusInfo, "no_mail")
@@ -243,7 +243,7 @@ func runMeetings(ctx context.Context, c *call) error {
 			c.add(platform.StatusUnknown, "left_out", "count", strconv.Itoa(len(page.Transcripts)-maxFound))
 			break
 		}
-		c.add(platform.StatusInfo, "meeting", "at", clock(m.At), "names", strings.Join(m.Speakers, ", "))
+		c.add(platform.StatusInfo, "meeting", "at", c.clock(m.At), "names", strings.Join(m.Speakers, ", "))
 	}
 	if len(page.Transcripts) == 0 {
 		c.add(platform.StatusInfo, "no_meetings")

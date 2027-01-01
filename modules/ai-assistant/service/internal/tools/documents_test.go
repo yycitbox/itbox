@@ -153,3 +153,16 @@ func TestOneUnreadableFileDoesNotLoseTheRest(t *testing.T) {
 		t.Fatal(codes)
 	}
 }
+
+// A file changed this evening is changed today, though it is already tomorrow
+// in world time.
+func TestFileTimesAreInThePersonsZone(t *testing.T) {
+	at := time.Now().UTC().Truncate(time.Minute)
+	zone := time.FixedZone("far west", -11*3600)
+	s, _ := drive(t, onDisk{Name: "alice/a.txt", Size: 1, Modified: at.Format(time.RFC3339), text: "A."})
+	s.Zone = zone
+	_, found := read(t, s, nil)
+	if want := at.In(zone).Format("2006-01-02 15:04"); found[0].Params["at"] != want {
+		t.Fatal(found[0].Params["at"], "want", want)
+	}
+}
