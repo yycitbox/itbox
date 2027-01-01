@@ -1939,7 +1939,15 @@
       "feature_off": "{module} no está disponible ahora.",
       "feature_denied": "Sus grupos no permiten {module}.",
       "event_all_day": "{day} (todo el día): {title}.",
-      "no_event_words": "Ningún evento con {words} en los próximos {days} días."
+      "no_event_words": "Ningún evento con {words} en los próximos {days} días.",
+      "document": "El archivo {name}, modificado el {at}, dice: {text}",
+      "document_part": "El archivo {name}, modificado el {at}, es largo y solo se leyó el principio: {text}",
+      "document_kind": "No leído, este tipo de archivo no se puede leer: {name}.",
+      "document_big": "No leído, demasiado grande: {name}.",
+      "document_scan": "No leído, no tiene texto (puede ser un escaneo): {name}.",
+      "document_damaged": "No leído, dañado o con contraseña: {name}.",
+      "document_more": "{count} archivos más no se leyeron.",
+      "no_documents": "Ningún documento coincide."
     },
     "tool": {
       "find_person": "Cuentas",
@@ -1965,7 +1973,8 @@
       "meetings": "Reuniones",
       "phone": "Teléfono",
       "howto": "Cómo usar ITBox",
-      "my_features": "Sus funciones"
+      "my_features": "Sus funciones",
+      "documents": "tus documentos"
     },
     "value": {
       "chat": "chat",

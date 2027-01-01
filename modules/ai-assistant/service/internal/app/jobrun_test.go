@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -220,5 +221,21 @@ func TestRunStopsAfterTheLimit(t *testing.T) {
 	all := f.messages(t, chat)
 	if last := all[len(all)-1].(map[string]any); last["state"] != "error" {
 		t.Fatal(all)
+	}
+}
+
+// "Summarize the documents changed today" reads them without waiting for the
+// model to think of it, one at a time.
+func TestAJobAboutDocumentsReadsThem(t *testing.T) {
+	f, _, state := jobbed(t)
+	state.Staff.Running["fileshare-webdav"] = true
+	state.Staff.Files = []string{"ann/plan.txt"}
+	_, chat := f.due(t, "summarize the documents I changed", false)
+	f.replies = []string{isWork, enough, "Done [1]."}
+	f.a.runNext(t.Context())
+	all := f.messages(t, chat)
+	detail, _ := json.Marshal(all[len(all)-1].(map[string]any)["detail"])
+	if !strings.Contains(string(detail), `"tool":"documents"`) {
+		t.Fatal(string(detail))
 	}
 }

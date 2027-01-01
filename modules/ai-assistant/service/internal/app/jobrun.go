@@ -222,7 +222,7 @@ func (a *App) runJob(ctx, run context.Context, j jobs.Job, model Model, pass str
 	send := func(e any) { rec.saw(e) }
 	talked, err := a.talk(run, model, j.Task, history, today, send)
 	if !talked && err == nil {
-		err = a.lookThrough(run, a.session(request), model, j.Task, history, today, send)
+		err = a.lookThrough(run, a.staffSession(request, model, j.Zone), model, j.Task, history, today, send)
 	}
 	switch {
 	case errors.Is(run.Err(), context.Canceled):

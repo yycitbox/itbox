@@ -1939,7 +1939,15 @@
       "feature_off": "{module} الان در دسترس نیست.",
       "feature_denied": "گروه‌های شما اجازه {module} را نمی‌دهند.",
       "event_all_day": "{day} (تمام روز): {title}.",
-      "no_event_words": "در {days} روز آینده رویدادی با {words} نیست."
+      "no_event_words": "در {days} روز آینده رویدادی با {words} نیست.",
+      "document": "فایل {name}، تغییر در {at}، می‌گوید: {text}",
+      "document_part": "فایل {name}، تغییر در {at}، بلند است و فقط ابتدای آن خوانده شد: {text}",
+      "document_kind": "خوانده نشد، این نوع فایل خوانده نمی‌شود: {name}.",
+      "document_big": "خوانده نشد، خیلی بزرگ است: {name}.",
+      "document_scan": "خوانده نشد، متنی ندارد (شاید اسکن باشد): {name}.",
+      "document_damaged": "خوانده نشد، خراب یا قفل است: {name}.",
+      "document_more": "{count} فایل دیگر خوانده نشد.",
+      "no_documents": "هیچ سندی پیدا نشد."
     },
     "tool": {
       "find_person": "حساب‌ها",
@@ -1965,7 +1973,8 @@
       "meetings": "جلسه‌ها",
       "phone": "تلفن",
       "howto": "روش کار با ITBox",
-      "my_features": "امکانات شما"
+      "my_features": "امکانات شما",
+      "documents": "اسناد شما"
     },
     "value": {
       "chat": "گفتگو",

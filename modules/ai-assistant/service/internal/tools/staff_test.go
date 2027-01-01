@@ -70,7 +70,7 @@ func TestStaffToolsSayWhenNothingIsFound(t *testing.T) {
 // Only the employee's own session, only GET, and no staff tool for anyone else.
 func TestStaffRights(t *testing.T) {
 	staff := For(platform.Staff)
-	if len(staff) != 12 {
+	if len(staff) != 13 {
 		t.Fatalf("%d staff tools", len(staff))
 	}
 	for _, tool := range staff {
