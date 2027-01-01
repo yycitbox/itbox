@@ -1,4 +1,4 @@
-# ITBOX
+# OfficeMarmot
 
 Self-hosted, web-based, dockerized IT platform for small companies. Services
 (VPN, LDAP, fileshare, S3, wiki, chat, video calls, call transcripts,
@@ -244,9 +244,9 @@ installed, watched, backed up and updated from the one panel. Today that is the
 Phone System (`remote: true` in its manifest).
 
 **Adding one.** *Servers → Add server*, give it a name, and run the command
-ITBox shows on a fresh Ubuntu or Debian machine. The code in it works once, for
+OfficeMarmot shows on a fresh Ubuntu or Debian machine. The code in it works once, for
 15 minutes. The command installs Docker and WireGuard, links the two machines
-and lets ITBox manage the new one. Then choose it under **Run on** when
+and lets OfficeMarmot manage the new one. Then choose it under **Run on** when
 installing the module.
 
 **Where things live.** There is still one database, on the main server. The
@@ -261,8 +261,8 @@ keep working while the main server is off; the panel does not.
 - The `link` service passes a second server's database connections on to
   Postgres, and only for the logins of modules installed on it. The platform's
   own login is refused.
-- ITBox has full control of a second server (SSH, over the link only). A second
-  server has no way to control ITBox.
+- OfficeMarmot has full control of a second server (SSH, over the link only). A second
+  server has no way to control OfficeMarmot.
 
 **Good to know.**
 
@@ -454,7 +454,7 @@ What the platform does on its own, and what it tells people:
   Backup Storage module *on the same server*; add an SFTP or AWS destination
   to survive losing the machine.
 - **Encrypted backups:** files and their names are encrypted before they leave
-  the server, with a backup key that ITBox creates. The Backup page shows it
+  the server, with a backup key that OfficeMarmot creates. The Backup page shows it
   until you confirm you have saved it, and **no backup runs before that**,
   including after an update from a version without encryption. Keep the key
   somewhere other than the server: if both are lost, nobody can open the
@@ -465,7 +465,7 @@ What the platform does on its own, and what it tells people:
   and `attachments` folders); after the first encrypted backup the Backup page
   no longer shows it or its older file versions. Over SFTP, file names longer
   than about 175 bytes are too long once encrypted and are reported as failed.
-- **Opening a backup without ITBox:** with [rclone](https://rclone.org), and
+- **Opening a backup without OfficeMarmot:** with [rclone](https://rclone.org), and
   the key typed in capitals without dashes:
 
   ```sh
@@ -509,7 +509,7 @@ What the platform does on its own, and what it tells people:
   containers. Needs a licence key.
 - **Billing:** Settings → Billing lists the invoices the vendor has issued to
   this installation's licence, with a **Pay now** button that opens a secure
-  Stripe payment page in a new tab. ITBox never sees card details; paid
+  Stripe payment page in a new tab. OfficeMarmot never sees card details; paid
   invoices update by themselves. Needs a licence key.
 - **Limits:** every service sets a memory ceiling (`mem_limit`) and a log size
   cap, and restarts unless stopped. Every image is pinned to a version or
@@ -745,7 +745,7 @@ needs no opening.
 ## File Share uploads
 
 File Share 1.0.5 builds the pinned hacdias/webdav v5.15.0 source with an
-ITBox change for single-directory volumes. Each PUT or PATCH writes to an
+OfficeMarmot change for single-directory volumes. Each PUT or PATCH writes to an
 unnamed file on the destination filesystem. Readers see the previous version
 until the complete replacement has been synced and published. A full disk
 returns HTTP 507. Free space and retry from the original local copy.
@@ -837,7 +837,7 @@ An install older than this feature needs one last update by hand:
 
 ## Restoring a lost server
 
-Install ITBox on the new server **under the same address** (`BASE_DOMAIN`):
+Install OfficeMarmot on the new server **under the same address** (`BASE_DOMAIN`):
 staff devices, phones and the VPN know the server by it. Open Backup, enter the
 same destination details, Save, choose **I already have a key** and enter your
 backup key, then **Restore everything**. This needs a backup kept on another
@@ -896,8 +896,8 @@ and restore skips starting it. Resolve the transfer failure and repeat
 the restore on a clean recovery host before using that module.
 
 **Resource limits and recovery.** Keep the generated directories under
-`data/modules/` for ITBox alone. Each contains `docker-compose.yaml` and
-`.env`. ITBox stages both files before replacing the directory with a
+`data/modules/` for OfficeMarmot alone. Each contains `docker-compose.yaml` and
+`.env`. OfficeMarmot stages both files before replacing the directory with a
 Linux atomic rename. If additional files are present, move them to a safe
 location outside that directory before retrying. A failed write preserves
 the previous configuration. A forced stop may leave a private
@@ -1061,7 +1061,7 @@ covered yet: installing a model on a server without internet.
 
 On an RTX 3090 an answer about the system took about 1 s with the 4B model,
 against 16 s on the same server's processor. NVIDIA cards only, on the main
-server. Once, on the server, in the ITBox folder (Ubuntu/Debian):
+server. Once, on the server, in the folder OfficeMarmot was installed from (Ubuntu/Debian):
 
 ```sh
 ./scripts/install-gpu.sh
@@ -1070,7 +1070,7 @@ server. Once, on the server, in the ITBox folder (Ubuntu/Debian):
 It installs the driver (Ubuntu) and the
 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html),
 then checks that Docker can use the card. After a new driver it asks you to
-reboot and run it again. Restarting Docker stops ITBox for a moment.
+reboot and run it again. Restarting Docker stops OfficeMarmot for a moment.
 
 Then open the AI Assistant page and press **Use the graphics card**. The first
 time downloads several GB and needs 10 GB of free disk; Docker Compose must be
@@ -1080,7 +1080,7 @@ then and is very slow, so choose a smaller one.
 
 ## Email
 
-The company buys its mailboxes from a provider and pays it directly. ITBox runs
+The company buys its mailboxes from a provider and pays it directly. OfficeMarmot runs
 no mail server: the Email module (`modules/email`) is a mail program with a copy
 of each connected mailbox on this server.
 
@@ -1096,11 +1096,11 @@ of each connected mailbox on this server.
   sends. With the light model, summaries have been good but replies and facts
   are sometimes wrong, more so in Persian.
 
-| Provider | Manage from ITBox | Note |
+| Provider | Manage from OfficeMarmot | Note |
 |---|---|---|
 | Migadu | yes | list answers in their API are assumed, not yet checked |
 | Zoho Mail | no | IMAP must be switched on in Zoho; needs a paid plan |
-| Atriomail | yes | app passwords, so ITBox never needs the person's own |
+| Atriomail | yes | app passwords, so OfficeMarmot never needs the person's own |
 | Other | no | any provider with IMAP and SMTP over TLS or STARTTLS |
 
 Another provider is a preset in `service/internal/provider/provider.go`; one with
@@ -1117,6 +1117,6 @@ and conversation threading are not supported.
 
 ## Licence
 
-ITBox is free software under the GNU Affero General Public License v3.0 (see
+OfficeMarmot is free software under the GNU Affero General Public License v3.0 (see
 `LICENSE`). The modules it installs (Radicale, Jitsi, Asterisk and others) are
 separate projects and keep their own licences.

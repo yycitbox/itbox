@@ -45,7 +45,7 @@ type Admin interface {
 }
 
 // AppPasswords is for providers that can make a second password for one
-// mailbox, so ITBox never needs the person's own.
+// mailbox, so OfficeMarmot never needs the person's own.
 type AppPasswords interface {
 	AppPassword(ctx context.Context, address, label string) (string, error)
 }

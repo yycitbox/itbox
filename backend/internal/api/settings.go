@@ -263,7 +263,7 @@ func registerSettings(api huma.API, s *Server) {
 		if hook == "" {
 			return nil, huma.Error400BadRequest("set an alert address first")
 		}
-		if err := postWebhook(ctx, hook, "["+s.Modules.BaseDomain()+"] Test message from ITBOX — alerts are working."); err != nil {
+		if err := postWebhook(ctx, hook, "["+s.Modules.BaseDomain()+"] Test message from OfficeMarmot — alerts are working."); err != nil {
 			return nil, huma.Error502BadGateway("the alert address didn't accept the message: " + err.Error())
 		}
 		out := &ModuleActionOutput{}

@@ -44,5 +44,5 @@ test('sign-in failures become plain sentences', () => {
   assert.match(loginFailure(401), /username or password/i)
   assert.match(loginFailure(429), /too many/i)
   assert.match(loginFailure(503), /unavailable|try again/i)
-  assert.match(loginFailure(404), /isn.t an ITBox|not.*platform|check the address/i)
+  assert.match(loginFailure(404), /isn.t an OfficeMarmot|not.*platform|check the address/i)
 })

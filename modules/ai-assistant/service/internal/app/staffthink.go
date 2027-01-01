@@ -279,7 +279,7 @@ func (a *App) lookThrough(ctx context.Context, session platform.Session, model M
 		Features: []string{"Wiki", "Tasks", "Calendar", "Contacts", "Files", "Chat", "Email", "Phone", "Meeting Transcripts"},
 		Tokens:   a.contextTokens(model.Tag), Time: allowed, Today: today,
 	}
-	// How ITBox itself is used comes first when that is asked, and then the
+	// How OfficeMarmot itself is used comes first when that is asked, and then the
 	// wiki, as the plain chat always did: the model need not think of either.
 	var first []think.Fact
 	read := func(tool, code string, args map[string]string) {

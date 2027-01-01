@@ -1,4 +1,4 @@
-# ITBox Chat (desktop)
+# OfficeMarmot Chat (desktop)
 
 A small Electron app for the company chat: sign in with **server address, username and password**, then use the same chat as the web portal in its own window.
 

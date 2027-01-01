@@ -22,7 +22,7 @@ type Provider struct {
 	SMTP Server `json:"smtp"`
 	// SavesSent: the provider files a copy of what is sent by itself.
 	SavesSent bool `json:"-"`
-	// APIURL is the default address of the management API; "" means ITBox
+	// APIURL is the default address of the management API; "" means OfficeMarmot
 	// can't manage this provider's mailboxes.
 	APIURL string `json:"api_url,omitempty"`
 	// APIUser: the API also needs the account's own email address.

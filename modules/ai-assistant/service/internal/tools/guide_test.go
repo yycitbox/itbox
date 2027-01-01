@@ -50,10 +50,10 @@ func TestGuide(t *testing.T) {
 	ask := func(topic string) string {
 		return facts(t, &fakeplatform.State{}, "guide", map[string]string{"topic": topic})
 	}
-	has(t, ask("wiki will not start"), "ITBox notes, Wiki: What it does", "When it fails")
+	has(t, ask("wiki will not start"), "OfficeMarmot notes, Wiki: What it does", "When it fails")
 	has(t, ask("phone"), "Phone System", "5060")
-	has(t, ask("how does backup work"), "ITBox notes, Backup:")
-	has(t, ask("zzz qqq"), "[unknown] ITBox has no note about zzz qqq.")
+	has(t, ask("how does backup work"), "OfficeMarmot notes, Backup:")
+	has(t, ask("zzz qqq"), "[unknown] OfficeMarmot has no note about zzz qqq.")
 	has(t, ask("the is not"), "no note about")
 	// Every note, asked by its own title, arrives whole.
 	entries, _ := notes.ReadDir("notes")
@@ -61,7 +61,7 @@ func TestGuide(t *testing.T) {
 		text, _ := notes.ReadFile("notes/" + e.Name())
 		title, _, _ := parse(string(text))
 		got := ask(title)
-		has(t, got, "ITBox notes, "+title+": What it does", "ITBox notes, "+title+": When it fails")
+		has(t, got, "OfficeMarmot notes, "+title+": What it does", "OfficeMarmot notes, "+title+": When it fails")
 		hasNot(t, got, "left out")
 	}
 	if _, err := Run(t.Context(), on(t, &fakeplatform.State{}, "itp_employee_session"), "guide", map[string]string{"topic": "wiki"}); !errors.Is(err, ErrNotAllowed) {

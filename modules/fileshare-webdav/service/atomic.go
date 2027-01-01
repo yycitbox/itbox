@@ -14,7 +14,7 @@ import (
 )
 
 // Called after the upstream permission, lock, conditional and range checks.
-// ITBox uses a single Linux data volume. No staged bytes have a directory
+// OfficeMarmot uses a single Linux data volume. No staged bytes have a directory
 // entry while the request is in progress, even if the server is killed.
 func (u *handlerUser) publishUpload(w http.ResponseWriter, r *http.Request, name string, full bool, span updateRange, previous os.FileInfo) {
 	dir, ok := u.FileSystem.(Dir)

@@ -1,9 +1,9 @@
 #!/bin/sh
-# Makes this machine a worker of an ITBox server. Run as root, with the command
-# ITBox shows under Servers: it carries ITBox's keys, so nothing fetched over
+# Makes this machine a worker of an OfficeMarmot server. Run as root, with the command
+# OfficeMarmot shows under Servers: it carries OfficeMarmot's keys, so nothing fetched over
 # the network decides whom this machine trusts.
 set -eu
-[ "$#" -eq 6 ] || { echo "Copy the whole command from ITBox." >&2; exit 2; }
+[ "$#" -eq 6 ] || { echo "Copy the whole command from OfficeMarmot." >&2; exit 2; }
 url=$1 token=$2 link_ip=$3 main=$4 main_key=$5 ssh_key=$6
 [ "$(id -u)" = 0 ] || { echo "Run this with sudo." >&2; exit 1; }
 
@@ -56,7 +56,7 @@ else
   sed -i 's/^root:!/root:*/' /etc/shadow
 fi
 
-# ITBox may sign in, only through the link.
+# OfficeMarmot may sign in, only through the link.
 grep -qF "$ssh_key" /root/.ssh/authorized_keys 2>/dev/null ||
   echo "from=\"10.77.0.1\" $ssh_key" >> /root/.ssh/authorized_keys
 
@@ -71,9 +71,9 @@ docker network inspect it-platform-edge >/dev/null 2>&1 ||
   docker network create --subnet 10.201.28.0/24 --ip-range 10.201.28.128/25 it-platform-edge >/dev/null
 
 address=$(ip -4 route get "$main" | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
-echo "Telling ITBox..."
+echo "Telling OfficeMarmot..."
 curl -fsSk --data-urlencode "token=$token" --data-urlencode "public_key=$(wg pubkey < /etc/wireguard/itbox.key)" \
   --data-urlencode "host_key=$(cat /etc/ssh/ssh_host_ed25519_key.pub)" --data-urlencode "address=$address" \
   "$url/api/join"
 echo
-echo "Done. This server is now listed in ITBox."
+echo "Done. This server is now listed in OfficeMarmot."

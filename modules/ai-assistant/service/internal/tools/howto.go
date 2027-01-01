@@ -10,7 +10,7 @@ import (
 	"it-platform/ai/internal/platform"
 )
 
-// How a member of staff does things in ITBox, checked against the pages they
+// How a member of staff does things in OfficeMarmot, checked against the pages they
 // have. The notes in notes/ are the administrator's.
 //
 //go:embed howto/*.md
@@ -18,7 +18,7 @@ var howtos embed.FS
 
 var howTo = Tool{
 	Name: "howto", Role: platform.Staff, run: runHowTo,
-	About:  "how you do something in ITBox itself, such as sharing a file or changing a password",
+	About:  "how you do something in OfficeMarmot itself, such as sharing a file or changing a password",
 	Params: []Param{{Name: "topic", About: "what you want to do, in English", Required: true}},
 }
 

@@ -35,7 +35,7 @@ func TestRealFeatureNames(t *testing.T) {
 		has(t, facts(t, state, "features", map[string]string{"feature": said}), want)
 	}
 	// Words that fit two features pick neither.
-	has(t, facts(t, state, "features", map[string]string{"feature": "radicale"}), "ITBox has no feature named radicale")
+	has(t, facts(t, state, "features", map[string]string{"feature": "radicale"}), "OfficeMarmot has no feature named radicale")
 }
 
 func changes() *fakeplatform.State {
@@ -133,7 +133,7 @@ func TestGuideForRealQuestions(t *testing.T) {
 		"backup failed": "Backup", "remote access": "VPN (Netbird)", "disk is full": "Health and alerts",
 	} {
 		got := facts(t, &fakeplatform.State{}, "guide", map[string]string{"topic": question})
-		has(t, got, "ITBox notes, "+want+": What it does")
+		has(t, got, "OfficeMarmot notes, "+want+": What it does")
 	}
 }
 

@@ -1,7 +1,7 @@
 # Updates
 
 ## What it does
-Settings, Updates shows a newer ITBox release and what changes; the Module Store updates features. A database snapshot is taken first.
+Settings, Updates shows a newer OfficeMarmot release and what changes; the Module Store updates features. A database snapshot is taken first.
 
 ## Needs
 The internet, to fetch the release.

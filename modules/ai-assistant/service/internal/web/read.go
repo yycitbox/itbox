@@ -123,7 +123,7 @@ func (c *Client) read(ctx context.Context, link string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; ITBox-assistant)")
+	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; OfficeMarmot-assistant)")
 	req.Header.Set("Accept", "text/html, text/plain")
 	res, err := c.HTTP.Do(req)
 	if err != nil {

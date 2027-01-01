@@ -75,7 +75,7 @@ const (
 	maxSaid       = 500 // characters of an earlier answer
 )
 
-const stepPrompt = `You look into the administrator's question about their company's ITBox server, one step at a time.
+const stepPrompt = `You look into the administrator's question about their company's OfficeMarmot server, one step at a time.
 Set next to the tool that reads what you still need. Start from what the facts already say.
 First read how things stand now (features, access, health, find_person). The audit log and the logs only say how they got there.
 Set next to ask, with your question in text, only when you cannot tell which person or feature is meant.
@@ -206,8 +206,8 @@ func arguments(role platform.Role, tool string, given map[string]any) map[string
 }
 
 // unnarrowed drops what would make a search of the logs find nothing: words
-// in Persian, as the logs are in English, and "platform" (ITBox's own lines
-// only) when the question is not about ITBox.
+// in Persian, as the logs are in English, and "platform" (OfficeMarmot's own lines
+// only) when the question is not about OfficeMarmot.
 func unnarrowed(tool, question string, args map[string]string) map[string]string {
 	for _, name := range []string{"words", "contains"} {
 		if persian(args[name]) {
@@ -215,7 +215,7 @@ func unnarrowed(tool, question string, args map[string]string) map[string]string
 		}
 	}
 	asked := strings.ToLower(question)
-	if tool == "search_log" && strings.EqualFold(args["feature"], "platform") && !strings.Contains(asked, "itbox") && !strings.Contains(asked, "platform") {
+	if tool == "search_log" && strings.EqualFold(args["feature"], "platform") && !strings.Contains(asked, "marmot") && !strings.Contains(asked, "platform") {
 		delete(args, "feature")
 	}
 	return args

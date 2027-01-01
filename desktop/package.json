@@ -1,10 +1,10 @@
 {
   "name": "itbox-chat",
-  "productName": "ITBox Chat",
+  "productName": "OfficeMarmot Chat",
   "version": "1.0.2",
-  "description": "Desktop app for the ITBox company chat",
+  "description": "Desktop app for the OfficeMarmot company chat",
   "main": "src/main.js",
-  "author": "ITBox",
+  "author": "OfficeMarmot",
   "license": "AGPL-3.0-only",
   "private": true,
   "scripts": {
@@ -18,7 +18,7 @@
   },
   "build": {
     "appId": "com.itbox.chat",
-    "productName": "ITBox Chat",
+    "productName": "OfficeMarmot Chat",
     "files": [
       "src/**/*",
       "build/icon.png",
@@ -50,7 +50,7 @@
       ],
       "icon": "build/icon.png",
       "category": "Network;InstantMessaging",
-      "maintainer": "ITBox <noreply@itbox.local>"
+      "maintainer": "OfficeMarmot <noreply@itbox.local>"
     }
   },
   "homepage": "https://github.com/yycitbox/itbox"

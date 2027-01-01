@@ -8,10 +8,10 @@ import (
 	"unicode/utf8"
 )
 
-const defaultBrandName = "ITBOX"
+const defaultBrandName = "OfficeMarmot"
 
 // brandName is what the header and login screens call this install: the name
-// the admin set, or "ITBOX".
+// the admin set, or "OfficeMarmot".
 func (s *Server) brandName(ctx context.Context) string {
 	var n string
 	if err := s.DB.QueryRow(ctx, `SELECT brand_name FROM platform_settings WHERE id = true`).Scan(&n); err != nil || n == "" {

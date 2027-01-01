@@ -1,4 +1,4 @@
-// Package fakeplatform is a made-up ITBox, served as the admin pages the
+// Package fakeplatform is a made-up OfficeMarmot, served as the admin pages the
 // assistant reads. The tests and the model measurement both use it.
 package fakeplatform
 

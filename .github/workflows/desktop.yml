@@ -1,6 +1,6 @@
 name: Desktop chat app
 
-# Builds the ITBox Chat installers for Windows, Mac and Linux. Tag desktop-vX.Y.Z
+# Builds the OfficeMarmot Chat installers for Windows, Mac and Linux. Tag desktop-vX.Y.Z
 # to publish them as a GitHub release; any change under desktop/ is built and
 # tested without publishing.
 on:

@@ -14,12 +14,12 @@ describe('desktop app download', () => {
   it('picks the installer from the newest desktop release, ignoring server releases', () => {
     const list = [
       rel('v1.0.2', ['server.tar.gz']),
-      rel('desktop-v1.0.1', ['ITBox.Chat.Setup.1.0.1.exe', 'ITBox-Chat-1.0.1.dmg', 'ITBox-Chat-1.0.1.AppImage', 'itbox-chat_1.0.1_amd64.deb']),
-      rel('desktop-v1.0.0', ['ITBox.Chat.Setup.1.0.0.exe']),
+      rel('desktop-v1.0.1', ['OfficeMarmot.Chat.Setup.1.0.1.exe', 'OfficeMarmot-Chat-1.0.1.dmg', 'OfficeMarmot-Chat-1.0.1.AppImage', 'itbox-chat_1.0.1_amd64.deb']),
+      rel('desktop-v1.0.0', ['OfficeMarmot.Chat.Setup.1.0.0.exe']),
     ]
-    expect(pickDownload(list, 'windows')).toBe('https://x/desktop-v1.0.1/ITBox.Chat.Setup.1.0.1.exe')
-    expect(pickDownload(list, 'mac')).toBe('https://x/desktop-v1.0.1/ITBox-Chat-1.0.1.dmg')
-    expect(pickDownload(list, 'linux')).toBe('https://x/desktop-v1.0.1/ITBox-Chat-1.0.1.AppImage')
+    expect(pickDownload(list, 'windows')).toBe('https://x/desktop-v1.0.1/OfficeMarmot.Chat.Setup.1.0.1.exe')
+    expect(pickDownload(list, 'mac')).toBe('https://x/desktop-v1.0.1/OfficeMarmot-Chat-1.0.1.dmg')
+    expect(pickDownload(list, 'linux')).toBe('https://x/desktop-v1.0.1/OfficeMarmot-Chat-1.0.1.AppImage')
   })
   it('skips drafts and releases without that installer; null when none', () => {
     const list = [rel('desktop-v2', ['a.exe'], { draft: true }), rel('desktop-v1', ['a.exe'])]

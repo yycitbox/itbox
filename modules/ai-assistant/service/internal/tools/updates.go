@@ -8,7 +8,7 @@ import (
 
 var updates = Tool{
 	Name: "updates", Role: platform.Admin, run: runUpdates,
-	About: "whether a newer ITBox or newer feature versions exist",
+	About: "whether a newer OfficeMarmot or newer feature versions exist",
 }
 
 func runUpdates(ctx context.Context, c *call) error {

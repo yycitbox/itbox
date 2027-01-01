@@ -60,8 +60,8 @@ var sentences = map[string]string{
 	"backup_running":             "A backup is running now (started {at}).",
 	"never_ran":                  "No backup has ever run.",
 	"no_errors":                  "The system log has no warnings or errors in the last 7 days.",
-	"platform_update":            "ITBox {latest} is available; this server has {current}.",
-	"platform_current":           "ITBox is up to date ({current}).",
+	"platform_update":            "OfficeMarmot {latest} is available; this server has {current}.",
+	"platform_current":           "OfficeMarmot is up to date ({current}).",
 	"module_update":              "{module} has a newer version, {latest}.",
 	"modules_current":            "No newer module version is known, but the last update check may not have run.",
 	"server_unreachable":         "{module} runs on the second server {server}, which does not answer.",
@@ -73,7 +73,7 @@ var sentences = map[string]string{
 	"backup_settings_unreadable": "The backup settings could not be read.",
 	"backup_history_unreadable":  "The backup history could not be read.",
 	"log_unreadable":             "The system log could not be read.",
-	"platform_unreadable":        "Whether a newer ITBox exists could not be read.",
+	"platform_unreadable":        "Whether a newer OfficeMarmot exists could not be read.",
 }
 
 var places = map[string]string{"local": "on this server", "aws": "in AWS", "sftp": "on an SFTP server"}

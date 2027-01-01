@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gets an NVIDIA graphics card ready for ITBox on Ubuntu/Debian: the driver,
+# Gets an NVIDIA graphics card ready for OfficeMarmot on Ubuntu/Debian: the driver,
 # the NVIDIA Container Toolkit, and a test that Docker can use the card.
 # Safe to run again; it skips what is already done and never reboots by itself.
 set -euo pipefail
@@ -15,7 +15,7 @@ REPO=https://nvidia.github.io/libnvidia-container
 stop() { echo "$*" >&2; exit 1; }
 SUDO=""; [ "$(id -u)" -eq 0 ] || SUDO=sudo
 
-echo "== ITBox graphics card setup =="
+echo "== OfficeMarmot graphics card setup =="
 
 # --- What must be there already ------------------------------------------------
 found=""
@@ -62,11 +62,11 @@ else
   $SUDO apt-get install -y nvidia-container-toolkit
 fi
 
-# Docker is restarted only if its settings changed, as that stops ITBox briefly.
+# Docker is restarted only if its settings changed, as that stops OfficeMarmot briefly.
 before=$(cksum "$DAEMON_JSON" 2>/dev/null || true)
 $SUDO nvidia-ctk runtime configure --runtime=docker
 if [ "$before" != "$(cksum "$DAEMON_JSON" 2>/dev/null || true)" ]; then
-  echo "Restarting Docker (ITBox stops for a moment)..."
+  echo "Restarting Docker (OfficeMarmot stops for a moment)..."
   $SUDO systemctl restart docker
 fi
 
@@ -77,4 +77,4 @@ card=$($SUDO docker run --rm --gpus all ubuntu:24.04 nvidia-smi --query-gpu=name
 
 echo
 echo "Ready: $card"
-echo "Now open the AI Assistant page in ITBox and press 'Use the graphics card'."
+echo "Now open the AI Assistant page in OfficeMarmot and press 'Use the graphics card'."

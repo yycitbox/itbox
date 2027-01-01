@@ -149,7 +149,7 @@ func TestStaffThinkKnowsTheDay(t *testing.T) {
 	}
 }
 
-// "How can I …" is about ITBox itself: the how-to is read before the model is
+// "How can I …" is about OfficeMarmot itself: the how-to is read before the model is
 // asked, so it does not depend on the model thinking of it.
 func TestStaffHowQuestionReadsTheHowTo(t *testing.T) {
 	for question, wanted := range map[string]bool{

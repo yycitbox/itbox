@@ -174,7 +174,7 @@ function setUnread(n) {
   app.setBadgeCount(n)
   if (tray) {
     tray.setImage(image(n ? 'tray-unread.png' : 'tray.png').resize({ width: 24, height: 24 }))
-    tray.setToolTip(n ? `ITBox Chat — ${n} unread` : 'ITBox Chat')
+    tray.setToolTip(n ? `OfficeMarmot Chat — ${n} unread` : 'OfficeMarmot Chat')
   }
   if (win && process.platform === 'win32') win.setOverlayIcon(n ? image('badge.png') : null, n ? `${n} unread` : '')
 }
@@ -187,7 +187,7 @@ function createWindow() {
     minWidth: 700,
     minHeight: 480,
     show: false,
-    title: 'ITBox Chat',
+    title: 'OfficeMarmot Chat',
     icon: image('icon.png'),
     autoHideMenuBar: true,
     webPreferences: { partition: 'persist:itbox', preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
@@ -238,11 +238,11 @@ function applyStartAtLogin() {
 
 function buildTray() {
   tray = new Tray(image('tray.png').resize({ width: 24, height: 24 }))
-  tray.setToolTip('ITBox Chat')
+  tray.setToolTip('OfficeMarmot Chat')
   tray.on('click', showWindow)
   const menu = () =>
     Menu.buildFromTemplate([
-      { label: 'Open ITBox Chat', click: showWindow },
+      { label: 'Open OfficeMarmot Chat', click: showWindow },
       {
         label: 'Start when I log in',
         type: 'checkbox',

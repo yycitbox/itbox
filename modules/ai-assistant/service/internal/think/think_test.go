@@ -487,11 +487,11 @@ func TestNoAskingOnceTheCheckSettledIt(t *testing.T) {
 }
 
 // The logs are in English, so Persian words find nothing there, and a small
-// model narrows to ITBox's own lines without being asked about ITBox.
+// model narrows to OfficeMarmot's own lines without being asked about OfficeMarmot.
 func TestSearchIsNotNarrowedToNothing(t *testing.T) {
 	for question, want := range map[string]string{
-		"امروز چه چیزی خراب شده؟": "map[]",
-		"what failed in ITBox?":   "map[feature:platform]",
+		"امروز چه چیزی خراب شده؟":      "map[]",
+		"what failed in OfficeMarmot?": "map[feature:platform]",
 	} {
 		s := &script{replies: []string{call("search_log", `"words":"خراب","feature":"platform"`), `{"next":"answer","args":{},"text":""}`, "Nothing."}}
 		in := input(t, office())
@@ -561,5 +561,13 @@ func TestTheAnswerPromptsSpeakOfTheAssistantsOwnActs(t *testing.T) {
 		if strings.Contains(prompt, "claim to have changed") || !strings.Contains(prompt, "never say that you yourself") {
 			t.Fatal(prompt)
 		}
+	}
+}
+
+// A question that names the product is about the platform's own log lines.
+func TestNamingTheProductKeepsThePlatformFilter(t *testing.T) {
+	got := unnarrowed("search_log", "why did OfficeMarmot restart?", map[string]string{"feature": "platform"})
+	if got["feature"] != "platform" {
+		t.Fatalf("the filter was dropped: %v", got)
 	}
 }

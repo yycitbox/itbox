@@ -108,7 +108,7 @@ async function save() {
 
         <section class="field-group">
           <label class="field-label" for="brand">{{ t('common.name') }}</label>
-          <input id="brand" :disabled="busy" v-model="brand" type="text" maxlength="60" placeholder="ITBOX" />
+          <input id="brand" :disabled="busy" v-model="brand" type="text" maxlength="60" placeholder="OfficeMarmot" />
           <p class="hint">{{ t('settings.brandHint') }}</p>
         </section>
 
@@ -165,7 +165,7 @@ async function save() {
       </div>
       </div>
 
-      <p v-if="settings.platformVersion" class="version-line">ITBOX v{{ settings.platformVersion }}</p>
+      <p v-if="settings.platformVersion" class="version-line">OfficeMarmot v{{ settings.platformVersion }}</p>
     </template>
   </div>
 </template>

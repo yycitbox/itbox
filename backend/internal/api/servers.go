@@ -40,7 +40,7 @@ type AddServerInput struct {
 	SessionToken string `cookie:"itp_session"`
 	Body         struct {
 		Name string `json:"name"`
-		// PanelURL is the address the admin has ITBox open on; the new
+		// PanelURL is the address the admin has OfficeMarmot open on; the new
 		// server calls back to it.
 		PanelURL string `json:"panel_url"`
 	}
@@ -78,11 +78,11 @@ func serverError(msg string, err error) huma.StatusError {
 func checkPanelURL(raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil {
-		return huma.Error400BadRequest("Open ITBox by its office-network address, then add the server.")
+		return huma.Error400BadRequest("Open OfficeMarmot by its office-network address, then add the server.")
 	}
 	host := u.Hostname()
 	if ip := net.ParseIP(host); host == "" || host == "localhost" || strings.HasSuffix(host, ".localhost") || (ip != nil && ip.IsLoopback()) {
-		return huma.Error400BadRequest("Open ITBox by its office-network address, then add the server.")
+		return huma.Error400BadRequest("Open OfficeMarmot by its office-network address, then add the server.")
 	}
 	return nil
 }
@@ -222,7 +222,7 @@ func (s *Server) handleJoin(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		internalError("connect a server", err)
-		http.Error(w, "ITBox couldn't finish connecting this server. See its System log.", http.StatusInternalServerError)
+		http.Error(w, "OfficeMarmot couldn't finish connecting this server. See its System log.", http.StatusInternalServerError)
 		return
 	}
 	syslog.Info("platform", "Server %q connected from %s", worker.Name, worker.Address)

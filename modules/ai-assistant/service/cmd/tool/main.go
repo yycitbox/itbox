@@ -1,4 +1,4 @@
-// Command tool runs one of the assistant's tools against a real ITBox, with an
+// Command tool runs one of the assistant's tools against a real OfficeMarmot, with an
 // administrator's session, and prints what the model would be told.
 //
 //	go run ./cmd/tool -platform http://itbox.local -session VALUE find_person name=sara
@@ -17,7 +17,7 @@ import (
 )
 
 func main() {
-	base := flag.String("platform", "http://localhost", "the ITBox address")
+	base := flag.String("platform", "http://localhost", "the OfficeMarmot address")
 	session := flag.String("session", "", "the value of the administrator's itp_session cookie")
 	flag.Parse()
 	if flag.NArg() == 0 {

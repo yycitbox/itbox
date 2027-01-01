@@ -1490,7 +1490,7 @@
   },
   {
    "state": "office",
-   "question": "do we have the latest version of ITBox",
+   "question": "do we have the latest version of OfficeMarmot",
    "outcome": "checked",
    "checkup": "updates",
    "must": [

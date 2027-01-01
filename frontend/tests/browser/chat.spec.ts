@@ -133,9 +133,9 @@ test('the desktop app link downloads the installer for this computer', async ({ 
   await page.route('https://api.github.com/**', route => route.fulfill({ json: [
     { tag_name: 'v1.0.2', assets: [] },
     { tag_name: 'desktop-v1.0.1', assets: [
-      { name: 'ITBox.Chat.Setup.1.0.1.exe', browser_download_url: 'https://dl.test/win.exe' },
-      { name: 'ITBox-Chat-1.0.1.dmg', browser_download_url: 'https://dl.test/mac.dmg' },
-      { name: 'ITBox-Chat-1.0.1.AppImage', browser_download_url: 'https://dl.test/linux.AppImage' },
+      { name: 'OfficeMarmot.Chat.Setup.1.0.1.exe', browser_download_url: 'https://dl.test/win.exe' },
+      { name: 'OfficeMarmot-Chat-1.0.1.dmg', browser_download_url: 'https://dl.test/mac.dmg' },
+      { name: 'OfficeMarmot-Chat-1.0.1.AppImage', browser_download_url: 'https://dl.test/linux.AppImage' },
     ] },
   ] }))
   await page.route('https://dl.test/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: 'download' }))

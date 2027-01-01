@@ -45,7 +45,7 @@ func TestAdminManagesAndAssignsMailboxes(t *testing.T) {
 	if err != nil || len(accounts) != 1 || accounts[0].Username != "ann" {
 		t.Fatalf("not connected: %+v %v", accounts, err)
 	}
-	// ITBox keeps the app password, not the person's.
+	// OfficeMarmot keeps the app password, not the person's.
 	password, _ := f.a.Box.Open(accounts[0].password, "ann")
 	if password != "pw-new@acme.test" {
 		t.Fatalf("kept %q", password)

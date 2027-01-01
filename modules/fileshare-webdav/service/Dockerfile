@@ -10,7 +10,7 @@ FROM source AS build
 COPY uploads.patch .
 COPY atomic.go lib/
 RUN apk add --no-cache patch && patch -p0 < uploads.patch
-# ITBox uses a single root. Exercise upstream permissions, locks and ranged writes.
+# OfficeMarmot uses a single root. Exercise upstream permissions, locks and ranged writes.
 RUN go test ./lib -skip MultiDirector && go build -o /out/webdav .
 FROM scratch
 COPY --from=build /out/webdav /bin/webdav

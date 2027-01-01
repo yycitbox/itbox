@@ -11,14 +11,14 @@ import (
 	"it-platform/ai/internal/platform"
 )
 
-// ITBox's own notes: how each part works and what to check when it fails.
+// OfficeMarmot's own notes: how each part works and what to check when it fails.
 //
 //go:embed notes/*.md
 var notes embed.FS
 
 var guide = Tool{
 	Name: "guide", Role: platform.Admin, run: runGuide,
-	About:  "ITBox's notes on how a feature works and how to fix common faults",
+	About:  "OfficeMarmot's notes on how a feature works and how to fix common faults",
 	Params: []Param{{Name: "topic", About: "a feature or a problem, in English", Required: true}},
 }
 

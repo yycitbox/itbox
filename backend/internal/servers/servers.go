@@ -176,7 +176,7 @@ func (s *Service) Join(ctx context.Context, token, publicKey, hostKey, address s
 		WHERE join_hash = $1 AND join_hash <> '' AND join_expires > now() RETURNING id, name, address`,
 		hashToken(token), publicKey, hostKey, ip.String()).Scan(&w.ID, &w.Name, &w.Address)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Server{}, invalid("This join command has expired or was already used. Make a new one in ITBox.")
+		return Server{}, invalid("This join command has expired or was already used. Make a new one in OfficeMarmot.")
 	}
 	if err != nil {
 		return Server{}, err

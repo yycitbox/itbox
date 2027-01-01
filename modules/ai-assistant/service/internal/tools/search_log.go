@@ -17,7 +17,7 @@ var searchLog = Tool{
 	Name: "search_log", Role: platform.Admin, run: runSearchLog,
 	About: "lines of the system log, newest first",
 	Params: []Param{
-		{Name: "feature", About: "only this feature's lines; \"platform\" for ITBox itself"},
+		{Name: "feature", About: "only this feature's lines; \"platform\" for OfficeMarmot itself"},
 		{Name: "words", About: "only lines containing this text"},
 		{Name: "days", About: "how far back, 1 to 30; 7 if empty"},
 		{Name: "level", About: "warn (warnings and errors, the default), error, or all"},
@@ -75,7 +75,7 @@ func runSearchLog(ctx context.Context, c *call) error {
 		if lines, ok = read(m.ID, words); !ok {
 			return nil
 		}
-		// ITBox writes a feature's crashes under its own name.
+		// OfficeMarmot writes a feature's crashes under its own name.
 		var crashes []platform.LogLine
 		crashes, ok = read("platform", m.Name)
 		for _, l := range crashes {

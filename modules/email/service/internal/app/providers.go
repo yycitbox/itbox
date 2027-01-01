@@ -163,7 +163,7 @@ func (a *App) person(ctx context.Context, name string) (string, error) {
 }
 
 // give connects a mailbox to a person. With no password, a provider that has
-// app passwords makes one; theirs stays unknown to ITBox.
+// app passwords makes one; theirs stays unknown to OfficeMarmot.
 func (a *App) give(ctx context.Context, person, addr, name, password string) error {
 	if password == "" {
 		p, err := a.providerAdmin(ctx)
@@ -174,7 +174,7 @@ func (a *App) give(ctx context.Context, person, addr, name, password string) err
 		if !ok {
 			return bad("Enter the mailbox password.")
 		}
-		password, err = maker.AppPassword(ctx, addr, "ITBox "+person+" "+strconv.FormatInt(time.Now().Unix(), 10))
+		password, err = maker.AppPassword(ctx, addr, "OfficeMarmot "+person+" "+strconv.FormatInt(time.Now().Unix(), 10))
 		if err != nil {
 			return theirs(err)
 		}

@@ -51,7 +51,7 @@ function loginFailure(status) {
   if (status === 401) return 'Wrong username or password.'
   if (status === 429) return 'Too many attempts. Wait a minute and try again.'
   if (status >= 500) return 'The server is unavailable right now. Try again in a moment.'
-  return 'That address doesn’t look like an ITBox server. Check the address and try again.'
+  return 'That address doesn’t look like an OfficeMarmot server. Check the address and try again.'
 }
 
 module.exports = { serverCandidates, unreadFromTitle, sameOrigin, isLoginUrl, loginFailure }

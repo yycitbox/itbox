@@ -132,7 +132,7 @@ func TestAtriomail(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	pw, err := a.(AppPasswords).AppPassword(ctx, "ann@acme.test", "ITBox ann")
+	pw, err := a.(AppPasswords).AppPassword(ctx, "ann@acme.test", "OfficeMarmot ann")
 	if err != nil || pw != "app-pw-123" {
 		t.Fatal(pw, err)
 	}
@@ -145,7 +145,7 @@ func TestAtriomail(t *testing.T) {
 	for _, want := range []string{
 		`POST /mailboxes k3y {"domain_id":7,"local_part":"bob","name":"Bob","password":"secret-pw"}`,
 		`PUT /mailboxes/3 k3y {"active":false,"revoke_sessions":true}`,
-		`POST /mailboxes/3/app-passwords k3y {"name":"ITBox ann","protocols":["imap","smtp"]}`,
+		`POST /mailboxes/3/app-passwords k3y {"name":"OfficeMarmot ann","protocols":["imap","smtp"]}`,
 		`POST /forwarders k3y {"domain_id":7,"goto_array":["ann@acme.test"],"local_part":"info"}`,
 	} {
 		if !strings.Contains(all, want) {
