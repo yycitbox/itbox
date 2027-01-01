@@ -263,6 +263,16 @@ func TestEveryModuleStatementIsAllowedAndNothingElse(t *testing.T) {
 	if err := login("chat").QueryRow(ctx, `SELECT * FROM itp_employee_username('tok')`).Scan(&name); err != nil || name != "ann" {
 		t.Errorf("session check: %q, %v", name, err)
 	}
+	if _, err := pool.Exec(ctx, `INSERT INTO job_grants (username, secret_hash, zone, daily) VALUES ('Ann', 'x', 'UTC', false);
+		INSERT INTO job_passes SELECT encode(sha256('job_tok'::bytea), 'hex'), id, username, now() + interval '1 hour' FROM job_grants`); err != nil {
+		t.Fatal(err)
+	}
+	if err := login("chat").QueryRow(ctx, `SELECT * FROM itp_job_username('job_tok')`).Scan(&name); err != nil || name != "ann" {
+		t.Errorf("job pass check: %q, %v", name, err)
+	}
+	if err := login("chat").QueryRow(ctx, `SELECT username FROM job_passes`).Scan(&name); err == nil {
+		t.Error("a module may read the passes themselves")
+	}
 	if err := moduledb.Disable(ctx, pool, "wiki"); err != nil {
 		t.Fatal(err)
 	}

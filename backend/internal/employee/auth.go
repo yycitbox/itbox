@@ -103,7 +103,12 @@ func (s *Service) revoke(ctx context.Context, username, keepToken string, disabl
 				return err
 			}
 		}
-		_, err := tx.Exec(ctx, `DELETE FROM employee_sessions WHERE lower(username)=lower($1) AND ($2='' OR token<>$2)`, username, keepToken)
+		if _, err := tx.Exec(ctx, `DELETE FROM employee_sessions WHERE lower(username)=lower($1) AND ($2='' OR token<>$2)`, username, keepToken); err != nil {
+			return err
+		}
+		// Scheduled jobs end too, whatever the reason: someone who had the old
+		// password may have made one.
+		_, err := tx.Exec(ctx, `DELETE FROM job_grants WHERE lower(username)=lower($1)`, username)
 		return err
 	})
 }

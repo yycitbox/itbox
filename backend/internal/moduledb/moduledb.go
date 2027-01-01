@@ -140,7 +140,7 @@ func syncOne(ctx context.Context, tx pgx.Tx, schema, pass string, m Module) erro
 		"REVOKE ALL ON ALL TABLES IN SCHEMA "+schema+" FROM "+role,
 		"REVOKE ALL ON ALL SEQUENCES IN SCHEMA "+schema+" FROM "+role,
 		"GRANT USAGE ON SCHEMA "+schema+" TO "+role,
-		"GRANT EXECUTE ON FUNCTION itp_admin_email(text), itp_employee_username(text), itp_module_setting(text) TO "+role,
+		"GRANT EXECUTE ON FUNCTION itp_admin_email(text), itp_employee_username(text), itp_job_username(text), itp_module_setting(text) TO "+role,
 	)
 	for _, s := range statements {
 		if _, err := tx.Exec(ctx, s); err != nil {

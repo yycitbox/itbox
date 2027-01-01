@@ -178,6 +178,10 @@ func NewRouter(s *Server) http.Handler {
 	// Asked by nginx before it passes a request to a module (see
 	// module_access.go). nginx always asks with GET, whatever the request.
 	router.Get("/api/internal/access", s.handleAccessCheck)
+	// The AI assistant's scheduled jobs (see jobs.go).
+	router.Post("/api/internal/jobs/grants", s.handleJobGrant)
+	router.Post("/api/internal/jobs/grants/{grant}/pass", s.handleJobPass)
+	router.Delete("/api/internal/jobs/grants/{grant}", s.handleJobEnd)
 	// Called by ONLYOFFICE, not by a browser: each request carries its own signature.
 	router.Get("/api/office/file", func(w http.ResponseWriter, r *http.Request) { s.office().serveFile(w, r) })
 	router.Post("/api/office/callback", func(w http.ResponseWriter, r *http.Request) { s.office().serveCallback(w, r) })
