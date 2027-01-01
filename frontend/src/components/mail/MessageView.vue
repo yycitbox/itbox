@@ -6,6 +6,7 @@ import { formatDateTime, formatSize, t } from '../../i18n'
 import { usePortalModulesStore } from '../../stores/portalModules'
 import { addressList, editDraft, fetchBlob, forward, frameDocument, hasRemotePictures, reply, type Draft, type MailFile, type MailFolder, type MailMessage } from '../../mail'
 import FilePicker from './FilePicker.vue'
+import PlanCard, { type Plan } from '../PlanCard.vue'
 
 const props = defineProps<{ message: MailMessage; me: string; folders: MailFolder[]; ai: boolean }>()
 const emit = defineEmits<{ compose: [Draft]; changed: [gone: boolean]; back: [] }>()
@@ -18,12 +19,15 @@ const plain = ref(false)
 const saving = ref<MailFile | null>(null)
 const answer = ref<{ kind: string; text: string } | null>(null)
 const thinking = ref('')
+// A meeting or task read out of this message, on a card not yet saved.
+const planned = ref<Plan | null>(null)
 
 watch(() => props.message.id, () => {
   problem.value = notice.value = thinking.value = ''
   pictures.value = plain.value = false
   saving.value = null
   answer.value = null
+  planned.value = null
 })
 
 const url = computed(() => `/portal/email/messages/${props.message.id}`)
@@ -74,12 +78,29 @@ async function ask(kind: 'summary' | 'reply' | 'facts') {
     if (props.message.id === id) answer.value = { kind, text: res.text }
   } catch (e) {
     if (props.message.id !== id) return
-    const code = errorText(e, '')
-    problem.value = code === 'not_ready' ? t('assistant.notReady') : e instanceof ApiError && e.status === 429 ? t('assistant.busy') : t('assistant.failed')
+    problem.value = why(e)
   } finally {
     if (props.message.id === id) thinking.value = ''
   }
 }
+async function plan(kind: 'event' | 'task') {
+  if (thinking.value) return
+  const id = props.message.id
+  thinking.value = kind
+  planned.value = null
+  problem.value = ''
+  try {
+    const res = await api.post<{ plan: Plan }>('/portal/ai/email-plan', { id, kind })
+    if (props.message.id === id) planned.value = res.plan
+  } catch (e) {
+    if (props.message.id === id) problem.value = why(e)
+  } finally {
+    if (props.message.id === id) thinking.value = ''
+  }
+}
+const why = (e: unknown) =>
+  errorText(e, '') === 'not_ready' ? t('assistant.notReady') : e instanceof ApiError && e.status === 429 ? t('assistant.busy') : t('assistant.failed')
+
 // The suggestion goes into the writing window: the person reads it and sends.
 function useReply() {
   const d = reply(props.message, props.me, false, heading())
@@ -120,6 +141,8 @@ function useReply() {
       <button type="button" class="secondary" :disabled="!!thinking" @click="ask('summary')">{{ t('mail.summarise') }}</button>
       <button type="button" class="secondary" :disabled="!!thinking" @click="ask('reply')">{{ t('mail.suggestReply') }}</button>
       <button type="button" class="secondary" :disabled="!!thinking" @click="ask('facts')">{{ t('mail.keyFacts') }}</button>
+      <button v-if="modules.calendarAvailable" type="button" class="secondary" :disabled="!!thinking" @click="plan('event')">{{ t('mail.toCalendar') }}</button>
+      <button v-if="modules.modules.tasks" type="button" class="secondary" :disabled="!!thinking" @click="plan('task')">{{ t('mail.toTask') }}</button>
     </div>
     <p v-if="thinking" role="status">{{ t('assistant.working') }}</p>
     <div v-if="answer" class="ai" aria-live="polite">
@@ -127,6 +150,8 @@ function useReply() {
       <p class="dim small">{{ t('mail.aiCheck') }}</p>
       <button v-if="answer.kind === 'reply'" type="button" @click="useReply">{{ t('mail.useReply') }}</button>
     </div>
+
+    <PlanCard v-if="planned" :key="`${message.id}-${planned.kind}`" :offer="planned" :request="message.subject" @cancel="planned = null" />
 
     <p v-if="problem" role="alert" class="error-message">{{ problem }}</p>
     <p v-if="notice" role="status">{{ notice }}</p>

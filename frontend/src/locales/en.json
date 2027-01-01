@@ -1649,7 +1649,9 @@
     "aiCheck": "Written by the AI on this server. It can be wrong: check it against the message.",
     "showPlain": "Show as plain text",
     "showFormatted": "Show formatted",
-    "showPictures": "Show pictures from the internet"
+    "showPictures": "Show pictures from the internet",
+    "toCalendar": "Add to calendar",
+    "toTask": "Add task"
   },
   "mailAdmin": {
     "title": "Email",

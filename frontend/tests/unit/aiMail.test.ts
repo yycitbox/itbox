@@ -7,6 +7,9 @@ import { api } from '../../src/api/client'
 import Assistant from '../../src/views/portal/Assistant.vue'
 import Mail from '../../src/views/portal/Mail.vue'
 import MailCard from '../../src/components/MailCard.vue'
+import MessageView from '../../src/components/mail/MessageView.vue'
+import PlanCard from '../../src/components/PlanCard.vue'
+import { usePortalModulesStore } from '../../src/stores/portalModules'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -90,4 +93,22 @@ it('keeps what was typed when sending fails', async () => {
   expect(w.find('[role=alert]').exists()).toBe(true)
   expect((w.get('textarea').element as HTMLTextAreaElement).value).toBe('Hi')
   expect(w.emitted('saved')).toBeUndefined()
+})
+
+const opened = { id: 9, account_id: 3, folder_id: 12, subject: 'Our offer', from: { name: 'Sara Lee', email: 'sara@northwind.test' }, to_list: [], cc_list: [], text: 'See you Tuesday', html: '', files: [], date: '2026-12-29T09:00:00Z', seen: true, role: 'inbox' }
+
+it('puts the meeting in a message on a card, saved only on Save', async () => {
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ plan: { kind: 'event', title: 'Sign with Sara', date: '2027-01-05', start: '15:00', end: '', book: 'personal' } })
+  const pinia = createPinia()
+  const modules = usePortalModulesStore(pinia)
+  modules.calendarAvailable = true
+  const w = mount(MessageView, { props: { message: opened as never, me: 'ann@acme.test', folders: [], ai: true }, global: { plugins: [pinia], stubs: { RouterLink: RouterLinkStub } } })
+  await w.findAll('button').find((b) => b.text() === 'Add to calendar')!.trigger('click')
+  await flushPromises()
+  expect(post).toHaveBeenCalledTimes(1)
+  expect(post).toHaveBeenCalledWith('/portal/ai/email-plan', { id: 9, kind: 'event' })
+  expect(w.getComponent(PlanCard).props('offer')).toMatchObject({ title: 'Sign with Sara', date: '2027-01-05' })
+  // Another message: the card of the last one goes.
+  await w.setProps({ message: { ...opened, id: 10 } as never })
+  expect(w.findComponent(PlanCard).exists()).toBe(false)
 })

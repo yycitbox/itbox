@@ -94,10 +94,15 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 	// A mail to be written: who it is for is read here, before anything else
 	// can take the sentence for a job or an event.
 	var mail *mailOffer
+	var planned tools.Mail
+	plannedAs := "" // the meeting in someone's mail: event or task
 	if _, search := web.Query(in.Question); !search && !in.Web {
 		mail = a.mailFor(r, in.Question)
+		if m, kind, ok := a.mailToPlan(r, in.Question); ok {
+			planned, plannedAs = m, kind
+		}
 	}
-	if job, ok := offerJob(asked, in.Zone); ok && !in.NowOK && mail == nil {
+	if job, ok := offerJob(asked, in.Zone); ok && !in.NowOK && mail == nil && plannedAs == "" {
 		s, end := begin(w)
 		defer end()
 		s.send(job)
@@ -117,7 +122,7 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 		writing = err == nil && ok
 	}
 	// "search the web for meeting rooms" is no request to add a meeting.
-	if _, search := web.Query(in.Question); !search && !in.Web && !writing && mail == nil && (mightBeContact(text) || mightBePlan(text)) {
+	if _, search := web.Query(in.Question); !search && !in.Web && !writing && mail == nil && plannedAs == "" && (mightBeContact(text) || mightBePlan(text)) {
 		card, err = a.offer(r, user, model.Tag, text, in.Today)
 		if errors.Is(err, errBusy) {
 			problem(w, http.StatusTooManyRequests, "busy")
@@ -191,6 +196,22 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 		}
 		rec.detail.Card = "mail"
 		s.send(offered{Type: "offer", Mail: mail, Request: in.Question})
+		done()
+		return
+	}
+
+	if plannedAs != "" {
+		p, err := a.mailPlan(ctx, model.Tag, planned, plannedAs)
+		if err != nil {
+			if ctx.Err() == nil {
+				log.Printf("think: mail plan: %v", err)
+				send(think.Event{Type: "error", Code: "model"})
+				done()
+			}
+			return
+		}
+		rec.detail.Card = p.Kind
+		s.send(offered{Type: "offer", Plan: p, Request: in.Question})
 		done()
 		return
 	}

@@ -1649,7 +1649,9 @@
     "aiCheck": "Rédigé par l’IA de ce serveur. Elle peut se tromper : vérifiez avec le message.",
     "showPlain": "Afficher en texte brut",
     "showFormatted": "Afficher la mise en forme",
-    "showPictures": "Afficher les images d’internet"
+    "showPictures": "Afficher les images d’internet",
+    "toCalendar": "Ajouter au calendrier",
+    "toTask": "Ajouter une tâche"
   },
   "mailAdmin": {
     "title": "E-mail",

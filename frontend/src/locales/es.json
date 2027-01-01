@@ -1649,7 +1649,9 @@
     "aiCheck": "Escrito por la IA de este servidor. Puede equivocarse: compruébelo con el mensaje.",
     "showPlain": "Ver como texto",
     "showFormatted": "Ver con formato",
-    "showPictures": "Mostrar imágenes de internet"
+    "showPictures": "Mostrar imágenes de internet",
+    "toCalendar": "Añadir al calendario",
+    "toTask": "Añadir tarea"
   },
   "mailAdmin": {
     "title": "Correo",
