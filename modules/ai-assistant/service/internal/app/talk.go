@@ -63,7 +63,11 @@ func (a *App) talk(ctx context.Context, model Model, question string, history []
 	if sorted.Kind != "talk" && sorted.Kind != "help" {
 		return false, nil
 	}
-	answer, err := a.generateAs(ctx, model.Tag, said(talkPrompt+"\nToday is "+today+".", question, history), talkTokens, nil)
+	prompt := talkPrompt
+	if a.webOn(ctx) {
+		prompt += "\nWhen asked in words such as \"search the web for ...\" you can also search the web."
+	}
+	answer, err := a.generateAs(ctx, model.Tag, said(prompt+"\nToday is "+today+".", question, history), talkTokens, nil)
 	if err != nil {
 		return true, err
 	}

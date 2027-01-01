@@ -129,6 +129,8 @@ func (rec *record) saw(event any) {
 		case "error":
 			d.Code, rec.failed = e.Code, true
 		}
+	case webLine:
+		d.Web = &chats.WebNote{Query: e.Query, Sources: e.Sources}
 	case line:
 		switch e.Type {
 		case "quick":

@@ -17,6 +17,7 @@ import (
 
 	"it-platform/ai/internal/chats"
 	"it-platform/ai/internal/jobs"
+	"it-platform/ai/internal/web"
 )
 
 type App struct {
@@ -26,6 +27,7 @@ type App struct {
 	// Base URLs of the model engine, the platform, and the modules it reads.
 	Engine, Platform, Wiki, Transcripts, Mail, Tasks, Chat, Phone string
 	Hardware                                                      func() Hardware
+	Web                                                           *web.Client
 
 	turn chan struct{} // held while the model is working
 	wake chan struct{} // the chosen model changed
@@ -51,7 +53,7 @@ type App struct {
 // New makes an App; the caller fills in the addresses.
 func New(db *pgxpool.Pool) *App {
 	return &App{
-		DB: db, Chats: chats.Store{DB: db}, Jobs: jobs.Store{DB: db}, queued: make(chan struct{}, 1), Hardware: ReadHardware,
+		DB: db, Chats: chats.Store{DB: db}, Jobs: jobs.Store{DB: db}, queued: make(chan struct{}, 1), Hardware: ReadHardware, Web: web.New("http://search:8080"),
 		turn: make(chan struct{}, 1), wake: make(chan struct{}, 1),
 		asking: map[string]bool{}, looking: map[string]bool{}, one: make(chan struct{}, 1),
 	}

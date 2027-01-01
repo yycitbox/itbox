@@ -22,7 +22,7 @@ import (
 // What a member of staff asks to have done later.
 
 var (
-	jobWork = regexp.MustCompile(`(?i)^(summari[sz]e|review|check|find|list|search|look|prepare|report|tell)\b`)
+	jobWork = regexp.MustCompile(`(?i)^(summari[sz]e|review|check|find|list|search|look|google|prepare|report|tell)\b`)
 	// What may come before the work in a sentence that asks for it.
 	jobLead = regexp.MustCompile(`(?i)^(?:[\s,.;:-]*\b(?:please|can you|could you|will you|would you|i want you to|i need you to|today|tonight|tomorrow|this (?:morning|afternoon|evening)|in the (?:morning|afternoon|evening)|(?:next )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|at|on|by|and|then)\b)*[\s,.;:-]*`)
 	// A question about a time, not work to do at it.

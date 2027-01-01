@@ -22,6 +22,7 @@ func TestReadJob(t *testing.T) {
 		{"at 5pm, summarize the documents I changed today", "summarize the documents I changed today", "2027-01-04 17:00", false},
 		{"every day at 6am check my unread email", "check my unread email", "2027-01-05 06:00", true},
 		{"tomorrow at 9 list my tasks", "list my tasks", "2027-01-05 09:00", false},
+		{"at 6am google standing desks", "google standing desks", "2027-01-05 06:00", false},
 		{"check my calendar at 8am", "check my calendar", "2027-01-05 08:00", false},
 		{"Summarize my unread chat at 17:30 daily", "Summarize my unread chat", "2027-01-04 17:30", true},
 		{"what did I do at 5pm yesterday", "", "", false},

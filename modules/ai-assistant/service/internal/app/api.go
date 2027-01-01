@@ -30,6 +30,7 @@ func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/ai/status", a.admin(a.adminStatus))
 	mux.HandleFunc("PUT /api/ai/model", a.admin(a.setModel))
+	mux.HandleFunc("PUT /api/ai/web", a.admin(a.setWeb))
 	mux.HandleFunc("POST /api/ai/check", a.admin(a.check))
 	mux.HandleFunc("POST /api/ai/think", a.admin(a.think))
 	mux.HandleFunc("GET /api/portal/ai/status", a.employee(a.portalStatus))
@@ -190,6 +191,7 @@ func (a *App) adminStatus(w http.ResponseWriter, r *http.Request) {
 	reply(w, http.StatusOK, map[string]any{
 		"hardware": hw, "models": choices, "chosen": id, "state": state, "progress": progress,
 		"think":       ok && canThink(chosen),
+		"web":         a.webOn(r.Context()),
 		"recommended": recommend(hw, func(m Model) bool { return have[m.Tag] }),
 	})
 }

@@ -61,6 +61,18 @@ type Detail struct {
 	Code      string             `json:"code,omitempty"` // no_facts, model or timeout
 	Card      string             `json:"card,omitempty"` // contact, event, task or job
 	Job       *JobNote           `json:"job,omitempty"`
+	Web       *WebNote           `json:"web,omitempty"`
+}
+
+// WebNote is what was searched for on the web, and the pages found.
+type WebNote struct {
+	Query   string      `json:"query"`
+	Sources []WebSource `json:"sources,omitempty"`
+}
+
+type WebSource struct {
+	URL   string `json:"url"`
+	Title string `json:"title"`
 }
 
 // JobNote is when a job asked for in this message runs.

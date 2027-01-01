@@ -13,6 +13,7 @@ import (
 	"it-platform/ai/internal/platform"
 	"it-platform/ai/internal/think"
 	"it-platform/ai/internal/tools"
+	"it-platform/ai/internal/web"
 )
 
 // A member of staff asks, and watches the assistant look through what they may
@@ -96,7 +97,8 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 		text = cut(in.Pending, maxQuestion) + "\n" + in.Question
 	}
 	var card map[string]any
-	if mightBeContact(text) || mightBePlan(text) {
+	// "search the web for meeting rooms" is no request to add a meeting.
+	if _, search := web.Query(in.Question); !search && (mightBeContact(text) || mightBePlan(text)) {
 		card, err = a.offer(r, user, model.Tag, text, in.Today)
 		if errors.Is(err, errBusy) {
 			problem(w, http.StatusTooManyRequests, "busy")
@@ -148,8 +150,11 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 	if _, err := time.Parse(time.DateOnly, today); err != nil {
 		today = time.Now().Format(time.DateOnly)
 	}
-	talked, err := a.talk(ctx, model, in.Question, history, today, send)
-	if !talked && err == nil {
+	answered, err := a.searchWeb(ctx, model, in.Question, today, send)
+	if !answered && err == nil {
+		answered, err = a.talk(ctx, model, in.Question, history, today, send)
+	}
+	if !answered && err == nil {
 		err = a.lookThrough(ctx, a.staffSession(onlyStaff(ctx, r), model, in.Zone), model, in.Question, history, today, func(e any) {
 			if step, ok := e.(think.Event); ok && step.Type == "step" {
 				used = append(used, step.Tool)
