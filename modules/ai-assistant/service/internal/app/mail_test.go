@@ -39,7 +39,7 @@ func TestAQuestionAboutMailReadsTheMailFirst(t *testing.T) {
 }
 
 func TestWhatIsNewInMyMailReadsTheNews(t *testing.T) {
-	for _, q := range []string{"what's new in my mail?", "summarize my new emails", "which emails are waiting for my answer?"} {
+	for _, q := range []string{"what's new in my mail?", "summarize my new emails", "which emails are waiting for my answer?", "tell me what is new in my email"} {
 		f, _ := mailed(t)
 		f.replies = []string{`{"next":"answer","args":{},"text":""}`, "Sara made an offer [1]."}
 		_, events := f.staffAsk("staff", q)

@@ -11,7 +11,7 @@ var (
 		`\b(e-?mails?|mails?|inbox)\b.{0,40}\b(waiting|unread|today|this morning)\b|` +
 		`\bwaiting for (my|an) (answer|reply)\b|` +
 		`\b(summari[sz]e|check) (my |the )(new )?(e-?mails?|mails?|inbox)\b|` +
-		`\bwhat'?s new in (my )?(e-?mails?|mails?|inbox)\b|ایمیل(‌| )?ها?ی (تازه|جدید)`)
+		`\bwhat('?s| is) new in (my )?(e-?mails?|mails?|inbox)\b|ایمیل(‌| )?ها?ی (تازه|جدید)`)
 )
 
 // mailRead is the mail tool to read with first, or "".
