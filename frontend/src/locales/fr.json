@@ -1652,12 +1652,15 @@
     "showPictures": "Afficher les images d’internet",
     "toCalendar": "Ajouter au calendrier",
     "toTask": "Ajouter une tâche",
-    "aiHelp": "IA :",
     "fix": "Corriger les fautes",
     "shorten": "Raccourcir",
-    "translate": "Traduire en…",
+    "translate": "Traduire en",
     "useText": "Utiliser ce texte",
-    "keepMine": "Garder le mien"
+    "keepMine": "Garder le mien",
+    "ai": "IA",
+    "more": "Plus",
+    "fromComputer": "Depuis cet ordinateur",
+    "writeFirst": "Écrivez d'abord votre message. L'IA peut ensuite le corriger, le raccourcir ou le traduire."
   },
   "mailAdmin": {
     "title": "E-mail",

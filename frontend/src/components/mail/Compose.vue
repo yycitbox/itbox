@@ -5,6 +5,7 @@ import { t } from '../../i18n'
 import { usePortalModulesStore } from '../../stores/portalModules'
 import type { Contact } from '../../api/types'
 import { fetchBlob, toBase64, type Draft, type MailAccount } from '../../mail'
+import DropMenu from '../DropMenu.vue'
 import FilePicker from './FilePicker.vue'
 
 const props = defineProps<{ start: Draft; accounts: MailAccount[]; ai?: boolean }>()
@@ -68,6 +69,8 @@ function parts() {
   return { own: lines.slice(0, at).join('\n').trim(), quoted: lines.slice(at).join('\n') }
 }
 const own = computed(() => parts().own)
+const why = (e: unknown) =>
+  errorText(e, '') === 'not_ready' ? t('assistant.notReady') : e instanceof ApiError && e.status === 429 ? t('assistant.busy') : t('assistant.failed')
 const LANGUAGES = [['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['fa', 'فارسی']]
 const suggestion = ref('')
 const helping = ref(false)
@@ -79,18 +82,26 @@ async function help(kind: 'fix' | 'shorten' | 'translate', to?: string) {
   try {
     suggestion.value = (await api.post<{ text: string }>('/portal/ai/write', { text: own.value, do: kind, ...(to ? { to } : {}) })).text
   } catch (e) {
-    const code = errorText(e, '')
-    problem.value = code === 'not_ready' ? t('assistant.notReady') : e instanceof ApiError && e.status === 429 ? t('assistant.busy') : t('assistant.failed')
+    problem.value = why(e)
   } finally {
     helping.value = false
   }
 }
-function translate(e: Event) {
-  const select = e.target as HTMLSelectElement
-  const to = select.value
-  select.value = ''
-  if (to) void help('translate', to)
+// An answer not yet begun can be written for the person to start from.
+async function suggestReply() {
+  if (helping.value || !d.reply_to) return
+  helping.value = true
+  suggestion.value = ''
+  problem.value = ''
+  try {
+    suggestion.value = (await api.post<{ text: string }>('/portal/ai/email', { id: d.reply_to, do: 'reply' })).text
+  } catch (e) {
+    problem.value = why(e)
+  } finally {
+    helping.value = false
+  }
 }
+const picker = ref<HTMLInputElement | null>(null)
 function take() {
   const { quoted } = parts()
   d.text = quoted ? `${suggestion.value}\n\n${quoted}` : suggestion.value
@@ -151,15 +162,6 @@ defineExpose({ mayLeave })
     <label>{{ t('mail.subject') }}<input v-model="d.subject" type="text" maxlength="500" dir="auto" /></label>
     <textarea v-model="d.text" rows="14" :aria-label="t('mail.text')" dir="auto"></textarea>
 
-    <p v-if="ai" class="actions">
-      <span class="dim">{{ t('mail.aiHelp') }}</span>
-      <button type="button" class="secondary" :disabled="helping || !own" @click="help('fix')">{{ t('mail.fix') }}</button>
-      <button type="button" class="secondary" :disabled="helping || !own" @click="help('shorten')">{{ t('mail.shorten') }}</button>
-      <select class="translate" :aria-label="t('mail.translate')" :disabled="helping || !own" value="" @change="translate">
-        <option value="">{{ t('mail.translate') }}</option>
-        <option v-for="[code, name] in LANGUAGES" :key="code" :value="code">{{ name }}</option>
-      </select>
-    </p>
     <p v-if="helping" role="status">{{ t('assistant.working') }}</p>
     <div v-if="suggestion" class="suggestion" aria-live="polite">
       <p class="answer" dir="auto">{{ suggestion }}</p>
@@ -173,17 +175,33 @@ defineExpose({ mayLeave })
       <li v-for="(f, i) in d.kept" :key="`k${f.n}`">📎 <bdi>{{ f.name }}</bdi> <button type="button" class="secondary" @click="d.kept.splice(i, 1)">{{ t('mail.removeFile') }}</button></li>
       <li v-for="(f, i) in added" :key="`a${i}`">📎 <bdi>{{ f.name }}</bdi> <button type="button" class="secondary" @click="added.splice(i, 1)">{{ t('mail.removeFile') }}</button></li>
     </ul>
-    <p class="actions">
-      <label class="attach">{{ t('mail.attach') }} <input type="file" multiple @change="chosen" /></label>
-      <button v-if="modules.fileshareHostname" type="button" class="secondary" @click="picking = !picking">{{ t('mail.attachFromFiles') }}</button>
-    </p>
     <FilePicker v-if="picking" @pick="fromFiles" @cancel="picking = false" />
     <p v-if="problem" role="alert" class="error-message">{{ problem }}</p>
-    <p class="actions">
+    <div class="actions send-row">
       <button type="submit" :disabled="busy">{{ t('mail.send') }}</button>
       <button type="button" class="secondary" :disabled="busy" @click="submit(true)">{{ t('mail.saveDraft') }}</button>
       <button type="button" class="secondary" :disabled="busy" @click="discard">{{ t('common.cancel') }}</button>
-    </p>
+      <span class="space"></span>
+      <input ref="picker" type="file" multiple hidden :aria-label="t('mail.attach')" @change="chosen" />
+      <DropMenu v-if="modules.fileshareHostname" :label="t('mail.attach')" icon="clip" up>
+        <button type="button" @click="picker?.click()">{{ t('mail.fromComputer') }}</button>
+        <button type="button" @click="picking = true">{{ t('mail.attachFromFiles') }}</button>
+      </DropMenu>
+      <button v-else type="button" class="secondary" @click="picker?.click()">{{ t('mail.attach') }}</button>
+      <DropMenu v-if="ai" :label="t('mail.ai')" icon="assistant" up>
+        <template v-if="own">
+          <button type="button" :disabled="helping" @click="help('fix')">{{ t('mail.fix') }}</button>
+          <button type="button" :disabled="helping" @click="help('shorten')">{{ t('mail.shorten') }}</button>
+          <hr />
+          <p>{{ t('mail.translate') }}</p>
+          <button v-for="[code, name] in LANGUAGES" :key="code" type="button" :disabled="helping" @click="help('translate', code)">{{ name }}</button>
+        </template>
+        <template v-else>
+          <button v-if="d.reply_to" type="button" :disabled="helping" @click="suggestReply">{{ t('mail.suggestReply') }}</button>
+          <p>{{ t('mail.writeFirst') }}</p>
+        </template>
+      </DropMenu>
+    </div>
   </form>
 </template>
 
@@ -194,8 +212,9 @@ textarea { resize: vertical; }
 .files { list-style: none; margin: 0; padding: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0; }
 .link { align-self: flex-start; }
-.dim { color: var(--text-dim); font-size: 0.85rem; }
+.space { flex: 1; }
+.send-row { gap: 0.35rem; }
+.send-row :deep(> button), .send-row :deep(.drop > button) { font-size: 0.82rem; padding: 0.4rem 0.6rem; min-height: 2.1rem; }
 .suggestion { background: var(--accent-soft); border-radius: 8px; padding: 0.75rem; }
 .answer { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 0.5rem; }
-.attach input { color: var(--text); }
 </style>

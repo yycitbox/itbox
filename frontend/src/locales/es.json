@@ -1652,12 +1652,15 @@
     "showPictures": "Mostrar imágenes de internet",
     "toCalendar": "Añadir al calendario",
     "toTask": "Añadir tarea",
-    "aiHelp": "IA:",
     "fix": "Corregir errores",
     "shorten": "Acortar",
-    "translate": "Traducir al…",
+    "translate": "Traducir al",
     "useText": "Usar este texto",
-    "keepMine": "Dejar el mío"
+    "keepMine": "Dejar el mío",
+    "ai": "IA",
+    "more": "Más",
+    "fromComputer": "Desde este equipo",
+    "writeFirst": "Escriba primero su mensaje. Luego la IA puede corregirlo, acortarlo o traducirlo."
   },
   "mailAdmin": {
     "title": "Correo",

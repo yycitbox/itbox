@@ -104,7 +104,11 @@ it('puts the meeting in a message on a card, saved only on Save', async () => {
   const modules = usePortalModulesStore(pinia)
   modules.calendarAvailable = true
   const w = mount(MessageView, { props: { message: opened as never, me: 'ann@acme.test', folders: [], ai: true }, global: { plugins: [pinia], stubs: { RouterLink: RouterLinkStub } } })
-  await w.findAll('button').find((b) => b.text() === 'Add to calendar')!.trigger('click')
+  const button = (name: string) => w.findAll('button').find((b) => b.text().replace(' ▾', '') === name)!
+  // Folded away until asked for.
+  expect(button('Add to calendar')).toBeUndefined()
+  await button('AI').trigger('click')
+  await button('Add to calendar').trigger('click')
   await flushPromises()
   expect(post).toHaveBeenCalledTimes(1)
   expect(post).toHaveBeenCalledWith('/portal/ai/email-plan', { id: 9, kind: 'event' })
@@ -120,10 +124,16 @@ it('helps with what is being written and leaves the quoted message alone', async
   const post = vi.spyOn(api, 'post').mockResolvedValue({ text: 'I cannot come tomorrow.' })
   const w = mount(Compose, { props: { start: reply, accounts: [], ai: true }, global: { plugins: [createPinia()] } })
   const box = () => w.get('textarea').element as HTMLTextAreaElement
-  const button = (name: string) => w.findAll('button').find((b) => b.text() === name)!
-  // Nothing typed, nothing to help with.
-  expect(button('Fix mistakes').attributes('disabled')).toBeDefined()
+  const button = (name: string) => w.findAll('button').find((b) => b.text().replace(' ▾', '') === name)!
+  const menu = () => button('AI').trigger('click')
+  // Nothing typed: the menu says why, and offers to write the answer.
+  await menu()
+  expect(button('Fix mistakes')).toBeUndefined()
+  expect(w.text()).toContain('Type your message first')
+  expect(button('Suggest a reply')).toBeDefined()
   await w.get('textarea').setValue('i cant come tomorow' + reply.text)
+  await menu()
+  await menu()
   await button('Fix mistakes').trigger('click')
   await flushPromises()
   expect(post).toHaveBeenCalledWith('/portal/ai/write', { text: 'i cant come tomorow', do: 'fix' })
@@ -131,7 +141,35 @@ it('helps with what is being written and leaves the quoted message alone', async
   expect(box().value).toContain('tomorow')
   await button('Use this text').trigger('click')
   expect(box().value).toBe('I cannot come tomorrow.\n\nOn Tuesday Sara wrote:\n> We can deliver')
-  await w.get('select.translate').setValue('fa')
+  await menu()
+  await button('فارسی').trigger('click')
   await flushPromises()
   expect(post).toHaveBeenLastCalledWith('/portal/ai/write', { text: 'I cannot come tomorrow.', do: 'translate', to: 'fa' })
+})
+
+it('writes a suggested reply into an empty answer', async () => {
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ text: 'Thank you, we accept.' })
+  const w = mount(Compose, { props: { start: reply, accounts: [], ai: true }, global: { plugins: [createPinia()] } })
+  const button = (name: string) => w.findAll('button').find((b) => b.text().replace(' ▾', '') === name)!
+  await button('AI').trigger('click')
+  await button('Suggest a reply').trigger('click')
+  await flushPromises()
+  expect(post).toHaveBeenCalledWith('/portal/ai/email', { id: 7, do: 'reply' })
+  await button('Use this text').trigger('click')
+  expect((w.get('textarea').element as HTMLTextAreaElement).value).toBe('Thank you, we accept.\n\nOn Tuesday Sara wrote:\n> We can deliver')
+})
+
+it('keeps the less used actions of a message in one menu', async () => {
+  const patch = vi.spyOn(api, 'post').mockResolvedValue({})
+  const w = mount(MessageView, { props: { message: opened as never, me: 'ann@acme.test', folders: [{ id: 5, name: 'Old', role: '', unread: 0 }], ai: false }, global: { plugins: [createPinia()] } })
+  const button = (name: string) => w.findAll('button').find((b) => b.text().replace(' ▾', '') === name)!
+  expect(w.findAll('.toolbar button').length).toBeLessThanOrEqual(6)
+  expect(button('AI')).toBeUndefined()
+  expect(button('Mark unread')).toBeUndefined()
+  await w.get('button[aria-label="More"]').trigger('click')
+  expect(button('Mark unread')).toBeDefined()
+  await button('Old').trigger('click')
+  await flushPromises()
+  expect(patch).toHaveBeenCalledWith('/portal/email/messages/9/move', { folder: 5 })
+  expect(w.emitted('changed')).toEqual([[true]])
 })

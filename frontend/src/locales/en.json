@@ -1652,12 +1652,15 @@
     "showPictures": "Show pictures from the internet",
     "toCalendar": "Add to calendar",
     "toTask": "Add task",
-    "aiHelp": "AI:",
     "fix": "Fix mistakes",
     "shorten": "Shorten",
-    "translate": "Translate to…",
+    "translate": "Translate to",
     "useText": "Use this text",
-    "keepMine": "Keep mine"
+    "keepMine": "Keep mine",
+    "ai": "AI",
+    "more": "More",
+    "fromComputer": "From this computer",
+    "writeFirst": "Type your message first. AI can then fix, shorten or translate it."
   },
   "mailAdmin": {
     "title": "Email",
