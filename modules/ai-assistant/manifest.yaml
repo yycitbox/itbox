@@ -1,8 +1,9 @@
 id: ai-assistant
 name: AI Assistant
 description: >-
-  A small AI model that runs on this server, so nothing is sent to any outside
-  service. Staff can ask questions and get answers from the wiki pages they are
+  A small AI model that runs on this server, so no company data is sent to any
+  outside AI service. Web search, off until the administrator switches it on, sends the
+  typed search words to public search engines. Staff can ask questions and get answers from the wiki pages they are
   allowed to read, with links to those pages, and can ask for a draft summary of
   a meeting transcript. The admin can ask why something doesn't work, and it checks
   the system without changing anything. It can be wrong, so answers should be checked. Choose the
@@ -18,8 +19,8 @@ database:
   read: [transcripts]
 # The engine plus the default model. The engine's own ceiling is higher, for
 # the bigger models an admin may choose on a bigger server.
-needs_memory_mb: 4608
-needs_disk_mb: 4096
+needs_memory_mb: 4864
+needs_disk_mb: 4608
 internal_panel: /ai
 # On a server with a usable graphics card, an administrator may switch it on:
 # the engine then runs from the maker's own image, which has the card libraries

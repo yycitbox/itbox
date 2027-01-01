@@ -60,3 +60,14 @@ services:
       - models:/root/.ollama
     networks:
       - default
+
+  # Asks public search engines for the assistant's web search. It gets the words
+  # searched for and nothing else; only the service above can reach it.
+  search:
+    logging: *logging
+    build: ${MODULE_DIR}/search
+    image: majidphp/itbox-ai-search:${MODULE_VERSION}
+    restart: unless-stopped
+    mem_limit: 512m
+    networks:
+      - default
