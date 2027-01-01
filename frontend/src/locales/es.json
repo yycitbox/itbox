@@ -1986,7 +1986,8 @@
       "no_mail_match": "Ningún correo suyo dice eso.",
       "mail_unread": "Correo nuevo de {from} del {at}, {subject}: {text}",
       "mail_waiting": "Sin responder: correo de {from} del {at}, {subject}: {text}",
-      "no_mail_news": "No hay correo nuevo ni ninguno esperando su respuesta."
+      "no_mail_news": "No hay correo nuevo ni ninguno esperando su respuesta.",
+      "mail_count": "Sin leer: {unread}. Leídos sin responder: {waiting}."
     },
     "tool": {
       "find_person": "Cuentas",

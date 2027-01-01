@@ -1986,7 +1986,8 @@
       "no_mail_match": "No email of yours says that.",
       "mail_unread": "New email from {from} on {at}, {subject}: {text}",
       "mail_waiting": "Not answered yet: email from {from} on {at}, {subject}: {text}",
-      "no_mail_news": "No new email, and none waiting for your answer."
+      "no_mail_news": "No new email, and none waiting for your answer.",
+      "mail_count": "Unread: {unread}. Read but not answered yet: {waiting}."
     },
     "tool": {
       "find_person": "Accounts",

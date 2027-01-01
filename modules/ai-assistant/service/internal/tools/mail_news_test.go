@@ -28,10 +28,12 @@ func TestMailNewsSaysWhatIsNewAndWhatWaits(t *testing.T) {
 	}
 	got := worded(found)
 	has(t, got, "New unread email from Sara Lee", "free for lunch", "not answered yet, from Ali Acme", "confirm the paper order")
+	// A small model miscounts, so it is told.
+	has(t, got, "Unread: 1. Read but not answered yet: 1.")
 	// Answered, old and automatic mail waits for nobody.
 	hasNot(t, got, "Minutes", "Last month", "receipt")
-	if found[0].Params["id"] != "1" {
-		t.Errorf("%+v", found[0])
+	if found[0].Code != "mail_count" || found[1].Params["id"] != "1" {
+		t.Errorf("%+v", found[:2])
 	}
 }
 

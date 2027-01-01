@@ -62,6 +62,7 @@ func runMailNews(ctx context.Context, c *call) error {
 	// Room is kept for what waits, however much is unread.
 	shownUnread := min(len(unread), newsShown-min(len(waiting), newsShown/2))
 	all := slices.Concat(unread[:shownUnread], waiting[:min(len(waiting), newsShown-shownUnread)])
+	c.add(platform.StatusInfo, "mail_count", "unread", strconv.Itoa(len(unread)), "waiting", strconv.Itoa(len(waiting)))
 	for i, m := range all {
 		code, text := "mail_unread", m.Snippet
 		if i >= shownUnread {
