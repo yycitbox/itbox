@@ -10,6 +10,7 @@ import (
 
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
+	"github.com/jackc/pgx/v5"
 )
 
 // folderName reads and checks the name typed for a folder. A slash would nest
@@ -113,6 +114,65 @@ func (a *App) renameFolder(r *http.Request, user string) (any, error) {
 		return nil, err
 	}
 	_, err = a.DB.Exec(r.Context(), `UPDATE mail_folders SET name = $2 WHERE id = $1`, folder, to)
+	a.kick(account)
+	return nil, err
+}
+
+// deleteFolder removes an empty folder a person made. A full one is refused, so
+// no mail goes with it; the mail server is asked, as the copy here may be old.
+func (a *App) deleteFolder(r *http.Request, user string) (any, error) {
+	account, err := pathID(r, "id")
+	if err != nil {
+		return nil, err
+	}
+	folder, err := pathID(r, "folder")
+	if err != nil {
+		return nil, err
+	}
+	if _, err := a.owned(r.Context(), user, account); err != nil {
+		return nil, err
+	}
+	var name, role string
+	if err := a.DB.QueryRow(r.Context(), `SELECT name, role FROM mail_folders WHERE id = $1 AND account_id = $2`, folder, account).Scan(&name, &role); err != nil {
+		return nil, found(err)
+	}
+	if role != "" {
+		return nil, bad("This folder cannot be deleted.")
+	}
+	full := refuse(http.StatusConflict, "Move or delete what is inside first.")
+	if err := a.onAccount(r.Context(), account, func(c *imapclient.Client) error {
+		// All of them: a name may hold * or %, which LIST reads as wildcards.
+		listed, err := c.List("", "*", nil).Collect()
+		if err != nil {
+			return err
+		}
+		for _, at := range listed {
+			if at.Delim != 0 && strings.HasPrefix(at.Mailbox, name+string(at.Delim)) {
+				return full
+			}
+		}
+		status, err := c.Status(name, &imap.StatusOptions{NumMessages: true}).Wait()
+		if err != nil {
+			return err
+		}
+		if status.NumMessages == nil || *status.NumMessages > 0 {
+			return full
+		}
+		return c.Delete(name).Wait()
+	}); err != nil {
+		return nil, err
+	}
+	// Anything still copied here has already left the server.
+	rows, err := a.DB.Query(r.Context(), `SELECT id FROM mail_messages WHERE folder_id = $1`, folder)
+	if err != nil {
+		return nil, err
+	}
+	gone, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, err
+	}
+	a.removeFiles(account, gone)
+	_, err = a.DB.Exec(r.Context(), `DELETE FROM mail_folders WHERE id = $1`, folder)
 	a.kick(account)
 	return nil, err
 }

@@ -1683,6 +1683,8 @@
     "answeredBy": "{name} پاسخ داده است",
     "newFolder": "پوشهٔ تازه",
     "renameFolder": "تغییر نام پوشه",
+    "deleteFolder": "حذف پوشه",
+    "confirmDeleteFolder": "پوشهٔ «{name}» حذف شود؟",
     "folderName": "نام پوشه"
   },
   "mailAdmin": {

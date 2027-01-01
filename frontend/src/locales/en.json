@@ -1683,6 +1683,8 @@
     "answeredBy": "Answered by {name}",
     "newFolder": "New folder",
     "renameFolder": "Rename folder",
+    "deleteFolder": "Delete folder",
+    "confirmDeleteFolder": "Delete the folder “{name}”?",
     "folderName": "Folder name"
   },
   "mailAdmin": {

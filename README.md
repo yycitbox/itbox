@@ -1100,7 +1100,7 @@ of each connected mailbox on this server.
   attachments to and from Files. Writing has bold, italic, lists and links (a
   message without them is sent as plain text); each person sets a signature per
   mailbox. Several messages can be ticked and moved, marked or deleted at once,
-  Trash and Spam emptied, and folders made and renamed. An opened message lists
+  Trash and Spam emptied, and folders made, renamed and (once empty) deleted. An opened message lists
   the rest of its conversation, and a dot on "Email" shows new mail.
 - **AI Assistant** (optional) summarises a message, suggests a reply, lists key
   facts and turns a question into search words. It only writes text; a person

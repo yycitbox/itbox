@@ -46,3 +46,46 @@ func TestMakingAndRenamingFolders(t *testing.T) {
 		}
 	}
 }
+
+func TestDeletingAFolder(t *testing.T) {
+	f, ann := connected(t)
+	u := f.mail.mailbox(t, "ann@acme.test")
+	for _, name := range []string{"Work", "Work/Old"} {
+		if err := u.Create(name, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.sync(ann)
+	base := "/api/portal/email/accounts/" + itoa(ann) + "/folders"
+	url := func(name string) string { return fmt.Sprintf("%s/%d", base, f.folder(ann, name)) }
+	// A message the copy here has not seen yet still counts.
+	f.mail.deliver(t, "ann@acme.test", "Work/Old", letter("kept", "text"))
+
+	for _, c := range []struct {
+		what, who, url string
+		want           int
+	}{
+		{"a folder with a folder inside", "ann", url("Work"), 409},
+		{"a folder with mail", "ann", url("Work/Old"), 409},
+		{"the inbox", "ann", url("INBOX"), 400},
+		{"Trash", "ann", url("Trash"), 400},
+		{"someone else's", "ben", url("Work"), 404},
+	} {
+		if code, out := f.call(c.who, "DELETE", c.url, ""); code != c.want {
+			t.Errorf("%s: %d %s", c.what, code, out)
+		}
+	}
+	f.sync(ann)
+	if got := subjects(f.in(ann, "Work/Old")); got != "kept" {
+		t.Fatalf("after refusals: %q", got)
+	}
+
+	var made struct{ ID int64 }
+	f.ok("ann", "POST", base, `{"name":"Empty"}`, &made)
+	f.ok("ann", "DELETE", fmt.Sprintf("%s/%d", base, made.ID), "", nil)
+	f.sync(ann) // gone at the server too, so it does not come back
+	var n int
+	if err := f.db.QueryRow(t.Context(), `SELECT count(*) FROM mail_folders WHERE account_id = $1 AND name = 'Empty'`, ann).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("still there: %d %v", n, err)
+	}
+}

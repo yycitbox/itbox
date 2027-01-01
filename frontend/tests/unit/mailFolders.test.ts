@@ -52,3 +52,26 @@ it('renames a folder the person made', async () => {
   expect(put).toHaveBeenCalledWith('/portal/email/accounts/3/folders/14', { name: 'Customers' })
   p.w.unmount()
 })
+
+it('deletes a folder the person made, after asking', async () => {
+  const del = vi.spyOn(api, 'delete').mockResolvedValue(undefined)
+  const ask = vi.fn().mockReturnValueOnce(false).mockReturnValue(true)
+  vi.stubGlobal('confirm', ask)
+  const p = await page()
+  await p.menu()
+  // The inbox stays.
+  expect(p.button('Delete folder')).toBeUndefined()
+  await p.menu() // close it again
+  await p.w.findAll('.folders button')[1].trigger('click')
+  await flushPromises()
+  await p.menu()
+  await p.button('Delete folder')!.trigger('click')
+  expect(del).not.toHaveBeenCalled()
+  await p.menu()
+  await p.button('Delete folder')!.trigger('click')
+  await flushPromises()
+  expect(ask).toHaveBeenCalledWith('Delete the folder “Clients”?')
+  expect(del).toHaveBeenCalledWith('/portal/email/accounts/3/folders/14')
+  vi.unstubAllGlobals()
+  p.w.unmount()
+})

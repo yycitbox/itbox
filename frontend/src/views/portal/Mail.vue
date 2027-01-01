@@ -252,6 +252,19 @@ async function emptyFolder() {
   busy.value = false
 }
 
+async function deleteFolder() {
+  const f = here.value
+  if (!f || busy.value || !confirm(t('mail.confirmDeleteFolder', { name: f.name.split('/').pop() ?? f.name }))) return
+  busy.value = true
+  folderForm.value = null
+  await attempt(async () => {
+    await api.delete(`/portal/email/accounts/${accountID.value}/folders/${f.id}`)
+    await loadFolders()
+    await loadList()
+  })
+  busy.value = false
+}
+
 // A folder being made (id 0) or renamed.
 const folderForm = ref<{ id: number; name: string } | null>(null)
 async function saveFolder() {
@@ -366,6 +379,7 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
         <DropMenu :label="t('mail.more')" icon="more" icon-only>
           <button type="button" @click="folderForm = { id: 0, name: '' }">{{ t('mail.newFolder') }}</button>
           <button v-if="here && !here.role" type="button" @click="folderForm = { id: here.id, name: here.name.split('/').pop() ?? here.name }">{{ t('mail.renameFolder') }}</button>
+          <button v-if="here && !here.role" type="button" @click="deleteFolder">{{ t('mail.deleteFolder') }}</button>
           <button type="button" @click="signature = account.signature ?? ''">{{ t('mail.signature') }}</button>
           <button type="button" @click="adding = true">{{ t('mail.addAccount') }}</button>
           <button v-if="!account.shared" type="button" @click="disconnect">{{ t('mail.disconnect') }}</button>

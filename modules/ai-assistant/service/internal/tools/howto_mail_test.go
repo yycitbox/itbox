@@ -38,6 +38,7 @@ func TestHowToForEveryMailTask(t *testing.T) {
 		"how do I mark an email as unread?":                "Mark unread",
 		"how do I move an email to another folder?":        "Move to…",
 		"how do I make a folder in my email?":              "New folder",
+		"how do I remove a folder in my email?":            "Delete folder",
 		"how do I use the shared mailbox?":                 "Answered by",
 		"how do I see the whole conversation of an email?": "In this conversation",
 		"how do I disconnect my mailbox?":                  "Disconnect",
