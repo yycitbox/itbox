@@ -31,7 +31,8 @@ func TestStaffTextIsNotMaskedLikeALog(t *testing.T) {
 func TestStaffCalendarTimes(t *testing.T) {
 	was := time.Local
 	time.Local = time.FixedZone("here", -7*3600)
-	defer func() { time.Local = was }()
+	// A cleanup, not a defer: it runs after the test's server has closed.
+	t.Cleanup(func() { time.Local = was })
 	state := desk()
 	state.Staff.Events = []fakeplatform.Appointment{
 		{Title: "Staff meeting", Start: "2027-01-02T09:00:00Z"},
