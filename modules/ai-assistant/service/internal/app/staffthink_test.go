@@ -217,3 +217,27 @@ func TestStaffPastQuestionReadsThePast(t *testing.T) {
 		}
 	}
 }
+
+// A statement after a how-to question carries on with it: "I already have one,
+// I need another" names nothing on its own.
+func TestStaffFollowUpKeepsTheHowTo(t *testing.T) {
+	f, state := staffed(t)
+	state.Staff.Running["email"] = true
+	f.replies = []string{enough, "Open Email [1]."}
+	f.staffAsk("staff", "how can I add a new account in mail?")
+	var chat int64
+	if err := f.a.DB.QueryRow(t.Context(), `SELECT id FROM ai_chats`).Scan(&chat); err != nil {
+		t.Fatal(err)
+	}
+	read := func(question string) string {
+		t.Helper()
+		f.replies = []string{isWork, enough, "Use Add mailbox [1]."}
+		body, _ := json.Marshal(map[string]any{"question": question, "chat": chat})
+		_, events := f.staffBody("staff", string(body))
+		all, _ := json.Marshal(events)
+		return string(all)
+	}
+	if got := read("I already have one account, I need to add one more mailbox"); !strings.Contains(got, "Add mailbox") {
+		t.Errorf("the topic was lost: %s", got)
+	}
+}

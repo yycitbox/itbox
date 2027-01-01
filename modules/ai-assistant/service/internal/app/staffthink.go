@@ -311,6 +311,14 @@ func aboutAFile(question string) bool {
 	return filedWords.MatchString(question) && !howWords.MatchString(question) && !composing.MatchString(question)
 }
 
+// followsHowTo reports whether this carries on from a question about how
+// something is done: "I already have one, I need another". Another question is
+// its own.
+func followsHowTo(question string, history []think.Turn) bool {
+	return len(history) > 0 && howWords.MatchString(history[len(history)-1].Question) &&
+		!strings.ContainsAny(question, "?؟") && !asksForText.MatchString(question)
+}
+
 // lookThrough lets the model look, with the person's own session and tools.
 func (a *App) lookThrough(ctx context.Context, session platform.Session, model Model, question string, history []think.Turn, today string, send func(any)) error {
 	allowed := thinkSlow
@@ -343,10 +351,14 @@ func (a *App) lookThrough(ctx context.Context, session platform.Session, model M
 			send(think.Event{Type: "facts", Tool: tool, Facts: facts})
 		}
 	}
-	if howWords.MatchString(question) {
-		read("howto", "howto", map[string]string{"topic": question})
-	}
 	mail := mailRead(question)
+	switch {
+	case howWords.MatchString(question):
+		read("howto", "howto", map[string]string{"topic": question})
+	case mail == "" && followsHowTo(question, history):
+		// What is said now counts twice, so it leads.
+		read("howto", "howto", map[string]string{"topic": question + " " + question + " " + history[len(history)-1].Question})
+	}
 	switch mail {
 	case "mail_news":
 		read("mail_news", "mail_", nil)

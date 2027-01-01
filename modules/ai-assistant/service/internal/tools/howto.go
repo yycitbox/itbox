@@ -26,6 +26,9 @@ type howNote struct {
 	title, needs, text string
 	// The subject says which note is meant; the keywords help.
 	subject, keywords []string
+	// A note about one task of a page is picked only when the question has one
+	// of these words: deleting mail is not deleting a file.
+	onlyWith []string
 	// Said only when a feature is, or is not, there for this person.
 	with, without map[string]string
 }
@@ -51,6 +54,8 @@ func howNotes() ([]howNote, error) {
 				n.subject = platform.Words(v)
 			} else if v, ok := strings.CutPrefix(l, "Keywords:"); ok {
 				n.keywords = platform.Words(v)
+			} else if v, ok := strings.CutPrefix(l, "Only with:"); ok {
+				n.onlyWith = platform.Words(v)
 			} else if v, ok := strings.CutPrefix(l, "Needs:"); ok {
 				n.needs = strings.TrimSpace(v)
 			}
@@ -78,6 +83,9 @@ func runHowTo(ctx context.Context, c *call) error {
 	var best howNote
 	most := 0
 	for _, n := range notes {
+		if len(n.onlyWith) > 0 && !slices.ContainsFunc(asked, func(w string) bool { return slices.Contains(n.onlyWith, w) }) {
+			continue
+		}
 		score := 0
 		for _, w := range asked {
 			switch {

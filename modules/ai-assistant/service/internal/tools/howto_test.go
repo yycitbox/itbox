@@ -62,7 +62,7 @@ func TestHowToNotesAreNotCut(t *testing.T) {
 func TestHowToCoversTheOtherPages(t *testing.T) {
 	for topic, want := range map[string]string{
 		"how do I send a chat message?":          "Direct Messages",
-		"how do I connect my email?":             "Write",
+		"how do I connect my email?":             "Add mailbox",
 		"how do I forward my phone calls?":       "Do not disturb",
 		"how do I get a meeting transcript?":     "Closed captions",
 		"how do I change the language?":          "Your account and password",
