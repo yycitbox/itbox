@@ -42,6 +42,7 @@ type Chat struct {
 	Title   string    `json:"title"`
 	File    string    `json:"file,omitempty"`
 	Updated time.Time `json:"updated"`
+	Unseen  bool      `json:"unseen,omitempty"` // an answer its owner has not opened
 }
 
 // Detail is what was looked at and shown with an answer.
@@ -58,7 +59,26 @@ type Detail struct {
 	Unchecked bool               `json:"unchecked,omitempty"`
 	General   bool               `json:"general,omitempty"`
 	Code      string             `json:"code,omitempty"` // no_facts, model or timeout
-	Card      string             `json:"card,omitempty"` // contact, event or task
+	Card      string             `json:"card,omitempty"` // contact, event, task or job
+	Job       *JobNote           `json:"job,omitempty"`
+	Web       *WebNote           `json:"web,omitempty"`
+}
+
+// WebNote is what was searched for on the web, and the pages found.
+type WebNote struct {
+	Query   string      `json:"query"`
+	Sources []WebSource `json:"sources,omitempty"`
+}
+
+type WebSource struct {
+	URL   string `json:"url"`
+	Title string `json:"title"`
+}
+
+// JobNote is when a job asked for in this message runs.
+type JobNote struct {
+	RunAt time.Time `json:"run_at"`
+	Daily bool      `json:"daily,omitempty"`
 }
 
 type Message struct {
@@ -95,7 +115,7 @@ type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-const chatColumns = `id, title, file, updated_at`
+const chatColumns = `id, title, file, updated_at, unseen`
 
 func messages(ctx context.Context, q querier, chat int64, last int) ([]Message, error) {
 	var limit any // NULL: all of them
@@ -123,7 +143,7 @@ func (s Store) Start(ctx context.Context, owner string, chat int64, file, questi
 		} else {
 			row = tx.QueryRow(ctx, `UPDATE ai_chats SET updated_at = now() WHERE id = $1 AND owner = $2 RETURNING `+chatColumns, chat, owner)
 		}
-		if err := row.Scan(&c.ID, &c.Title, &c.File, &c.Updated); errors.Is(err, pgx.ErrNoRows) {
+		if err := row.Scan(&c.ID, &c.Title, &c.File, &c.Updated, &c.Unseen); errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		} else if err != nil {
 			return err
@@ -181,9 +201,21 @@ func (s Store) List(ctx context.Context, owner string, offset int) ([]Chat, bool
 }
 
 func (s Store) Get(ctx context.Context, owner string, chat int64) (Chat, []Message, error) {
+	c, all, err := s.Read(ctx, owner, chat)
+	if err == nil && c.Unseen {
+		if _, err = s.DB.Exec(ctx, `UPDATE ai_chats SET unseen = false WHERE id = $1`, c.ID); err == nil {
+			c.Unseen = false
+		}
+	}
+	return c, all, err
+}
+
+// Read is Get for the assistant's own use: a new answer stays marked, as the
+// person has not been shown it.
+func (s Store) Read(ctx context.Context, owner string, chat int64) (Chat, []Message, error) {
 	var c Chat
 	err := s.DB.QueryRow(ctx, `SELECT `+chatColumns+` FROM ai_chats WHERE id = $1 AND owner = $2`, chat, owner).
-		Scan(&c.ID, &c.Title, &c.File, &c.Updated)
+		Scan(&c.ID, &c.Title, &c.File, &c.Updated, &c.Unseen)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, nil, ErrNotFound
 	}
@@ -208,6 +240,12 @@ func (s Store) one(ctx context.Context, sql string, args ...any) error {
 	if err == nil && done.RowsAffected() == 0 {
 		return ErrNotFound
 	}
+	return err
+}
+
+// Mark says a chat has an answer its owner has not opened.
+func (s Store) Mark(ctx context.Context, chat int64) error {
+	_, err := s.DB.Exec(ctx, `UPDATE ai_chats SET unseen = true, updated_at = now() WHERE id = $1`, chat)
 	return err
 }
 

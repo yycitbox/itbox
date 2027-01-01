@@ -553,3 +553,13 @@ func TestStaffAreNotAskedBeforeAnythingIsRead(t *testing.T) {
 		t.Errorf("first %s\nafter %s", s.forms[0], s.forms[1])
 	}
 }
+
+// "Never claim to have changed anything" was read as "nothing was changed": a
+// 9B model then told people they had changed no documents today.
+func TestTheAnswerPromptsSpeakOfTheAssistantsOwnActs(t *testing.T) {
+	for _, prompt := range []string{staffOpinionPrompt, opinionPrompt} {
+		if strings.Contains(prompt, "claim to have changed") || !strings.Contains(prompt, "never say that you yourself") {
+			t.Fatal(prompt)
+		}
+	}
+}

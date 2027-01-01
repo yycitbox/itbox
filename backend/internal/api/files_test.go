@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -92,5 +93,18 @@ func TestUploadTooBigIsAPlain413(t *testing.T) {
 	writeFileError(w, errors.New("dial tcp 172.18.0.5:6065: refused"))
 	if w.Code != http.StatusInternalServerError || strings.Contains(w.Body.String(), "172.18") {
 		t.Errorf("internal details must not leak: %d %s", w.Code, w.Body.String())
+	}
+}
+
+func TestRecentWithDays(t *testing.T) {
+	now := time.Now()
+	files := func() []filebrowser.Item {
+		return []filebrowser.Item{{Name: "new", Modified: now.Add(-time.Hour)}, {Name: "old", Modified: now.Add(-50 * time.Hour)}}
+	}
+	if got := changedWithin(files(), 2); len(got) != 1 || got[0].Name != "new" {
+		t.Fatal(got)
+	}
+	if got := changedWithin(files(), 0); len(got) != 2 {
+		t.Fatal(got)
 	}
 }

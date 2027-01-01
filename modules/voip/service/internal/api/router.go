@@ -46,6 +46,12 @@ type Server struct {
 	applyMu sync.Mutex
 }
 
+// What a scheduled job of the AI assistant may read (see auth/jobpass.go).
+var jobReads = []string{
+	"/api/portal/voip/directory",
+	"/api/portal/voip/me",
+}
+
 func NewRouter(s *Server) http.Handler {
 	router := chi.NewMux()
 	// No $schema links in responses — same as core's apiConfig (see
@@ -77,7 +83,7 @@ func NewRouter(s *Server) http.Handler {
 	// browser's player can seek: http.ServeContent handles Range requests.
 	router.Get("/api/portal/voip/voicemail/{id}/audio", s.handleVoicemailAudio)
 
-	return router
+	return auth.Jobs(s.DB, jobReads, router)
 }
 
 // internalError logs the real cause server-side and returns a generic 500

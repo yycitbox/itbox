@@ -1818,6 +1818,18 @@
     },
     "about": "Comprobado para: {what}"
   },
+  "aiWeb": {
+    "button": "Web",
+    "ask": "Buscar en la web…",
+    "title": "Búsqueda en la web",
+    "allow": "Permitir al personal buscar en la web",
+    "allowHint": "Un mensaje como \"search the web for …\" envía esas palabras a buscadores públicos y lee las páginas encontradas. No se envía nada de sus archivos, correo ni chats. Necesita el modelo Estándar o uno mayor.",
+    "searched": "Búsqueda en la web: {query}",
+    "note": "De la web. Compruébelo antes de fiarse.",
+    "web_off": "La búsqueda en la web está desactivada. Pregunte a su administrador.",
+    "web_down": "La búsqueda en la web no responde. Vuelva a intentarlo en un momento.",
+    "web_none": "La búsqueda en la web no encontró nada. Pruebe con otras palabras."
+  },
   "aiThink": {
     "find": {
       "log_line": "Registro, {at}, {source}: {message}",
@@ -1939,7 +1951,17 @@
       "feature_off": "{module} no está disponible ahora.",
       "feature_denied": "Sus grupos no permiten {module}.",
       "event_all_day": "{day} (todo el día): {title}.",
-      "no_event_words": "Ningún evento con {words} en los próximos {days} días."
+      "no_event_words": "Ningún evento con {words} en los próximos {days} días.",
+      "document": "El archivo {name}, modificado el {at}, dice: {text}",
+      "document_today": "El archivo {name} se modificó hoy, {at}. Dice: {text}",
+      "document_part": "El archivo {name}, modificado el {at}, es largo y solo se leyó el principio: {text}",
+      "document_kind": "No leído, este tipo de archivo no se puede leer: {name}.",
+      "document_big": "No leído, demasiado grande: {name}.",
+      "document_scan": "No leído, no tiene texto (puede ser un escaneo): {name}.",
+      "document_damaged": "No leído, dañado o con contraseña: {name}.",
+      "document_unread": "No leído, el modelo no pudo resumirlo: {name}.",
+      "document_more": "{count} archivos más no se leyeron.",
+      "no_documents": "Ningún documento coincide."
     },
     "tool": {
       "find_person": "Cuentas",
@@ -1965,7 +1987,8 @@
       "meetings": "Reuniones",
       "phone": "Teléfono",
       "howto": "Cómo usar ITBox",
-      "my_features": "Sus funciones"
+      "my_features": "Sus funciones",
+      "documents": "tus documentos"
     },
     "value": {
       "chat": "chat",
@@ -2052,5 +2075,42 @@
     "working": "Esta pregunta aún se está respondiendo. Vuelve a abrir el chat en un momento.",
     "greeting": "¿En qué puedo ayudarte, {name}?",
     "disclaimer": "El asistente puede equivocarse. Comprueba lo importante."
+  },
+  "jobs": {
+    "new": "Trabajo para más tarde",
+    "task": "Qué hacer",
+    "date": "Fecha",
+    "time": "Hora",
+    "daily": "Cada día",
+    "everyDay": "cada día",
+    "confirm": "Confirmar",
+    "now": "Responder ahora",
+    "schedule": "Programar",
+    "scheduled": "Programado para {when}",
+    "ran": "Trabajo programado, ejecutado {when}",
+    "mine": "Mis trabajos",
+    "back": "Volver al chat",
+    "none": "Todavía no hay trabajos.",
+    "stop": "Detener",
+    "last": "última vez {when}",
+    "newAnswer": "Respuesta nueva",
+    "state": {
+      "waiting": "En espera",
+      "working": "En curso",
+      "done": "Hecho",
+      "stopped": "Detenido",
+      "error": "Falló"
+    },
+    "problem": {
+      "too_many": "Ya tienes 10 trabajos en espera. Detén o elimina uno.",
+      "past": "Esa hora ya pasó.",
+      "too_small": "Los trabajos necesitan un modelo más grande. Pídelo a tu administrador.",
+      "not_ready": "El asistente no estaba listo.",
+      "no_access": "Ya no tienes permiso para ejecutarlo.",
+      "timeout": "Tardó demasiado y se detuvo.",
+      "model": "El modelo no pudo responder.",
+      "interrupted": "Un reinicio lo interrumpió. Pídelo otra vez.",
+      "other": "No se pudo programar. Inténtalo de nuevo."
+    }
   }
 }

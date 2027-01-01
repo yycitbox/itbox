@@ -39,6 +39,11 @@ const columns = `SELECT t.id, t.started_at, t.ended_at, t.status,
 	ARRAY(SELECT DISTINCT name FROM transcript_speakers s WHERE s.meeting_id = t.meeting_id ORDER BY name)
 	FROM transcripts t`
 
+// What a scheduled job of the AI assistant may read (see auth/jobpass.go).
+var jobReads = []string{
+	"/api/portal/transcripts/list",
+}
+
 // The lists sit at .../list because the platform only forwards what is below a
 // module's path, not the path itself.
 func (a *App) APIHandler() http.Handler {
@@ -48,7 +53,7 @@ func (a *App) APIHandler() http.Handler {
 	mux.HandleFunc("GET /api/transcripts/list", a.admin(a.adminList))
 	mux.HandleFunc("GET /api/transcripts/{id}", a.admin(a.adminGet))
 	mux.HandleFunc("DELETE /api/transcripts/{id}", a.admin(a.adminDelete))
-	return mux
+	return auth.Jobs(a.DB, jobReads, mux)
 }
 
 func (a *App) employee(h func(http.ResponseWriter, *http.Request, string)) http.HandlerFunc {

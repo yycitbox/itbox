@@ -1818,6 +1818,18 @@
     },
     "about": "Checked for: {what}"
   },
+  "aiWeb": {
+    "button": "Web",
+    "ask": "Search the web…",
+    "title": "Web search",
+    "allow": "Let staff search the web",
+    "allowHint": "A message such as \"search the web for …\" sends those words to public search engines and reads the pages found. Nothing from your files, mail or chats is sent. Needs the Standard model or a bigger one.",
+    "searched": "Searched the web for: {query}",
+    "note": "From the web. Check it before you rely on it.",
+    "web_off": "Web search is switched off. Ask your administrator.",
+    "web_down": "Web search is not answering. Try again in a moment.",
+    "web_none": "The web search found nothing. Try other words."
+  },
   "aiThink": {
     "find": {
       "log_line": "Log, {at}, {source}: {message}",
@@ -1939,7 +1951,17 @@
       "feature_off": "{module} is not available now.",
       "feature_denied": "Your groups do not allow {module}.",
       "event_all_day": "{day} (all day): {title}.",
-      "no_event_words": "No event with {words} in the next {days} days."
+      "no_event_words": "No event with {words} in the next {days} days.",
+      "document": "The file {name}, changed {at}, says: {text}",
+      "document_today": "The file {name} was changed today, at {at}. It says: {text}",
+      "document_part": "The file {name}, changed {at}, is long and only its beginning was read: {text}",
+      "document_kind": "Not read, this kind of file can't be: {name}.",
+      "document_big": "Not read, too big: {name}.",
+      "document_scan": "Not read, it has no text (it may be a scan): {name}.",
+      "document_damaged": "Not read, damaged or locked: {name}.",
+      "document_unread": "Not read, the model could not sum it up: {name}.",
+      "document_more": "{count} more files were not read.",
+      "no_documents": "No document matches."
     },
     "tool": {
       "find_person": "Accounts",
@@ -1965,7 +1987,8 @@
       "meetings": "Meetings",
       "phone": "Phone",
       "howto": "How to use ITBox",
-      "my_features": "Your features"
+      "my_features": "Your features",
+      "documents": "your documents"
     },
     "value": {
       "chat": "chat",
@@ -2052,5 +2075,42 @@
     "working": "This question is still being answered. Open the chat again in a moment.",
     "greeting": "How can I help, {name}?",
     "disclaimer": "The assistant can be wrong. Check what matters."
+  },
+  "jobs": {
+    "new": "Job for later",
+    "task": "What to do",
+    "date": "Date",
+    "time": "Time",
+    "daily": "Every day",
+    "everyDay": "every day",
+    "confirm": "Confirm",
+    "now": "Answer now",
+    "schedule": "Schedule",
+    "scheduled": "Scheduled for {when}",
+    "ran": "Scheduled job, run {when}",
+    "mine": "My jobs",
+    "back": "Back to chat",
+    "none": "No jobs yet.",
+    "stop": "Stop",
+    "last": "last run {when}",
+    "newAnswer": "New answer",
+    "state": {
+      "waiting": "Waiting",
+      "working": "Working",
+      "done": "Done",
+      "stopped": "Stopped",
+      "error": "Failed"
+    },
+    "problem": {
+      "too_many": "You already have 10 jobs waiting. Stop or delete one first.",
+      "past": "That time has passed.",
+      "too_small": "Jobs need a larger model. Ask your administrator.",
+      "not_ready": "The assistant wasn’t ready.",
+      "no_access": "You are no longer allowed to run this.",
+      "timeout": "It took too long and was stopped.",
+      "model": "The model could not answer.",
+      "interrupted": "A restart interrupted it. Ask again.",
+      "other": "It could not be scheduled. Try again."
+    }
   }
 }

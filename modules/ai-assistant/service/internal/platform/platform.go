@@ -6,6 +6,7 @@ package platform
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -29,6 +30,8 @@ const (
 const (
 	adminCookie    = "itp_session"
 	employeeCookie = "itp_employee_session"
+	// JobCookie carries a scheduled job's read-only pass.
+	JobCookie = "itp_job_pass"
 	// The health report asks each module in turn, and a dead second server
 	// makes every one of its modules wait.
 	pageTimeout = 45 * time.Second
@@ -38,6 +41,12 @@ const (
 
 // Session reads the platform as one person. It can only GET.
 type Session struct {
+	// Zone is the person's time zone, for what "today" means; nil is the
+	// server's.
+	Zone *time.Location
+	// Digest shortens what one file says; nil gives its beginning.
+	Digest func(ctx context.Context, name, text string) (string, error)
+
 	Base string
 	// Where the wiki and tasks services are: they are asked directly.
 	Wiki, Tasks string
@@ -52,7 +61,7 @@ func NewSession(r *http.Request, base string) Session {
 	for _, c := range []struct {
 		name string
 		role Role
-	}{{adminCookie, Admin}, {employeeCookie, Staff}} {
+	}{{adminCookie, Admin}, {employeeCookie, Staff}, {JobCookie, Staff}} {
 		if found, err := r.Cookie(c.name); err == nil {
 			return Session{Base: base, Role: c.role, cookie: &http.Cookie{Name: c.name, Value: found.Value}}
 		}
@@ -119,6 +128,20 @@ func (s Session) JSON(ctx context.Context, path string, into any) error {
 	return s.get(ctx, path, func(body io.Reader) error {
 		return json.NewDecoder(io.LimitReader(body, maxPage)).Decode(into)
 	})
+}
+
+// ErrTooBig means a file is bigger than was asked for.
+var ErrTooBig = errors.New("too big")
+
+// Bytes reads a file of at most max bytes.
+func (s Session) Bytes(ctx context.Context, path string, max int64) (data []byte, err error) {
+	err = s.get(ctx, path, func(body io.Reader) error {
+		if data, err = io.ReadAll(io.LimitReader(body, max+1)); err == nil && int64(len(data)) > max {
+			return ErrTooBig
+		}
+		return err
+	})
+	return data, err
 }
 
 // Text reads a plain page, such as a module's log.

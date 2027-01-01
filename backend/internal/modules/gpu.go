@@ -49,8 +49,12 @@ func (g GPU) check() error {
 
 // gpuOverride gives the service the card. The build is dropped: the image named
 // here is pulled, never made from the module's folder.
-func gpuOverride(g GPU) string {
-	return fmt.Sprintf(`services:
+//
+// The device files are listed as well as asking the driver for the card: with
+// only the request, "systemctl daemon-reload" on the server (an Ubuntu update
+// runs it) takes the card away from the running container.
+func gpuOverride(g GPU, devices []string) string {
+	text := fmt.Sprintf(`services:
   %s:
     image: %s
     build: !reset null
@@ -62,6 +66,13 @@ func gpuOverride(g GPU) string {
               count: all
               capabilities: [gpu]
 `, g.Service, g.Image)
+	if len(devices) > 0 {
+		text += "    devices:\n"
+		for _, d := range devices {
+			text += "      - " + d + ":" + d + "\n"
+		}
+	}
+	return text
 }
 
 // wantsGPU reports whether the card is switched on for a module that can use
@@ -75,7 +86,12 @@ type Card struct {
 	State    string
 	Name     string
 	MemoryGB float64
+	// Devices are the card's files under /dev that a container with it sees.
+	Devices []string
 }
+
+// Only these reach the Compose file.
+var cardDevice = regexp.MustCompile(`^/dev/nvidia([0-9]+|ctl|-modeset|-uvm|-uvm-tools)$`)
 
 const (
 	CardNone      = "none"       // no NVIDIA driver
@@ -98,12 +114,20 @@ func detectCard(ctx context.Context, driver bool, probe func(context.Context) (s
 		return Card{State: CardNoToolkit}
 	}
 	best := Card{State: CardNoToolkit}
+	var devices []string
 	for _, line := range strings.Split(out, "\n") {
+		if cardDevice.MatchString(line) {
+			devices = append(devices, line)
+			continue
+		}
 		name, memory, ok := strings.Cut(line, ",")
 		mib, err := strconv.ParseFloat(strings.TrimSpace(memory), 64)
 		if gb := math.Round(mib/1024*10) / 10; ok && err == nil && gb > best.MemoryGB {
-			best = Card{CardReady, strings.TrimSpace(name), gb}
+			best = Card{State: CardReady, Name: strings.TrimSpace(name), MemoryGB: gb}
 		}
+	}
+	if best.State == CardReady {
+		best.Devices = devices
 	}
 	return best
 }

@@ -30,6 +30,7 @@ func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/ai/status", a.admin(a.adminStatus))
 	mux.HandleFunc("PUT /api/ai/model", a.admin(a.setModel))
+	mux.HandleFunc("PUT /api/ai/web", a.admin(a.setWeb))
 	mux.HandleFunc("POST /api/ai/check", a.admin(a.check))
 	mux.HandleFunc("POST /api/ai/think", a.admin(a.think))
 	mux.HandleFunc("GET /api/portal/ai/status", a.employee(a.portalStatus))
@@ -38,6 +39,10 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/portal/ai/file-ask", a.employee(a.askFile))
 	mux.HandleFunc("POST /api/portal/ai/email", a.employee(a.email))
 	mux.HandleFunc("POST /api/portal/ai/email-search", a.employee(a.emailSearch))
+	mux.HandleFunc(http.MethodPost+" /api/portal/ai/jobs", a.employee(a.allowed(a.addJob)))
+	mux.HandleFunc(http.MethodGet+" /api/portal/ai/jobs", a.staffChats(a.listJobs))
+	mux.HandleFunc(http.MethodPost+" /api/portal/ai/jobs/{id}/stop", a.staffChats(a.stopJob))
+	mux.HandleFunc(http.MethodDelete+" /api/portal/ai/jobs/{id}", a.staffChats(a.deleteJob))
 	for prefix, owned := range map[string]func(func(http.ResponseWriter, *http.Request, string)) http.HandlerFunc{
 		"/api/portal/ai/chats": a.staffChats, "/api/ai/chats": a.adminChats,
 	} {
@@ -81,6 +86,17 @@ func (a *App) admin(h http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		h(w, r)
+	}
+}
+
+// allowed lets through only those whose groups have the assistant.
+func (a *App) allowed(h func(http.ResponseWriter, *http.Request, string)) func(http.ResponseWriter, *http.Request, string) {
+	return func(w http.ResponseWriter, r *http.Request, user string) {
+		if ok, err := a.mayUse(r, "ai-assistant"); err != nil || !ok {
+			refused(w, err)
+			return
+		}
+		h(w, r, user)
 	}
 }
 
@@ -175,6 +191,7 @@ func (a *App) adminStatus(w http.ResponseWriter, r *http.Request) {
 	reply(w, http.StatusOK, map[string]any{
 		"hardware": hw, "models": choices, "chosen": id, "state": state, "progress": progress,
 		"think":       ok && canThink(chosen),
+		"web":         a.webOn(r.Context()),
 		"recommended": recommend(hw, func(m Model) bool { return have[m.Tag] }),
 	})
 }
@@ -217,7 +234,7 @@ func (a *App) portalStatus(w http.ResponseWriter, r *http.Request, _ string) {
 		log.Printf("status: %v", err)
 	}
 	contacts, calendar, tasks := a.pages(r)
-	reply(w, http.StatusOK, map[string]bool{"ready": ready, "contacts": contacts, "calendar": calendar, "tasks": tasks, "think": ready && canThink(model)})
+	reply(w, http.StatusOK, map[string]bool{"ready": ready, "contacts": contacts, "calendar": calendar, "tasks": tasks, "think": ready && canThink(model), "web": ready && canThink(model) && a.webOn(r.Context())})
 }
 
 type passage struct {

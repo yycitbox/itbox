@@ -30,7 +30,7 @@ func TestWordFileKeepsHeadingsWithTheirClause(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []block{{0, "7. Termination Either party may end this agreement with 90 days notice."}, {0, "Signed."}}
+	want := []block{{Page: 0, Text: "7. Termination Either party may end this agreement with 90 days notice."}, {Page: 0, Text: "Signed."}}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %+v", got)
 	}
@@ -51,7 +51,7 @@ endstream endobj
 trailer<</Root 1 0 R>>
 %%EOF`
 	got, err := extract(t.Context(), "a.pdf", []byte(pdf))
-	if err != nil || len(got) != 1 || got[0] != (block{1, "The fee is 500 per month."}) {
+	if err != nil || len(got) != 1 || got[0] != (block{Page: 1, Text: "The fee is 500 per month."}) {
 		t.Errorf("got %+v %v", got, err)
 	}
 	if _, err := extract(t.Context(), "a.pdf", []byte("not a pdf")); !errors.Is(err, errUnreadable) {
@@ -72,11 +72,11 @@ func TestEmptyAndUnknownFiles(t *testing.T) {
 }
 
 func TestPickFindsTheClauseInALongFile(t *testing.T) {
-	blocks := []block{{1, "This agreement is between Acme and Maple."}}
+	blocks := []block{{Page: 1, Text: "This agreement is between Acme and Maple."}}
 	for range 40 {
-		blocks = append(blocks, block{1, strings.Repeat("The supplier provides the services described. ", 8)})
+		blocks = append(blocks, block{Page: 1, Text: strings.Repeat("The supplier provides the services described. ", 8)})
 	}
-	blocks = append(blocks, block{9, "Termination: 90 days notice in writing."})
+	blocks = append(blocks, block{Page: 9, Text: "Termination: 90 days notice in writing."})
 	got, partial := pick(blocks, "What is the notice period for termination?")
 	if !partial || got[0].Page != 9 {
 		t.Errorf("the matching clause comes first: %v %+v", partial, got[0])

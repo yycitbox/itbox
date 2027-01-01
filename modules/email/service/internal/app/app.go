@@ -65,6 +65,13 @@ const (
 	admin  = "/api/email"
 )
 
+// What a scheduled job of the AI assistant may read (see auth/jobpass.go).
+var jobReads = []string{
+	"/api/portal/email/setup",
+	"/api/portal/email/accounts/{id}/folders",
+	"/api/portal/email/messages",
+}
+
 func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	emp := func(pattern string, h func(*http.Request, string) (any, error)) {
@@ -93,7 +100,7 @@ func (a *App) Handler() http.Handler {
 	adm("PUT /settings", a.putSettings)
 	adm("DELETE /accounts/{id}", a.adminRemoveAccount)
 	a.providerRoutes(adm)
-	return mux
+	return auth.Jobs(a.DB, jobReads, mux)
 }
 
 func (a *App) employee(h func(*http.Request, string) (any, error)) http.HandlerFunc {

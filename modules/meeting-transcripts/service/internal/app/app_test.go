@@ -73,6 +73,8 @@ func newFixture(t *testing.T) *fixture {
 		CREATE TABLE chat_messages (id bigserial primary key, sender_username text, group_name text,
 			recipient_username text, custom_group_id bigint, content text, created_at timestamptz default now());
 		CREATE TABLE chat_group_members (group_id bigint, username text);
+		CREATE FUNCTION itp_job_username(t text) RETURNS SETOF text LANGUAGE sql SET search_path FROM CURRENT AS
+			'SELECT ''ann''::text WHERE t = ''job_ann''';
 		INSERT INTO admin_users (email) VALUES ('boss@example.test');
 		INSERT INTO sessions VALUES ('admin', 1, now() + interval '1 hour');
 		INSERT INTO employee_sessions SELECT u, u, now() + interval '1 hour' FROM unnest(ARRAY['ann','ben','cat']) u;

@@ -40,6 +40,12 @@ func refuse(status int, detail string) error { return &refusal{status: status, d
 
 var errNoBoard = refuse(http.StatusNotFound, "This board does not exist, or you are not on it.")
 
+// What a scheduled job of the AI assistant may read (see auth/jobpass.go).
+var jobReads = []string{
+	"/api/portal/tasks/boards",
+	"/api/portal/tasks/boards/{id}",
+}
+
 func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	const p = "/api/portal/tasks"
@@ -71,7 +77,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/tasks/boards/{id}", a.admin(a.removeBoard))
 	mux.HandleFunc("GET /api/tasks/people", a.admin(func(r *http.Request) (any, error) { return a.people(r.Context()) }))
 	emp("GET /people", func(r *http.Request, _ string) (any, error) { return a.people(r.Context()) })
-	return mux
+	return auth.Jobs(a.DB, jobReads, mux)
 }
 
 func (a *App) employee(h func(*http.Request, string) (any, error)) http.HandlerFunc {

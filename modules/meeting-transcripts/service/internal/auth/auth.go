@@ -31,6 +31,10 @@ func ValidateAdminSession(ctx context.Context, db *pgxpool.Pool, token string) (
 // ValidateEmployeeSession returns the employee's LDAP username for a
 // valid, unexpired itp_employee_session token.
 func ValidateEmployeeSession(ctx context.Context, db *pgxpool.Pool, token string) (username string, err error) {
+	// A scheduled job, already checked by Jobs.
+	if name, ok := ctx.Value(jobKey{}).(string); ok {
+		return name, nil
+	}
 	if token == "" {
 		return "", ErrInvalidSession
 	}

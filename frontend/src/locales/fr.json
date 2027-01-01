@@ -1818,6 +1818,18 @@
     },
     "about": "Vérifié pour : {what}"
   },
+  "aiWeb": {
+    "button": "Web",
+    "ask": "Chercher sur le web…",
+    "title": "Recherche sur le web",
+    "allow": "Autoriser le personnel à chercher sur le web",
+    "allowHint": "Un message tel que « search the web for … » envoie ces mots à des moteurs de recherche publics et lit les pages trouvées. Rien de vos fichiers, e-mails ou discussions n'est envoyé. Nécessite le modèle Standard ou plus grand.",
+    "searched": "Recherché sur le web : {query}",
+    "note": "Provient du web. Vérifiez avant de vous y fier.",
+    "web_off": "La recherche sur le web est désactivée. Demandez à votre administrateur.",
+    "web_down": "La recherche sur le web ne répond pas. Réessayez dans un instant.",
+    "web_none": "La recherche sur le web n'a rien trouvé. Essayez d'autres mots."
+  },
   "aiThink": {
     "find": {
       "log_line": "Journal, {at}, {source} : {message}",
@@ -1939,7 +1951,17 @@
       "feature_off": "{module} n’est pas disponible pour le moment.",
       "feature_denied": "Vos groupes ne permettent pas {module}.",
       "event_all_day": "{day} (toute la journée) : {title}.",
-      "no_event_words": "Aucun événement avec {words} dans les {days} prochains jours."
+      "no_event_words": "Aucun événement avec {words} dans les {days} prochains jours.",
+      "document": "Le fichier {name}, modifié le {at}, dit : {text}",
+      "document_today": "Le fichier {name} a été modifié aujourd'hui, {at}. Il dit : {text}",
+      "document_part": "Le fichier {name}, modifié le {at}, est long et seul son début a été lu : {text}",
+      "document_kind": "Non lu, ce type de fichier ne peut pas l'être : {name}.",
+      "document_big": "Non lu, trop volumineux : {name}.",
+      "document_scan": "Non lu, il n'a pas de texte (c'est peut-être un scan) : {name}.",
+      "document_damaged": "Non lu, abîmé ou protégé : {name}.",
+      "document_unread": "Non lu, le modèle n'a pas pu le résumer : {name}.",
+      "document_more": "{count} autres fichiers n'ont pas été lus.",
+      "no_documents": "Aucun document ne correspond."
     },
     "tool": {
       "find_person": "Comptes",
@@ -1965,7 +1987,8 @@
       "meetings": "Réunions",
       "phone": "Téléphone",
       "howto": "Comment utiliser ITBox",
-      "my_features": "Vos fonctions"
+      "my_features": "Vos fonctions",
+      "documents": "vos documents"
     },
     "value": {
       "chat": "messagerie",
@@ -2052,5 +2075,42 @@
     "working": "La réponse à cette question est en cours. Rouvrez la discussion dans un instant.",
     "greeting": "Comment puis-je vous aider, {name} ?",
     "disclaimer": "L’assistant peut se tromper. Vérifiez ce qui compte."
+  },
+  "jobs": {
+    "new": "Tâche pour plus tard",
+    "task": "Que faire",
+    "date": "Date",
+    "time": "Heure",
+    "daily": "Chaque jour",
+    "everyDay": "chaque jour",
+    "confirm": "Confirmer",
+    "now": "Répondre maintenant",
+    "schedule": "Programmer",
+    "scheduled": "Programmé pour {when}",
+    "ran": "Tâche programmée, exécutée {when}",
+    "mine": "Mes tâches programmées",
+    "back": "Retour à la discussion",
+    "none": "Aucune tâche pour l’instant.",
+    "stop": "Arrêter",
+    "last": "dernière fois {when}",
+    "newAnswer": "Nouvelle réponse",
+    "state": {
+      "waiting": "En attente",
+      "working": "En cours",
+      "done": "Terminée",
+      "stopped": "Arrêtée",
+      "error": "Échec"
+    },
+    "problem": {
+      "too_many": "Vous avez déjà 10 tâches en attente. Arrêtez-en ou supprimez-en une.",
+      "past": "Cette heure est passée.",
+      "too_small": "Les tâches programmées demandent un modèle plus grand. Voyez votre administrateur.",
+      "not_ready": "L’assistant n’était pas prêt.",
+      "no_access": "Vous n’avez plus le droit de l’exécuter.",
+      "timeout": "Trop long : la tâche a été arrêtée.",
+      "model": "Le modèle n’a pas pu répondre.",
+      "interrupted": "Un redémarrage l’a interrompue. Redemandez.",
+      "other": "Impossible de la programmer. Réessayez."
+    }
   }
 }

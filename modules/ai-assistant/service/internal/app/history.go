@@ -39,7 +39,7 @@ func (a *App) earlier(w http.ResponseWriter, r *http.Request, owner string, chat
 	if chat == 0 {
 		return chats.Chat{}, nil, true
 	}
-	c, messages, err := a.Chats.Get(r.Context(), owner, chat)
+	c, messages, err := a.Chats.Read(r.Context(), owner, chat)
 	if errors.Is(err, chats.ErrNotFound) {
 		problem(w, http.StatusNotFound, "no_chat")
 		return c, nil, false
@@ -129,6 +129,8 @@ func (rec *record) saw(event any) {
 		case "error":
 			d.Code, rec.failed = e.Code, true
 		}
+	case webLine:
+		d.Web = &chats.WebNote{Query: e.Query, Sources: e.Sources}
 	case line:
 		switch e.Type {
 		case "quick":
@@ -284,5 +286,17 @@ func (a *App) renameChat(w http.ResponseWriter, r *http.Request, owner string) {
 }
 
 func (a *App) deleteChat(w http.ResponseWriter, r *http.Request, owner string) {
-	changed(w, a.Chats.Delete(r.Context(), owner, chatID(r)), http.StatusNoContent, nil)
+	// The chat's jobs go with it; what the platform holds for them must be
+	// told first, while it is still known.
+	gone, err := a.Jobs.OfChat(r.Context(), owner, chatID(r))
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	if err = a.Chats.Delete(r.Context(), owner, chatID(r)); err == nil {
+		for _, j := range gone {
+			a.ended(r.Context(), j)
+		}
+	}
+	changed(w, err, http.StatusNoContent, nil)
 }

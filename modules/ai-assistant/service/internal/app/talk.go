@@ -43,7 +43,9 @@ func said(system, question string, history []think.Turn) []message {
 // talk answers a message that isn't about work, and says whether it did.
 // Whatever can't be told is work, where only what was read is answered from.
 func (a *App) talk(ctx context.Context, model Model, question string, history []think.Turn, today string, send func(any)) (bool, error) {
-	if howWords.MatchString(question) {
+	// Nor is a question about what is in the person's documents: a model has
+	// answered that it has no access to them.
+	if howWords.MatchString(question) || (docsAsked.MatchString(question) && docsWhen.MatchString(question)) {
 		return false, nil
 	}
 	reply, err := a.generateAs(ctx, model.Tag, said(sortPrompt, question, history), sortTokens, map[string]any{
@@ -61,7 +63,11 @@ func (a *App) talk(ctx context.Context, model Model, question string, history []
 	if sorted.Kind != "talk" && sorted.Kind != "help" {
 		return false, nil
 	}
-	answer, err := a.generateAs(ctx, model.Tag, said(talkPrompt+"\nToday is "+today+".", question, history), talkTokens, nil)
+	prompt := talkPrompt
+	if a.webOn(ctx) {
+		prompt += "\nWhen asked in words such as \"search the web for ...\" you can also search the web."
+	}
+	answer, err := a.generateAs(ctx, model.Tag, said(prompt+"\nToday is "+today+".", question, history), talkTokens, nil)
 	if err != nil {
 		return true, err
 	}

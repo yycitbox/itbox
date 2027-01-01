@@ -13,6 +13,7 @@ import (
 	"log"
 	"mime"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -152,6 +153,7 @@ type SearchFilesOutput struct {
 
 type RecentFilesInput struct {
 	SessionToken string `cookie:"itp_employee_session"`
+	Days         int    `query:"days" doc:"only files changed in this many days, up to 20 of them" minimum:"0" maximum:"31"`
 }
 type RecentFilesOutput struct {
 	Body struct {
@@ -267,10 +269,15 @@ func registerFiles(api huma.API, s *Server) {
 		if err != nil {
 			return nil, err
 		}
-		files, err := b.Recent(ctx, 5)
+		n := 5
+		if in.Days > 0 {
+			n = 20
+		}
+		files, err := b.Recent(ctx, n)
 		if err != nil {
 			return nil, fileError(err)
 		}
+		files = changedWithin(files, in.Days)
 		out := &RecentFilesOutput{}
 		out.Body.Files = fileItemsOut(files)
 		return out, nil
@@ -483,4 +490,13 @@ func (s *Server) rolloutTrashRule(ctx context.Context) {
 			return
 		}
 	}()
+}
+
+// changedWithin keeps the files changed in the last days; zero keeps them all.
+func changedWithin(files []filebrowser.Item, days int) []filebrowser.Item {
+	if days <= 0 {
+		return files
+	}
+	since := time.Now().AddDate(0, 0, -days)
+	return slices.DeleteFunc(files, func(f filebrowser.Item) bool { return f.Modified.Before(since) })
 }

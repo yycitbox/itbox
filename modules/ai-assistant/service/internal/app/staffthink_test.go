@@ -33,7 +33,13 @@ func staffed(t *testing.T) (*fixture, *fakeplatform.State) {
 func (f *fixture) staffAsk(token, question string) (int, []map[string]any) {
 	f.t.Helper()
 	body, _ := json.Marshal(map[string]any{"question": question})
-	req, _ := http.NewRequestWithContext(f.t.Context(), "POST", f.api.URL+"/api/portal/ai/think", strings.NewReader(string(body)))
+	return f.staffBody(token, string(body))
+}
+
+// staffBody is staffAsk with the whole request.
+func (f *fixture) staffBody(token, body string) (int, []map[string]any) {
+	f.t.Helper()
+	req, _ := http.NewRequestWithContext(f.t.Context(), "POST", f.api.URL+"/api/portal/ai/think", strings.NewReader(body))
 	if token != "" {
 		req.AddCookie(&http.Cookie{Name: employeeCookie, Value: token})
 	}

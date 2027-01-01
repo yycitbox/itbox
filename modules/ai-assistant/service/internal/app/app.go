@@ -16,14 +16,18 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"it-platform/ai/internal/chats"
+	"it-platform/ai/internal/jobs"
+	"it-platform/ai/internal/web"
 )
 
 type App struct {
 	DB    *pgxpool.Pool
 	Chats chats.Store
+	Jobs  jobs.Store
 	// Base URLs of the model engine, the platform, and the modules it reads.
 	Engine, Platform, Wiki, Transcripts, Mail, Tasks, Chat, Phone string
 	Hardware                                                      func() Hardware
+	Web                                                           *web.Client
 
 	turn chan struct{} // held while the model is working
 	wake chan struct{} // the chosen model changed
@@ -36,12 +40,20 @@ type App struct {
 
 	one  chan struct{} // held while one question is looked into
 	card atomic.Bool   // a card was in use the last time the platform was asked
+
+	queued  chan struct{} // a job may be due
+	running int64         // the job being run, under mu
+	stopRun context.CancelFunc
+	// JobLimit is how long one run may take; zero means the usual.
+	JobLimit time.Duration
+	JobRetry time.Duration       // jobRetry unless set
+	held     map[int64]time.Time // jobs set aside, under mu
 }
 
 // New makes an App; the caller fills in the addresses.
 func New(db *pgxpool.Pool) *App {
 	return &App{
-		DB: db, Chats: chats.Store{DB: db}, Hardware: ReadHardware,
+		DB: db, Chats: chats.Store{DB: db}, Jobs: jobs.Store{DB: db}, queued: make(chan struct{}, 1), Hardware: ReadHardware, Web: web.New("http://search:8080"),
 		turn: make(chan struct{}, 1), wake: make(chan struct{}, 1),
 		asking: map[string]bool{}, looking: map[string]bool{}, one: make(chan struct{}, 1),
 	}

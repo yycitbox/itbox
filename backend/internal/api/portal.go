@@ -21,6 +21,9 @@ const employeeSessionCookieName = "itp_employee_session"
 // — separate from requireAuth's admin session by design (see
 // internal/employee's package doc).
 func (s *Server) requireEmployeeAuth(ctx context.Context, sessionToken string) (username string, err error) {
+	if name := jobUser(ctx); name != "" {
+		return name, nil
+	}
 	if sessionToken == "" {
 		return "", huma.Error401Unauthorized("not authenticated")
 	}
