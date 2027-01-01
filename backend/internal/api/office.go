@@ -30,6 +30,7 @@ import (
 	"it-platform/backend/internal/directory"
 	"it-platform/backend/internal/filebrowser"
 	"it-platform/backend/internal/office"
+	"it-platform/backend/internal/webdavfs"
 )
 
 const (
@@ -394,6 +395,9 @@ func (o *officeService) handleCallback(r *http.Request) error {
 	if err == nil {
 		return o.store.Close(ctx, c.K)
 	}
+	if refusedAsVirus(err) {
+		return o.store.Close(ctx, c.K)
+	}
 	// Everyone has left: nobody else will try again, so we keep it.
 	log.Printf("office: %v; keeping the document until it can be written", err)
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
@@ -496,10 +500,22 @@ func (o *officeService) writeHeld(ctx context.Context, key string) error {
 		return err
 	}
 	last := sess.Users[len(sess.Users)-1]
-	if err := o.write(ctx, key, sess.Path, []string{last}, bytes.NewReader(data)); err != nil {
+	if err := o.write(ctx, key, sess.Path, []string{last}, bytes.NewReader(data)); err != nil && !refusedAsVirus(err) {
 		return err
 	}
 	return o.store.Close(ctx, key)
+}
+
+// refusedAsVirus reports a save the scanner turned away. Trying it again would
+// only be refused again, with another quarantine copy and alert each time: the
+// copy the admin can restore is the one already there.
+func refusedAsVirus(err error) bool {
+	var virus *webdavfs.InfectedError
+	if !errors.As(err, &virus) {
+		return false
+	}
+	log.Printf("office: %v; not trying again, the copy is in quarantine", err)
+	return true
 }
 
 // download fetches the edited document from the editor into a temporary file,

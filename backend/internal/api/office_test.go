@@ -460,3 +460,29 @@ func TestOfficeConvertRefuses(t *testing.T) {
 		t.Errorf("left behind %q", have)
 	}
 }
+
+// A refused document has its copy in quarantine. Holding it to try again would
+// be refused forever, with a new copy and a new alert each time.
+func TestOfficeDoesNotRetryASaveRefusedAsAVirus(t *testing.T) {
+	for _, held := range []bool{false, true} {
+		f := newOfficeFixture(t)
+		_, callbackURL, key := f.open("alice", "alice/a.docx")
+		f.down = held
+		if !held {
+			f.dav.Virus = "Test.Virus"
+		}
+		if got := f.callback(callbackURL, officeKey, saved("alice", key, 2)); got != `{"error":0}` {
+			t.Fatalf("held %v: answer = %s", held, got)
+		}
+		if held { // the share comes back, and only then is the virus found
+			f.down, f.dav.Virus = false, "Test.Virus"
+			f.svc.retryPending(t.Context())
+		}
+		if _, err := f.svc.store.Get(t.Context(), key); !errors.Is(err, office.ErrNoSession) {
+			t.Errorf("held %v: the session must be gone: %v", held, err)
+		}
+		if got := f.read("alice", "alice/a.docx"); got != "v1" {
+			t.Errorf("held %v: the original changed: %q", held, got)
+		}
+	}
+}

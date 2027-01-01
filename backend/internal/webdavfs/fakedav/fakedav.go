@@ -30,6 +30,7 @@ type Server struct {
 	mu    sync.Mutex
 	nodes map[string]*node
 	Calls []string // "METHOD /decoded/path", in order, for asserting what was (not) touched
+	Virus string   // when set, every PUT is refused the way a scanned share does
 }
 
 func New() *Server {
@@ -167,6 +168,11 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Length", fmt.Sprint(len(n.data)))
 		w.Write(n.data)
 	case "PUT":
+		if s.Virus != "" {
+			w.Header().Set("X-Itbox-Virus", s.Virus)
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
 		if pp, ok := s.nodes[parent(p)]; !ok || !pp.dir {
 			http.Error(w, "no parent", http.StatusConflict)
 			return
