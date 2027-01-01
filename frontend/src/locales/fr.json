@@ -1819,6 +1819,8 @@
     "about": "Vérifié pour : {what}"
   },
   "aiWeb": {
+    "button": "Web",
+    "ask": "Chercher sur le web…",
     "title": "Recherche sur le web",
     "allow": "Autoriser le personnel à chercher sur le web",
     "allowHint": "Un message tel que « search the web for … » envoie ces mots à des moteurs de recherche publics et lit les pages trouvées. Rien de vos fichiers, e-mails ou discussions n'est envoyé. Nécessite le modèle Standard ou plus grand.",

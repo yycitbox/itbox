@@ -1819,6 +1819,8 @@
     "about": "Comprobado para: {what}"
   },
   "aiWeb": {
+    "button": "Web",
+    "ask": "Buscar en la web…",
     "title": "Búsqueda en la web",
     "allow": "Permitir al personal buscar en la web",
     "allowHint": "Un mensaje como \"search the web for …\" envía esas palabras a buscadores públicos y lee las páginas encontradas. No se envía nada de sus archivos, correo ni chats. Necesita el modelo Estándar o uno mayor.",

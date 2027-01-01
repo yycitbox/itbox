@@ -20,7 +20,7 @@ import Icon from '../../components/Icon.vue'
 
 interface Source { path: string; title: string }
 interface Passage { page?: number; text: string }
-interface Turn { question: string; answer?: string; sources?: Source[]; passages?: Passage[]; partial?: boolean; problem?: string; contact?: Offer; plan?: Plan; request?: string; closed?: boolean; looked?: Looked; unsaved?: boolean; card?: string; job?: JobOffer; typed?: boolean; jobProblem?: string; scheduled?: JobNote; ran?: JobNote; web?: WebNote }
+interface Turn { question: string; answer?: string; sources?: Source[]; passages?: Passage[]; partial?: boolean; problem?: string; contact?: Offer; plan?: Plan; request?: string; closed?: boolean; looked?: Looked; unsaved?: boolean; card?: string; job?: JobOffer; typed?: boolean; jobProblem?: string; scheduled?: JobNote; ran?: JobNote; web?: WebNote; byWeb?: boolean }
 interface Looked { steps: string[]; facts: Fact[]; waiting?: boolean; unchecked?: boolean; general?: boolean }
 type Event =
   | { type: 'chat'; chat: number; title: string }
@@ -69,6 +69,10 @@ const canPlan = ref(false)
 // With a model big enough the assistant looks through what this person may
 // see, and each step is shown.
 const think = ref(false)
+// The Web button: what is typed is searched for on the web. It is offered only
+// where that works, and starts off in every chat.
+const canSearch = ref(false)
+const webMode = ref(false)
 let stopper: AbortController | undefined
 let shown = 0
 // An answer still coming when the page is left must not touch the next page.
@@ -82,6 +86,7 @@ const log = ref<HTMLElement | null>(null)
 // is shown it is left where it is.
 function leave() {
   shown++
+  webMode.value = false
   stopper?.abort()
   busy.value = false
   problem.value = ''
@@ -271,9 +276,10 @@ onMounted(async () => {
   looking = setInterval(lookForResults, 30_000)
   if (Number(query('chat'))) openChat(Number(query('chat')))
   try {
-    const status = await api.get<{ ready: boolean; think?: boolean; contacts?: boolean; calendar?: boolean; tasks?: boolean }>('/portal/ai/status')
+    const status = await api.get<{ ready: boolean; think?: boolean; contacts?: boolean; calendar?: boolean; tasks?: boolean; web?: boolean }>('/portal/ai/status')
     ready.value = status.ready
     think.value = !!status.think
+    canSearch.value = !!status.web
     canAddContacts.value = !!status.contacts
     canPlan.value = !!(status.calendar || status.tasks)
   } catch {
@@ -340,7 +346,7 @@ async function lookThrough(text: string, turn: Turn, now = false) {
   stopper = new AbortController()
   const signal = stopper.signal
   try {
-    await api.stream<Event>('/portal/ai/think', { question: text, today: today(), zone: zone(), ...(now ? { now_ok: true } : {}), ...inChat(), ...(waiting ? { pending: waiting.request } : {}) }, (e) => {
+    await api.stream<Event>('/portal/ai/think', { question: text, today: today(), zone: zone(), ...(now ? { now_ok: true } : {}), ...(turn.byWeb ? { web: true } : {}), ...inChat(), ...(waiting && !turn.byWeb ? { pending: waiting.request } : {}) }, (e) => {
       if (mine !== shown) return
       if (e.type === 'done') done = true
       else {
@@ -369,7 +375,7 @@ async function ask() {
   const text = question.value.trim()
   // Which assistant answers is not known until the server has said.
   if (!text || busy.value || ready.value === false || (!file.value && ready.value === null)) return
-  turns.value.push({ question: text })
+  turns.value.push({ question: text, byWeb: !file.value && webMode.value })
   const turn = turns.value[turns.value.length - 1]
   const mine = shown
   question.value = ''
@@ -446,7 +452,9 @@ async function answerNow(turn: Turn) {
 function schedule() {
   const text = question.value.trim()
   if (!text || busy.value) return
-  turns.value.push({ question: text, job: { task: text, run_at: '', daily: false }, typed: true })
+  // The job runs from these words, so they have to say that it searches.
+  const task = webMode.value && !/^(search|look up|find)\b.*\b(web|online|internet)\b/i.test(text) ? `search the web for ${text}` : text
+  turns.value.push({ question: text, job: { task, run_at: '', daily: false }, typed: true, byWeb: webMode.value })
   question.value = ''
   scroll()
 }
@@ -615,9 +623,10 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
             maxlength="1000"
             dir="auto"
             :aria-label="t('assistant.question')"
-            :placeholder="t('assistant.question')"
+            :placeholder="t(webMode ? 'aiWeb.ask' : 'assistant.question')"
             @keydown.enter.exact.prevent="ask"
           ></textarea>
+          <button v-if="!file && ready && think && canSearch" type="button" class="secondary web" :class="{ on: webMode }" :aria-pressed="webMode" :title="t('aiWeb.title')" @click="webMode = !webMode">{{ t('aiWeb.button') }}</button>
           <button v-if="!file && ready" type="button" class="round secondary schedule" :aria-label="t('jobs.schedule')" :title="t('jobs.schedule')" :disabled="busy || !question.trim()" @click="schedule"><Icon name="clock" :size="18" /></button>
           <button v-if="busy && think && !file" type="button" class="round stop" :aria-label="t('aiThink.stop')" :title="t('aiThink.stop')" @click="stopper?.abort()"><Icon name="stop" :size="18" /></button>
           <button v-else type="submit" class="round" :aria-label="t('assistant.ask')" :title="t('assistant.ask')" :disabled="busy || !question.trim() || ready === false || (!file && ready === null)"><Icon name="send" :size="18" /></button>
@@ -871,6 +880,16 @@ div.theirs:not(.bubble) {
 }
 .composer:focus-within {
   border-color: var(--accent);
+}
+.composer .web {
+  align-self: center;
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+}
+.composer .web.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
 }
 /* The frame around it is the box; the text area itself has none. */
 .composer textarea {

@@ -109,3 +109,58 @@ it('lets the administrator switch web search on', async () => {
   expect(put).toHaveBeenCalledWith('/ai/web', { on: true })
   w.unmount()
 })
+
+async function withWeb(web: boolean) {
+  const w = await page()
+  vi.mocked(api.get).mockImplementation(async (path: string) => {
+    if (path === '/portal/ai/status') return { ready: true, think: true, web }
+    if (path.startsWith('/portal/ai/chats?')) return { chats: [{ ...first }], more: false }
+    return saved([])
+  })
+  w.unmount()
+  const again = mount(Assistant, { global: { stubs: { RouterLink: RouterLinkStub }, plugins: [createPinia()] } })
+  await flushPromises()
+  return again
+}
+
+it('has no Web button unless web search works here', async () => {
+  const w = await withWeb(false)
+  expect(w.find('button.web').exists()).toBe(false)
+})
+
+it('sends what is typed as a web search while the Web button is on', async () => {
+  const s = stream()
+  const w = await withWeb(true)
+  const button = w.get('button.web')
+  expect(button.attributes('aria-pressed')).toBe('false')
+  await button.trigger('click')
+  expect(button.attributes('aria-pressed')).toBe('true')
+  expect(w.get('textarea').attributes('placeholder')).toBe('Search the web…')
+  await ask(w, 'cabinet factory calgary')
+  expect(s.spy.mock.calls[0][1]).toMatchObject({ question: 'cabinet factory calgary', web: true })
+  await s.send({ type: 'done' })
+})
+
+it('sends no web request with the button off', async () => {
+  const s = stream()
+  const w = await withWeb(true)
+  await ask(w, 'how do I ask for leave?')
+  expect(s.spy.mock.calls[0][1]).not.toHaveProperty('web')
+})
+
+it('turns the button off in a new chat, so the next question stays here', async () => {
+  const w = await withWeb(true)
+  await w.get('button.web').trigger('click')
+  await open(w)
+  expect(w.get('button.web').attributes('aria-pressed')).toBe('false')
+})
+
+it('says on a card made with the Schedule button that it searches the web', async () => {
+  const w = await withWeb(true)
+  await w.get('button.web').trigger('click')
+  await w.get('textarea').setValue('cabinet factory calgary')
+  await w.get('button.schedule').trigger('click')
+  await flushPromises()
+  const task = w.find('.turn textarea, .turn input').element as HTMLInputElement
+  expect(task.value).toBe('search the web for cabinet factory calgary')
+})

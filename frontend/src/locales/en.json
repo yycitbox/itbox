@@ -1819,6 +1819,8 @@
     "about": "Checked for: {what}"
   },
   "aiWeb": {
+    "button": "Web",
+    "ask": "Search the web…",
     "title": "Web search",
     "allow": "Let staff search the web",
     "allowHint": "A message such as \"search the web for …\" sends those words to public search engines and reads the pages found. Nothing from your files, mail or chats is sent. Needs the Standard model or a bigger one.",
