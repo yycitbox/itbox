@@ -18,6 +18,8 @@ export interface MailMessage extends MailSummary {
 // What the writing window starts with.
 export interface Draft {
   account: number; to: string; cc: string; bcc: string; subject: string; text: string
+  // The formatted form, of a saved draft that has one.
+  html?: string
   reply_to?: number; forward_of?: number; draft_id?: number
   // Attachments already on the server, from the draft or the forwarded message.
   kept: MailFile[]
@@ -27,6 +29,37 @@ export const addressText = (a: Address) => (a.name ? `"${a.name.replace(/["\\]/g
 export const addressList = (list: Address[] | null | undefined) => (list ?? []).map(addressText).join(', ')
 
 const prefixed = (prefix: string, subject: string) => (subject.toLowerCase().startsWith(prefix.toLowerCase()) ? subject : `${prefix} ${subject}`)
+
+const escaped = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+// textToHtml makes each line a paragraph, as the writing box keeps them.
+export const textToHtml = (text: string) => (text ? text.split('\n').map((l) => `<p>${escaped(l)}</p>`).join('') : '')
+
+function inline(node: Node): string {
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
+  const el = node as Element
+  if (el.tagName === 'BR') return '\n'
+  const words = [...el.childNodes].map(inline).join('')
+  const href = el.tagName === 'A' ? el.getAttribute('href') : null
+  return href && href !== words && href !== `mailto:${words}` ? `${words} (${href})` : words
+}
+
+function blocks(parent: Element): string[] {
+  return [...parent.children].flatMap((el) => {
+    if (el.tagName === 'UL' || el.tagName === 'OL') {
+      return [...el.children].flatMap((item, i) => {
+        const mark = el.tagName === 'UL' ? '- ' : `${i + 1}. `
+        return blocks(item).map((line, n) => (n ? '  ' : mark) + line)
+      })
+    }
+    if (el.tagName === 'BLOCKQUOTE') return blocks(el).map((l) => `> ${l}`)
+    return [inline(el)]
+  })
+}
+
+// htmlToText is the plain form of what was written, sent along with the
+// formatted one and used by the AI.
+export const htmlToText = (html: string) => blocks(new DOMParser().parseFromString(html, 'text/html').body).join('\n')
 
 export const quoted = (heading: string, text: string) => `\n\n${heading}\n${text.split('\n').map((l) => `> ${l}`).join('\n')}`
 
@@ -84,7 +117,7 @@ export function forward(m: MailMessage, heading: string): Draft {
 export function editDraft(m: MailMessage): Draft {
   return {
     account: m.account_id, to: addressList(m.to_list), cc: addressList(m.cc_list), bcc: addressList(m.bcc_list),
-    subject: m.subject, text: m.text, draft_id: m.id, kept: [...m.files],
+    subject: m.subject, text: m.text, html: m.html, draft_id: m.id, kept: [...m.files],
   }
 }
 

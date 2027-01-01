@@ -1671,7 +1671,13 @@
     "emptyJunk": "Vider les indésirables",
     "confirmEmpty": "Supprimer définitivement tout le contenu de ce dossier ?",
     "confirmDeleteMany": "Supprimer définitivement ces {count} messages ?",
-    "conversation": "Dans cette conversation"
+    "conversation": "Dans cette conversation",
+    "bold": "Gras",
+    "italic": "Italique",
+    "bullets": "Liste à puces",
+    "numbers": "Liste numérotée",
+    "link": "Lien",
+    "below": "Signature et message cité"
   },
   "mailAdmin": {
     "title": "E-mail",

@@ -9,6 +9,7 @@ import Mail from '../../src/views/portal/Mail.vue'
 import MailCard from '../../src/components/MailCard.vue'
 import Compose from '../../src/components/mail/Compose.vue'
 import MessageView from '../../src/components/mail/MessageView.vue'
+import RichText from '../../src/components/mail/RichText.vue'
 import PlanCard from '../../src/components/PlanCard.vue'
 import { usePortalModulesStore } from '../../src/stores/portalModules'
 
@@ -124,6 +125,8 @@ it('helps with what is being written and leaves the quoted message alone', async
   const post = vi.spyOn(api, 'post').mockResolvedValue({ text: 'I cannot come tomorrow.' })
   const w = mount(Compose, { props: { start: reply, accounts: [], ai: true }, global: { plugins: [createPinia()] } })
   const box = () => w.get('textarea').element as HTMLTextAreaElement
+  const words = () => w.get('.ProseMirror').text()
+  await flushPromises()
   const button = (name: string) => w.findAll('button').find((b) => b.text().replace(' ▾', '') === name)!
   const menu = () => button('AI').trigger('click')
   // Nothing typed: the menu says why, and offers to write the answer.
@@ -131,16 +134,19 @@ it('helps with what is being written and leaves the quoted message alone', async
   expect(button('Fix mistakes')).toBeUndefined()
   expect(w.text()).toContain('Type your message first')
   expect(button('Suggest a reply')).toBeDefined()
-  await w.get('textarea').setValue('i cant come tomorow' + reply.text)
+  w.findComponent(RichText).vm.$emit('update:modelValue', '<p>i cant come tomorow</p>')
+  await flushPromises()
   await menu()
   await menu()
   await button('Fix mistakes').trigger('click')
   await flushPromises()
   expect(post).toHaveBeenCalledWith('/portal/ai/write', { text: 'i cant come tomorow', do: 'fix' })
   // Shown first; what was typed stays until it is taken.
-  expect(box().value).toContain('tomorow')
+  expect(words()).toBe('i cant come tomorow')
   await button('Use this text').trigger('click')
-  expect(box().value).toBe('I cannot come tomorrow.\n\nOn Tuesday Sara wrote:\n> We can deliver')
+  await flushPromises()
+  expect(words()).toBe('I cannot come tomorrow.')
+  expect(box().value).toBe('On Tuesday Sara wrote:\n> We can deliver')
   await menu()
   await button('فارسی').trigger('click')
   await flushPromises()
@@ -156,7 +162,9 @@ it('writes a suggested reply into an empty answer', async () => {
   await flushPromises()
   expect(post).toHaveBeenCalledWith('/portal/ai/email', { id: 7, do: 'reply' })
   await button('Use this text').trigger('click')
-  expect((w.get('textarea').element as HTMLTextAreaElement).value).toBe('Thank you, we accept.\n\nOn Tuesday Sara wrote:\n> We can deliver')
+  await flushPromises()
+  expect(w.get('.ProseMirror').text()).toBe('Thank you, we accept.')
+  expect((w.get('textarea').element as HTMLTextAreaElement).value).toBe('On Tuesday Sara wrote:\n> We can deliver')
 })
 
 it('keeps the less used actions of a message in one menu', async () => {

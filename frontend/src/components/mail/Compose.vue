@@ -4,9 +4,10 @@ import { api, ApiError, errorText } from '../../api/client'
 import { t } from '../../i18n'
 import { usePortalModulesStore } from '../../stores/portalModules'
 import type { Contact } from '../../api/types'
-import { fetchBlob, resign, splitMail, toBase64, type Draft, type MailAccount } from '../../mail'
+import { fetchBlob, htmlToText, resign, splitMail, textToHtml, toBase64, type Draft, type MailAccount } from '../../mail'
 import DropMenu from '../DropMenu.vue'
 import FilePicker from './FilePicker.vue'
+import RichText from './RichText.vue'
 
 const props = defineProps<{ start: Draft; accounts: MailAccount[]; ai?: boolean }>()
 const emit = defineEmits<{ done: [notice: string]; cancel: [] }>()
@@ -18,20 +19,38 @@ const picking = ref(false)
 const busy = ref(false)
 const problem = ref('')
 const showCopies = ref(!!(d.cc || d.bcc))
+// What the person writes is in the formatting box. The signature and the
+// message quoted below a reply, or passed on, are plain text under it.
+const saved = props.start.draft_id ? props.start.html : undefined
+const first = saved ? { own: '', rest: '' } : splitMail(props.start.text, t('mail.forwarded'))
+const written = ref(saved || textToHtml(first.own))
+const rest = ref(first.rest)
+
 // The signature of the mailbox written from. A saved draft is left as it is.
 let signature = ''
 function sign() {
   const next = props.accounts.find((a) => a.id === d.account)?.signature ?? ''
-  d.text = resign(d.text, signature, next, t('mail.forwarded'))
+  rest.value = resign(rest.value && `\n\n${rest.value}`, signature, next, t('mail.forwarded')).replace(/^\n+/, '')
   signature = next
 }
 if (!d.draft_id) sign()
+const own = computed(() => htmlToText(written.value).trim())
+function wholeText() {
+  const words = htmlToText(written.value)
+  return rest.value ? `${words.trimEnd()}\n\n${rest.value}` : words
+}
+// Only a message with formatting is sent with a formatted form.
+function wholeHTML() {
+  if (!/<(strong|em|b|i|u|ul|ol|a|blockquote)[\s>]/.test(written.value)) return ''
+  return rest.value ? `${written.value}<p></p>${textToHtml(rest.value)}` : written.value
+}
 // What the window opened with, to tell whether closing would lose anything.
-const opened = { ...d }
+const state = () => JSON.stringify([written.value, rest.value])
+let opened = state()
 watch(() => d.account, () => {
-  const untouched = d.text === opened.text
+  const untouched = state() === opened
   sign()
-  if (untouched) opened.text = d.text
+  if (untouched) opened = state()
 })
 const LIMIT = 15 * 1024 * 1024
 const size = computed(() => [...d.kept, ...added.value].reduce((n, f) => n + f.size, 0))
@@ -74,10 +93,6 @@ async function fromFiles(path: string, name: string) {
   }
 }
 
-// Help with what is being written. The signature and the message quoted below
-// a reply, or passed on, are not part of it.
-const parts = () => splitMail(d.text, t('mail.forwarded'))
-const own = computed(() => parts().own)
 const why = (e: unknown) =>
   errorText(e, '') === 'not_ready' ? t('assistant.notReady') : e instanceof ApiError && e.status === 429 ? t('assistant.busy') : t('assistant.failed')
 const LANGUAGES = [['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['fa', 'فارسی']]
@@ -112,8 +127,7 @@ async function suggestReply() {
 }
 const picker = ref<HTMLInputElement | null>(null)
 function take() {
-  const { rest } = parts()
-  d.text = rest ? `${suggestion.value}\n\n${rest}` : suggestion.value
+  written.value = textToHtml(suggestion.value)
   suggestion.value = ''
 }
 
@@ -122,9 +136,11 @@ async function submit(draft: boolean) {
   busy.value = true
   problem.value = ''
   try {
-    const { kept, ...rest } = d
+    const { kept, html: _, ...fields } = d
     const res = await api.post<{ warning?: string } | undefined>('/portal/email/send', {
-      ...rest,
+      ...fields,
+      text: wholeText(),
+      html: wholeHTML(),
       keep: kept.map((f) => f.n),
       files: added.value.map(({ name, type, data }) => ({ name, type, data })),
       draft,
@@ -140,7 +156,7 @@ async function submit(draft: boolean) {
 // Something typed or attached that closing this would lose.
 const dirty = () =>
   added.value.length > 0 || d.kept.length !== props.start.kept.length ||
-  (['to', 'cc', 'bcc', 'subject', 'text'] as const).some((k) => d[k] !== opened[k])
+  (['to', 'cc', 'bcc', 'subject'] as const).some((k) => d[k] !== props.start[k]) || state() !== opened
 const mayLeave = () => !dirty() || confirm(t('mail.discard'))
 function discard() {
   if (mayLeave()) emit('cancel')
@@ -169,7 +185,8 @@ defineExpose({ mayLeave })
       <datalist id="mail-bcc"><option v-for="s in suggestions(d.bcc)" :key="s" :value="s" /></datalist>
     </template>
     <label>{{ t('mail.subject') }}<input v-model="d.subject" type="text" maxlength="500" dir="auto" /></label>
-    <textarea v-model="d.text" rows="14" :aria-label="t('mail.text')" dir="auto"></textarea>
+    <RichText v-model="written" :label="t('mail.text')" />
+    <textarea v-if="rest" v-model="rest" :rows="Math.min(8, rest.split('\n').length + 1)" :aria-label="t('mail.below')" dir="auto"></textarea>
 
     <p v-if="helping" role="status">{{ t('assistant.working') }}</p>
     <div v-if="suggestion" class="suggestion" aria-live="polite">

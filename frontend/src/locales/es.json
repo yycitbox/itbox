@@ -1671,7 +1671,13 @@
     "emptyJunk": "Vaciar el correo no deseado",
     "confirmEmpty": "¿Eliminar definitivamente todo lo que hay en esta carpeta?",
     "confirmDeleteMany": "¿Eliminar definitivamente estos {count} mensajes?",
-    "conversation": "En esta conversación"
+    "conversation": "En esta conversación",
+    "bold": "Negrita",
+    "italic": "Cursiva",
+    "bullets": "Lista con viñetas",
+    "numbers": "Lista numerada",
+    "link": "Enlace",
+    "below": "Firma y mensaje citado"
   },
   "mailAdmin": {
     "title": "Correo",

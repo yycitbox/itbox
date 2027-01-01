@@ -1671,7 +1671,13 @@
     "emptyJunk": "خالی کردن هرزنامه‌ها",
     "confirmEmpty": "همه چیز در این پوشه برای همیشه حذف شود؟",
     "confirmDeleteMany": "این {count} پیام برای همیشه حذف شوند؟",
-    "conversation": "در این گفتگو"
+    "conversation": "در این گفتگو",
+    "bold": "پررنگ",
+    "italic": "کج",
+    "bullets": "فهرست نقطه‌ای",
+    "numbers": "فهرست شماره‌دار",
+    "link": "پیوند",
+    "below": "امضا و پیام نقل‌شده"
   },
   "mailAdmin": {
     "title": "ایمیل",

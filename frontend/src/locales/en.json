@@ -1671,7 +1671,13 @@
     "emptyJunk": "Empty Junk",
     "confirmEmpty": "Delete everything in this folder for good?",
     "confirmDeleteMany": "Delete these {count} messages for good?",
-    "conversation": "In this conversation"
+    "conversation": "In this conversation",
+    "bold": "Bold",
+    "italic": "Italic",
+    "bullets": "Bulleted list",
+    "numbers": "Numbered list",
+    "link": "Link",
+    "below": "Signature and quoted message"
   },
   "mailAdmin": {
     "title": "Email",

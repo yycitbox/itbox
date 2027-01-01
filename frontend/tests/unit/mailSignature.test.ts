@@ -6,6 +6,7 @@ import { defineComponent, h } from 'vue'
 import { api } from '../../src/api/client'
 import Compose from '../../src/components/mail/Compose.vue'
 import Mail from '../../src/views/portal/Mail.vue'
+import RichText from '../../src/components/mail/RichText.vue'
 import MailCard from '../../src/components/MailCard.vue'
 import { usePortalModulesStore } from '../../src/stores/portalModules'
 
@@ -17,45 +18,56 @@ const accounts = [
 ]
 const draft = (text: string, extra: object = {}) => ({ account: 3, to: '', cc: '', bcc: '', subject: '', text, kept: [], ...extra })
 
-function compose(start: object, ai = false) {
+async function compose(start: object, ai = false) {
   const pinia = createPinia()
   const w = mount(Compose, { props: { start: start as never, accounts, ai }, global: { plugins: [pinia] } })
   usePortalModulesStore(pinia)
+  await flushPromises()
   return w
 }
-const body = (w: ReturnType<typeof compose>) => (w.get('textarea').element as HTMLTextAreaElement).value
+type Window = Awaited<ReturnType<typeof compose>>
+const words = (w: Window) => w.get('.ProseMirror').text()
+const below = (w: Window) => (w.find('textarea').exists() ? (w.get('textarea').element as HTMLTextAreaElement).value : '')
+async function type(w: Window, html: string) {
+  w.findComponent(RichText).vm.$emit('update:modelValue', html)
+  await flushPromises()
+}
 
-it('puts the signature under a new message, and above what is quoted', () => {
-  expect(body(compose(draft('')))).toBe('\n\n-- \nAnn Lee\nSales')
+it('puts the signature under a new message, and above what is quoted', async () => {
+  expect(below(await compose(draft('')))).toBe('-- \nAnn Lee\nSales')
   const quoted = '\n\nSara wrote:\n> hi'
-  expect(body(compose(draft(quoted, { reply_to: 9 })))).toBe('\n\n-- \nAnn Lee\nSales\n\nSara wrote:\n> hi')
+  expect(below(await compose(draft(quoted, { reply_to: 9 })))).toBe('-- \nAnn Lee\nSales\n\nSara wrote:\n> hi')
 })
 
-it('leaves a saved draft as it was', () => {
-  expect(body(compose(draft('as saved', { draft_id: 5 })))).toBe('as saved')
+it('leaves a saved draft as it was', async () => {
+  const w = await compose(draft('as saved', { draft_id: 5 }))
+  expect(words(w)).toBe('as saved')
+  expect(below(w)).toBe('')
 })
 
 it('changes the signature with the mailbox it is sent from', async () => {
-  const w = compose(draft(''))
+  const w = await compose(draft(''))
   await w.get('select').setValue(4)
-  expect(body(w)).toBe('\n\n-- \nAcme')
+  expect(below(w)).toBe('-- \nAcme')
 })
 
-it('does not count the signature as something the person wrote', () => {
-  const w = compose(draft(''))
+it('does not count the signature as something the person wrote', async () => {
+  const w = await compose(draft(''))
   expect((w.vm as unknown as { mayLeave: () => boolean }).mayLeave()).toBe(true)
 })
 
-it('keeps the signature out of the words the AI corrects, and puts it back', async () => {
+it('keeps the signature out of the words the AI corrects', async () => {
   const post = vi.spyOn(api, 'post').mockResolvedValue({ text: 'Hello Sara.' })
-  const w = compose(draft(''), true)
-  await w.get('textarea').setValue('helo sara\n\n-- \nAnn Lee\nSales')
+  const w = await compose(draft(''), true)
+  await type(w, '<p>helo sara</p>')
   await w.findAll('button').find((b) => b.text().replace(' ▾', '') === 'AI')!.trigger('click')
   await w.findAll('button').find((b) => b.text() === 'Fix mistakes')!.trigger('click')
   await flushPromises()
   expect(post).toHaveBeenCalledWith('/portal/ai/write', { text: 'helo sara', do: 'fix' })
   await w.findAll('button').find((b) => b.text() === 'Use this text')!.trigger('click')
-  expect(body(w)).toBe('Hello Sara.\n\n-- \nAnn Lee\nSales')
+  await flushPromises()
+  expect(words(w)).toBe('Hello Sara.')
+  expect(below(w)).toBe('-- \nAnn Lee\nSales')
 })
 
 it('shows the signature on a mail the assistant prepared', async () => {
