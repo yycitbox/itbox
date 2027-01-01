@@ -171,3 +171,11 @@ On a real install, with the EICAR test file:
 
 ## Left to the builder
 Page layout, table columns, retry intervals and message wording.
+
+## Decided while building stage 1
+- Restoring never overwrites a file, newer or not.
+- The catch-up sweep starts from the time of installation. Files that were
+  already there wait for the full scan of stage 2.
+- The definition mirror is an install setting, not a field on the admin page.
+- When no copy can be kept (a full disk), an infected upload is still refused,
+  and an infected file found by a sweep is left where it is.

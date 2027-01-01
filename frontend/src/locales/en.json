@@ -565,7 +565,8 @@
       "management": "management",
       "mesh": "mesh",
       "networking": "networking",
-      "storage": "storage"
+      "storage": "storage",
+      "security": "security"
     },
     "office": {
       "name": "Office",
@@ -586,6 +587,13 @@
     "email": {
       "name": "Email",
       "description": "Read, send and search your company email here. Your mailboxes stay with the mail provider you buy them from (Migadu, Zoho Mail, Atriomail or any other with IMAP); this server keeps a copy for fast reading and searching. With the AI Assistant it can summarise messages and suggest replies."
+    },
+    "antivirus": {
+      "name": "Antivirus",
+      "description": "Blocks known malware in files saved to File Share: each file is checked on this server before it appears, and what is found is set aside for the admin. Uses ClamAV (GPLv2). Nothing about your files is sent anywhere; only virus definitions are downloaded. Needs about 3 GB of free memory. It does not protect staff computers and it is no replacement for backups.",
+      "fields": {
+        "mirror": "Definition mirror (leave empty to use the internet)"
+      }
     }
   },
   "status": {
@@ -2194,5 +2202,36 @@
   "mailCard": {
     "new": "New email — nothing is sent until you press Send",
     "reply": "Reply — nothing is sent until you press Send"
+  },
+  "antivirus": {
+    "title": "Antivirus",
+    "lead": "Files saved to the file share are checked on this server. What is found is set aside here.",
+    "notRunning": "The Antivirus module isn't running. Install or start it in the",
+    "loadFailed": "Couldn't load the antivirus page.",
+    "actionFailed": "That didn't work.",
+    "working": "Working",
+    "starting": "Starting",
+    "down": "Not working",
+    "downHint": "Files are being saved without a virus check. They are checked once the scanner works again.",
+    "startingHint": "The scanner is loading its definitions. This takes a few minutes.",
+    "definitions": "Definitions of {date}",
+    "quarantine": "Quarantine",
+    "quarantineHint": "Files set aside. They are deleted after 30 days.",
+    "quarantineEmpty": "Nothing is in quarantine.",
+    "file": "File",
+    "virus": "Virus",
+    "when": "When",
+    "restore": "Restore",
+    "restoreConfirm": "Restore {path}? Only do this if you are sure it is a false alarm. The same file will be allowed from now on.",
+    "deleteConfirm": "Delete {path} for good?",
+    "activity": "Activity",
+    "activityEmpty": "Nothing has happened yet.",
+    "kindInfected": "Virus found",
+    "kindRestored": "Restored",
+    "kindDeleted": "Deleted",
+    "kindSkipped": "Not scanned",
+    "kindEngineDown": "Scanner stopped working",
+    "kindEngineUp": "Scanner working again",
+    "kindDefinitionsOld": "Definitions are old"
   }
 }

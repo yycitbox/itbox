@@ -42,9 +42,12 @@ var errFileShareDown = huma.Error503ServiceUnavailable(errTextShareDown)
 // Errors that already carry a status (like a 401) pass through.
 func fileError(err error) error {
 	var se huma.StatusError
+	var virus *webdavfs.InfectedError
 	switch {
 	case errors.As(err, &se):
 		return err
+	case errors.As(err, &virus):
+		return huma.Error422UnprocessableEntity(virus.Error())
 	case errors.Is(err, webdavfs.ErrNotAllowed), errors.Is(err, webdavfs.ErrMissing):
 		return huma.Error404NotFound(errTextNotFound)
 	case errors.Is(err, webdavfs.ErrExists):

@@ -565,7 +565,8 @@
       "management": "gestion",
       "mesh": "parc",
       "networking": "réseau",
-      "storage": "stockage"
+      "storage": "stockage",
+      "security": "sécurité"
     },
     "office": {
       "name": "Bureautique",
@@ -586,6 +587,13 @@
     "email": {
       "name": "E-mail",
       "description": "Lisez, envoyez et cherchez ici vos e-mails professionnels. Vos boîtes restent chez le fournisseur auprès duquel vous les achetez (Migadu, Zoho Mail, Atriomail ou tout autre avec IMAP) ; ce serveur en garde une copie pour une lecture et une recherche rapides. Avec l’assistant IA, il résume les messages et propose des réponses."
+    },
+    "antivirus": {
+      "name": "Antivirus",
+      "description": "Bloque les logiciels malveillants connus dans les fichiers enregistrés sur le partage : chaque fichier est vérifié sur ce serveur avant d'apparaître, et ce qui est détecté est mis de côté pour l'administrateur. Utilise ClamAV (GPLv2). Rien de vos fichiers n'est envoyé ailleurs ; seules les définitions de virus sont téléchargées. Nécessite environ 3 Go de mémoire libre. Il ne protège pas les ordinateurs du personnel et ne remplace pas les sauvegardes.",
+      "fields": {
+        "mirror": "Miroir des définitions (laisser vide pour utiliser Internet)"
+      }
     }
   },
   "status": {
@@ -2194,5 +2202,36 @@
   "mailCard": {
     "new": "Nouvel e-mail : rien n'est envoyé avant que vous appuyiez sur Envoyer",
     "reply": "Réponse : rien n'est envoyé avant que vous appuyiez sur Envoyer"
+  },
+  "antivirus": {
+    "title": "Antivirus",
+    "lead": "Les fichiers enregistrés sur le partage sont vérifiés sur ce serveur. Ce qui est détecté est mis de côté ici.",
+    "notRunning": "Le module Antivirus n'est pas en marche. Installez-le ou démarrez-le depuis",
+    "loadFailed": "Impossible de charger la page antivirus.",
+    "actionFailed": "L'opération a échoué.",
+    "working": "En marche",
+    "starting": "Démarrage",
+    "down": "Hors service",
+    "downHint": "Les fichiers sont enregistrés sans contrôle antivirus. Ils seront vérifiés dès que l'analyseur fonctionnera de nouveau.",
+    "startingHint": "L'analyseur charge ses définitions. Cela prend quelques minutes.",
+    "definitions": "Définitions du {date}",
+    "quarantine": "Quarantaine",
+    "quarantineHint": "Fichiers mis de côté. Ils sont supprimés après 30 jours.",
+    "quarantineEmpty": "La quarantaine est vide.",
+    "file": "Fichier",
+    "virus": "Virus",
+    "when": "Date",
+    "restore": "Restaurer",
+    "restoreConfirm": "Restaurer {path} ? Ne le faites que si vous êtes sûr qu'il s'agit d'une fausse alerte. Ce même fichier sera désormais accepté.",
+    "deleteConfirm": "Supprimer définitivement {path} ?",
+    "activity": "Activité",
+    "activityEmpty": "Rien à signaler pour l'instant.",
+    "kindInfected": "Virus détecté",
+    "kindRestored": "Restauré",
+    "kindDeleted": "Supprimé",
+    "kindSkipped": "Non analysé",
+    "kindEngineDown": "L'analyseur ne fonctionne plus",
+    "kindEngineUp": "L'analyseur fonctionne de nouveau",
+    "kindDefinitionsOld": "Définitions anciennes"
   }
 }

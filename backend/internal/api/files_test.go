@@ -116,3 +116,11 @@ func TestHowManyRecentFiles(t *testing.T) {
 		}
 	}
 }
+
+func TestABlockedUploadSaysWhy(t *testing.T) {
+	w := httptest.NewRecorder()
+	writeFileError(w, &webdavfs.InfectedError{Threat: "Test.Virus"})
+	if w.Code != 422 || !strings.Contains(w.Body.String(), `"detail":"Blocked: this file contains a virus (Test.Virus)."`) {
+		t.Errorf("got %d %s", w.Code, w.Body)
+	}
+}

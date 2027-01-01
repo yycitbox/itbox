@@ -23,6 +23,14 @@ var (
 	ErrMissing = errors.New("not found")
 )
 
+// InfectedError is a file the share refused because the Antivirus module found
+// a virus in it.
+type InfectedError struct{ Threat string }
+
+func (e *InfectedError) Error() string {
+	return "Blocked: this file contains a virus (" + e.Threat + ")."
+}
+
 // Entry is one file or folder in a listing.
 type Entry struct {
 	Name     string
@@ -194,6 +202,9 @@ func (c *Client) Put(ctx context.Context, p string, body io.Reader) error {
 		return nil
 	case http.StatusNotFound, http.StatusConflict:
 		return ErrMissing
+	}
+	if threat := resp.Header.Get("X-Itbox-Virus"); threat != "" && resp.StatusCode == http.StatusForbidden {
+		return &InfectedError{Threat: threat}
 	}
 	return fmt.Errorf("put %s: unexpected status %d", p, resp.StatusCode)
 }

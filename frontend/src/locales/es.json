@@ -565,7 +565,8 @@
       "management": "gestión",
       "mesh": "equipos",
       "networking": "red",
-      "storage": "almacenamiento"
+      "storage": "almacenamiento",
+      "security": "seguridad"
     },
     "office": {
       "name": "Ofimática",
@@ -586,6 +587,13 @@
     "email": {
       "name": "Correo",
       "description": "Lea, envíe y busque aquí el correo de la empresa. Los buzones siguen en el proveedor donde los compra (Migadu, Zoho Mail, Atriomail u otro con IMAP); este servidor guarda una copia para leer y buscar rápido. Con el asistente de IA puede resumir mensajes y sugerir respuestas."
+    },
+    "antivirus": {
+      "name": "Antivirus",
+      "description": "Bloquea el software malicioso conocido en los archivos guardados en el recurso compartido: cada archivo se comprueba en este servidor antes de aparecer, y lo que se detecta se aparta para el administrador. Usa ClamAV (GPLv2). No se envía nada de sus archivos a ningún sitio; solo se descargan las definiciones de virus. Necesita unos 3 GB de memoria libre. No protege los equipos del personal ni sustituye las copias de seguridad.",
+      "fields": {
+        "mirror": "Réplica de definiciones (dejar vacío para usar Internet)"
+      }
     }
   },
   "status": {
@@ -2194,5 +2202,36 @@
   "mailCard": {
     "new": "Correo nuevo: no se envía nada hasta que pulse Enviar",
     "reply": "Respuesta: no se envía nada hasta que pulse Enviar"
+  },
+  "antivirus": {
+    "title": "Antivirus",
+    "lead": "Los archivos guardados en el recurso compartido se comprueban en este servidor. Lo que se detecta se aparta aquí.",
+    "notRunning": "El módulo Antivirus no está en marcha. Instálelo o inícielo en",
+    "loadFailed": "No se pudo cargar la página del antivirus.",
+    "actionFailed": "No se pudo completar.",
+    "working": "Funcionando",
+    "starting": "Iniciando",
+    "down": "No funciona",
+    "downHint": "Los archivos se están guardando sin análisis antivirus. Se comprobarán cuando el analizador vuelva a funcionar.",
+    "startingHint": "El analizador está cargando sus definiciones. Tarda unos minutos.",
+    "definitions": "Definiciones del {date}",
+    "quarantine": "Cuarentena",
+    "quarantineHint": "Archivos apartados. Se eliminan a los 30 días.",
+    "quarantineEmpty": "No hay nada en cuarentena.",
+    "file": "Archivo",
+    "virus": "Virus",
+    "when": "Cuándo",
+    "restore": "Restaurar",
+    "restoreConfirm": "¿Restaurar {path}? Hágalo solo si está seguro de que es una falsa alarma. Ese mismo archivo se permitirá a partir de ahora.",
+    "deleteConfirm": "¿Eliminar {path} definitivamente?",
+    "activity": "Actividad",
+    "activityEmpty": "Todavía no ha pasado nada.",
+    "kindInfected": "Virus detectado",
+    "kindRestored": "Restaurado",
+    "kindDeleted": "Eliminado",
+    "kindSkipped": "No analizado",
+    "kindEngineDown": "El analizador dejó de funcionar",
+    "kindEngineUp": "El analizador vuelve a funcionar",
+    "kindDefinitionsOld": "Definiciones antiguas"
   }
 }

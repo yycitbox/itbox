@@ -20,6 +20,7 @@ const ComputeMesh = () => import('../views/ComputeMesh.vue')
 const CalendarSettings = () => import('../views/CalendarSettings.vue')
 const Assets = () => import('../views/Assets.vue')
 const EmailAdmin = () => import('../views/EmailAdmin.vue')
+const Antivirus = () => import('../views/Antivirus.vue')
 const Mail = () => import('../views/portal/Mail.vue')
 const TasksAdmin = () => import('../views/TasksAdmin.vue')
 const Devices = () => import('../views/Devices.vue')
@@ -59,6 +60,7 @@ const router = createRouter({
     { path: '/calendar-settings', name: 'calendar-settings', component: CalendarSettings },
     { path: '/assets', name: 'assets', component: Assets },
     { path: '/email-admin', name: 'email-admin', component: EmailAdmin },
+    { path: '/antivirus', name: 'antivirus', component: Antivirus },
     { path: '/tasks-admin', name: 'tasks-admin', component: TasksAdmin },
     { path: '/devices', name: 'devices', component: Devices },
     { path: '/voip', name: 'voip', component: Voip },

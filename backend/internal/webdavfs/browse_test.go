@@ -5,6 +5,9 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"it-platform/backend/internal/webdavfs/fakedav"
@@ -142,5 +145,25 @@ func TestStatTellsFilesFromFolders(t *testing.T) {
 	}
 	if _, err := c.Stat(ctx, "/alice/nope"); !errors.Is(err, ErrMissing) {
 		t.Errorf("missing: %v", err)
+	}
+}
+
+func TestPutSaysWhenAVirusWasRefused(t *testing.T) {
+	var virus string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if virus != "" {
+			w.Header().Set("X-Itbox-Virus", virus)
+		}
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer srv.Close()
+	c := NewClient(srv.URL, "admin", "pw")
+	var refused *InfectedError
+	if err := c.Put(context.Background(), "/a", strings.NewReader("x")); err == nil || errors.As(err, &refused) {
+		t.Errorf("a plain 403: %v", err)
+	}
+	virus = "Test.Virus"
+	if err := c.Put(context.Background(), "/a", strings.NewReader("x")); !errors.As(err, &refused) || refused.Threat != "Test.Virus" {
+		t.Errorf("got %v", err)
 	}
 }
