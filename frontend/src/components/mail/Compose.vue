@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { api, errorText } from '../../api/client'
+import { api, ApiError, errorText } from '../../api/client'
 import { t } from '../../i18n'
 import { usePortalModulesStore } from '../../stores/portalModules'
 import type { Contact } from '../../api/types'
 import { fetchBlob, toBase64, type Draft, type MailAccount } from '../../mail'
 import FilePicker from './FilePicker.vue'
 
-const props = defineProps<{ start: Draft; accounts: MailAccount[] }>()
+const props = defineProps<{ start: Draft; accounts: MailAccount[]; ai?: boolean }>()
 const emit = defineEmits<{ done: [notice: string]; cancel: [] }>()
 const modules = usePortalModulesStore()
 
@@ -56,6 +56,45 @@ async function fromFiles(path: string, name: string) {
   } catch {
     problem.value = t('mail.filesFailed')
   }
+}
+
+// Help with what is being written. The message quoted below a reply, or passed
+// on, is not part of it.
+function parts() {
+  const lines = d.text.split('\n')
+  let at = lines.findIndex((l) => l.startsWith('>') || l === t('mail.forwarded'))
+  if (at < 0) return { own: d.text.trim(), quoted: '' }
+  if (lines[at].startsWith('>') && at > 0 && lines[at - 1].trim()) at-- // "… wrote:"
+  return { own: lines.slice(0, at).join('\n').trim(), quoted: lines.slice(at).join('\n') }
+}
+const own = computed(() => parts().own)
+const LANGUAGES = [['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['fa', 'فارسی']]
+const suggestion = ref('')
+const helping = ref(false)
+async function help(kind: 'fix' | 'shorten' | 'translate', to?: string) {
+  if (helping.value || !own.value) return
+  helping.value = true
+  suggestion.value = ''
+  problem.value = ''
+  try {
+    suggestion.value = (await api.post<{ text: string }>('/portal/ai/write', { text: own.value, do: kind, ...(to ? { to } : {}) })).text
+  } catch (e) {
+    const code = errorText(e, '')
+    problem.value = code === 'not_ready' ? t('assistant.notReady') : e instanceof ApiError && e.status === 429 ? t('assistant.busy') : t('assistant.failed')
+  } finally {
+    helping.value = false
+  }
+}
+function translate(e: Event) {
+  const select = e.target as HTMLSelectElement
+  const to = select.value
+  select.value = ''
+  if (to) void help('translate', to)
+}
+function take() {
+  const { quoted } = parts()
+  d.text = quoted ? `${suggestion.value}\n\n${quoted}` : suggestion.value
+  suggestion.value = ''
 }
 
 async function submit(draft: boolean) {
@@ -112,6 +151,24 @@ defineExpose({ mayLeave })
     <label>{{ t('mail.subject') }}<input v-model="d.subject" type="text" maxlength="500" dir="auto" /></label>
     <textarea v-model="d.text" rows="14" :aria-label="t('mail.text')" dir="auto"></textarea>
 
+    <p v-if="ai" class="actions">
+      <span class="dim">{{ t('mail.aiHelp') }}</span>
+      <button type="button" class="secondary" :disabled="helping || !own" @click="help('fix')">{{ t('mail.fix') }}</button>
+      <button type="button" class="secondary" :disabled="helping || !own" @click="help('shorten')">{{ t('mail.shorten') }}</button>
+      <select class="translate" :aria-label="t('mail.translate')" :disabled="helping || !own" value="" @change="translate">
+        <option value="">{{ t('mail.translate') }}</option>
+        <option v-for="[code, name] in LANGUAGES" :key="code" :value="code">{{ name }}</option>
+      </select>
+    </p>
+    <p v-if="helping" role="status">{{ t('assistant.working') }}</p>
+    <div v-if="suggestion" class="suggestion" aria-live="polite">
+      <p class="answer" dir="auto">{{ suggestion }}</p>
+      <p class="actions">
+        <button type="button" @click="take">{{ t('mail.useText') }}</button>
+        <button type="button" class="secondary" @click="suggestion = ''">{{ t('mail.keepMine') }}</button>
+      </p>
+    </div>
+
     <ul v-if="d.kept.length || added.length" class="files">
       <li v-for="(f, i) in d.kept" :key="`k${f.n}`">📎 <bdi>{{ f.name }}</bdi> <button type="button" class="secondary" @click="d.kept.splice(i, 1)">{{ t('mail.removeFile') }}</button></li>
       <li v-for="(f, i) in added" :key="`a${i}`">📎 <bdi>{{ f.name }}</bdi> <button type="button" class="secondary" @click="added.splice(i, 1)">{{ t('mail.removeFile') }}</button></li>
@@ -137,5 +194,8 @@ textarea { resize: vertical; }
 .files { list-style: none; margin: 0; padding: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0; }
 .link { align-self: flex-start; }
+.dim { color: var(--text-dim); font-size: 0.85rem; }
+.suggestion { background: var(--accent-soft); border-radius: 8px; padding: 0.75rem; }
+.answer { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 0.5rem; }
 .attach input { color: var(--text); }
 </style>

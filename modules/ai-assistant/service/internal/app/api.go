@@ -40,6 +40,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/portal/ai/email", a.employee(a.email))
 	mux.HandleFunc("POST /api/portal/ai/email-search", a.employee(a.emailSearch))
 	mux.HandleFunc("POST /api/portal/ai/email-plan", a.employee(a.emailPlan))
+	mux.HandleFunc("POST /api/portal/ai/write", a.employee(a.write))
 	mux.HandleFunc(http.MethodPost+" /api/portal/ai/jobs", a.employee(a.allowed(a.addJob)))
 	mux.HandleFunc(http.MethodGet+" /api/portal/ai/jobs", a.staffChats(a.listJobs))
 	mux.HandleFunc(http.MethodPost+" /api/portal/ai/jobs/{id}/stop", a.staffChats(a.stopJob))

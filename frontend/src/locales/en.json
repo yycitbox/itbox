@@ -1651,7 +1651,13 @@
     "showFormatted": "Show formatted",
     "showPictures": "Show pictures from the internet",
     "toCalendar": "Add to calendar",
-    "toTask": "Add task"
+    "toTask": "Add task",
+    "aiHelp": "AI:",
+    "fix": "Fix mistakes",
+    "shorten": "Shorten",
+    "translate": "Translate to…",
+    "useText": "Use this text",
+    "keepMine": "Keep mine"
   },
   "mailAdmin": {
     "title": "Email",

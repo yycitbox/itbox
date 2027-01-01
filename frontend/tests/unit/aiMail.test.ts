@@ -7,6 +7,7 @@ import { api } from '../../src/api/client'
 import Assistant from '../../src/views/portal/Assistant.vue'
 import Mail from '../../src/views/portal/Mail.vue'
 import MailCard from '../../src/components/MailCard.vue'
+import Compose from '../../src/components/mail/Compose.vue'
 import MessageView from '../../src/components/mail/MessageView.vue'
 import PlanCard from '../../src/components/PlanCard.vue'
 import { usePortalModulesStore } from '../../src/stores/portalModules'
@@ -111,4 +112,26 @@ it('puts the meeting in a message on a card, saved only on Save', async () => {
   // Another message: the card of the last one goes.
   await w.setProps({ message: { ...opened, id: 10 } as never })
   expect(w.findComponent(PlanCard).exists()).toBe(false)
+})
+
+const reply = { account: 3, to: 'sara@northwind.test', cc: '', bcc: '', subject: 'Re: Our offer', text: '\n\nOn Tuesday Sara wrote:\n> We can deliver', reply_to: 7, kept: [] }
+
+it('helps with what is being written and leaves the quoted message alone', async () => {
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ text: 'I cannot come tomorrow.' })
+  const w = mount(Compose, { props: { start: reply, accounts: [], ai: true }, global: { plugins: [createPinia()] } })
+  const box = () => w.get('textarea').element as HTMLTextAreaElement
+  const button = (name: string) => w.findAll('button').find((b) => b.text() === name)!
+  // Nothing typed, nothing to help with.
+  expect(button('Fix mistakes').attributes('disabled')).toBeDefined()
+  await w.get('textarea').setValue('i cant come tomorow' + reply.text)
+  await button('Fix mistakes').trigger('click')
+  await flushPromises()
+  expect(post).toHaveBeenCalledWith('/portal/ai/write', { text: 'i cant come tomorow', do: 'fix' })
+  // Shown first; what was typed stays until it is taken.
+  expect(box().value).toContain('tomorow')
+  await button('Use this text').trigger('click')
+  expect(box().value).toBe('I cannot come tomorrow.\n\nOn Tuesday Sara wrote:\n> We can deliver')
+  await w.get('select.translate').setValue('fa')
+  await flushPromises()
+  expect(post).toHaveBeenLastCalledWith('/portal/ai/write', { text: 'I cannot come tomorrow.', do: 'translate', to: 'fa' })
 })

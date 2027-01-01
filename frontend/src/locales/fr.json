@@ -1651,7 +1651,13 @@
     "showFormatted": "Afficher la mise en forme",
     "showPictures": "Afficher les images d’internet",
     "toCalendar": "Ajouter au calendrier",
-    "toTask": "Ajouter une tâche"
+    "toTask": "Ajouter une tâche",
+    "aiHelp": "IA :",
+    "fix": "Corriger les fautes",
+    "shorten": "Raccourcir",
+    "translate": "Traduire en…",
+    "useText": "Utiliser ce texte",
+    "keepMine": "Garder le mien"
   },
   "mailAdmin": {
     "title": "E-mail",

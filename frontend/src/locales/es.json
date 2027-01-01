@@ -1651,7 +1651,13 @@
     "showFormatted": "Ver con formato",
     "showPictures": "Mostrar imágenes de internet",
     "toCalendar": "Añadir al calendario",
-    "toTask": "Añadir tarea"
+    "toTask": "Añadir tarea",
+    "aiHelp": "IA:",
+    "fix": "Corregir errores",
+    "shorten": "Acortar",
+    "translate": "Traducir al…",
+    "useText": "Usar este texto",
+    "keepMine": "Dejar el mío"
   },
   "mailAdmin": {
     "title": "Correo",
