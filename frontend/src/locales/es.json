@@ -1662,7 +1662,15 @@
     "fromComputer": "Desde este equipo",
     "writeFirst": "Escriba primero su mensaje. Luego la IA puede corregirlo, acortarlo o traducirlo.",
     "signature": "Firma",
-    "signatureHint": "Se añade debajo de lo que escribes desde {address}."
+    "signatureHint": "Se añade debajo de lo que escribes desde {address}.",
+    "selected": "{count} seleccionados",
+    "selectAll": "Seleccionar todo",
+    "select": "Seleccionar: {subject}",
+    "markRead": "Marcar como leído",
+    "emptyTrash": "Vaciar la papelera",
+    "emptyJunk": "Vaciar el correo no deseado",
+    "confirmEmpty": "¿Eliminar definitivamente todo lo que hay en esta carpeta?",
+    "confirmDeleteMany": "¿Eliminar definitivamente estos {count} mensajes?"
   },
   "mailAdmin": {
     "title": "Correo",

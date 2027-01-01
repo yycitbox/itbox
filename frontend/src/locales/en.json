@@ -1662,7 +1662,15 @@
     "fromComputer": "From this computer",
     "writeFirst": "Type your message first. AI can then fix, shorten or translate it.",
     "signature": "Signature",
-    "signatureHint": "Added under what you write from {address}."
+    "signatureHint": "Added under what you write from {address}.",
+    "selected": "{count} selected",
+    "selectAll": "Select all",
+    "select": "Select: {subject}",
+    "markRead": "Mark read",
+    "emptyTrash": "Empty Trash",
+    "emptyJunk": "Empty Junk",
+    "confirmEmpty": "Delete everything in this folder for good?",
+    "confirmDeleteMany": "Delete these {count} messages for good?"
   },
   "mailAdmin": {
     "title": "Email",

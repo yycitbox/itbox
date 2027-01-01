@@ -174,10 +174,7 @@ func appendMessage(c *imapclient.Client, folder string, flag imap.Flag, raw []by
 }
 
 func (a *App) dropDraft(ctx context.Context, draft stored) error {
-	if err := a.onServer(ctx, draft, true, func(c *imapclient.Client) error { return remove(c, draft.uid) }); err != nil {
-		return err
-	}
-	return a.gone(ctx, draft)
+	return a.take(ctx, []stored{draft}, remove)
 }
 
 func (a *App) send(r *http.Request, user string) (any, error) {
@@ -238,7 +235,7 @@ func (a *App) send(r *http.Request, user string) (any, error) {
 		}
 	}
 	if answered != nil {
-		if err := a.onServer(ctx, *answered, true, func(c *imapclient.Client) error { return store(c, answered.uid, true, imap.FlagAnswered) }); err == nil {
+		if err := a.onServer(ctx, *answered, true, func(c *imapclient.Client) error { return store(c, imap.UIDSetNum(answered.uid), true, imap.FlagAnswered) }); err == nil {
 			a.DB.Exec(ctx, `UPDATE mail_messages SET answered = true WHERE id = $1`, answered.ID)
 		}
 	}

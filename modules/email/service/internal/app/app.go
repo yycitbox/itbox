@@ -100,6 +100,8 @@ func (a *App) Handler() http.Handler {
 	emp("POST /messages/{id}/move", a.move)
 	emp("DELETE /messages/{id}", a.delete)
 	emp("POST /send", a.send)
+	emp("POST /messages/bulk", a.bulk)
+	emp("POST /accounts/{id}/folders/{folder}/empty", a.emptyFolder)
 
 	adm := func(pattern string, h func(*http.Request) (any, error)) {
 		method, path, _ := strings.Cut(pattern, " ")

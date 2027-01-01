@@ -264,12 +264,12 @@ func (a *App) file(r *http.Request, user string) (any, error) {
 	return download{full.Files[n].Name, full.Files[n].Data}, nil
 }
 
-func store(c *imapclient.Client, uid imap.UID, on bool, flag imap.Flag) error {
+func store(c *imapclient.Client, set imap.UIDSet, on bool, flag imap.Flag) error {
 	op := imap.StoreFlagsAdd
 	if !on {
 		op = imap.StoreFlagsDel
 	}
-	return c.Store(imap.UIDSetNum(uid), &imap.StoreFlags{Op: op, Silent: true, Flags: []imap.Flag{flag}}, nil).Close()
+	return c.Store(set, &imap.StoreFlags{Op: op, Silent: true, Flags: []imap.Flag{flag}}, nil).Close()
 }
 
 func (a *App) mark(r *http.Request, user string) (any, error) {
@@ -286,12 +286,12 @@ func (a *App) mark(r *http.Request, user string) (any, error) {
 	}
 	err = a.onServer(r.Context(), m, true, func(c *imapclient.Client) error {
 		if in.Seen != nil {
-			if err := store(c, m.uid, *in.Seen, imap.FlagSeen); err != nil {
+			if err := store(c, imap.UIDSetNum(m.uid), *in.Seen, imap.FlagSeen); err != nil {
 				return err
 			}
 		}
 		if in.Flagged != nil {
-			return store(c, m.uid, *in.Flagged, imap.FlagFlagged)
+			return store(c, imap.UIDSetNum(m.uid), *in.Flagged, imap.FlagFlagged)
 		}
 		return nil
 	})
@@ -302,13 +302,21 @@ func (a *App) mark(r *http.Request, user string) (any, error) {
 	return nil, err
 }
 
-// gone drops the local copy of a message that left its folder.
-func (a *App) gone(ctx context.Context, m stored) error {
-	if _, err := a.DB.Exec(ctx, `DELETE FROM mail_messages WHERE id = $1`, m.ID); err != nil {
+// take runs fn over messages of one folder that it moves or removes, and drops
+// the local copies.
+func (a *App) take(ctx context.Context, group []stored, fn func(*imapclient.Client, imap.UIDSet) error) error {
+	if err := a.onServer(ctx, group[0], true, func(c *imapclient.Client) error { return fn(c, uids(group)) }); err != nil {
 		return err
 	}
-	a.removeFiles(m.AccountID, []int64{m.ID})
-	a.kick(m.AccountID)
+	ids := make([]int64, len(group))
+	for i, m := range group {
+		ids[i] = m.ID
+	}
+	if _, err := a.DB.Exec(ctx, `DELETE FROM mail_messages WHERE id = ANY($1)`, ids); err != nil {
+		return err
+	}
+	a.removeFiles(group[0].AccountID, ids)
+	a.kick(group[0].AccountID)
 	return nil
 }
 
@@ -330,13 +338,10 @@ func (a *App) move(r *http.Request, user string) (any, error) {
 	if in.Folder == m.FolderID {
 		return nil, nil
 	}
-	if err := a.onServer(r.Context(), m, true, func(c *imapclient.Client) error {
-		_, err := c.Move(imap.UIDSetNum(m.uid), to).Wait()
+	return nil, a.take(r.Context(), []stored{m}, func(c *imapclient.Client, set imap.UIDSet) error {
+		_, err := c.Move(set, to).Wait()
 		return err
-	}); err != nil {
-		return nil, err
-	}
-	return nil, a.gone(r.Context(), m)
+	})
 }
 
 // folderFor is the account's folder with that role.
@@ -350,31 +355,27 @@ func (a *App) folderFor(ctx context.Context, accountID int64, role string) (stri
 }
 
 // remove deletes a message for good.
-func remove(c *imapclient.Client, uid imap.UID) error {
-	if err := store(c, uid, true, imap.FlagDeleted); err != nil {
+func remove(c *imapclient.Client, set imap.UIDSet) error {
+	if err := store(c, set, true, imap.FlagDeleted); err != nil {
 		return err
 	}
 	// Without UIDPLUS, expunging would also remove what others flagged; the
 	// message stays flagged as deleted, which mail apps hide.
 	if c.Caps().Has(imap.CapUIDPlus) || c.Caps().Has(imap.CapIMAP4rev2) {
-		return c.UIDExpunge(imap.UIDSetNum(uid)).Close()
+		return c.UIDExpunge(set).Close()
 	}
 	return nil
 }
 
-// delete moves to Trash; from Trash it deletes for good.
-func (a *App) delete(r *http.Request, user string) (any, error) {
-	m, err := a.ownedMessage(r, user)
+// bin moves messages of one folder to Trash; from Trash it deletes for good.
+func (a *App) bin(ctx context.Context, group []stored) error {
+	trash, err := a.folderFor(ctx, group[0].AccountID, "trash")
 	if err != nil {
-		return nil, err
+		return err
 	}
-	trash, err := a.folderFor(r.Context(), m.AccountID, "trash")
-	if err != nil {
-		return nil, err
-	}
-	if err := a.onServer(r.Context(), m, true, func(c *imapclient.Client) error {
-		if m.role == "trash" {
-			return remove(c, m.uid)
+	return a.take(ctx, group, func(c *imapclient.Client, set imap.UIDSet) error {
+		if group[0].role == "trash" {
+			return remove(c, set)
 		}
 		if trash == "" {
 			trash = "Trash"
@@ -382,10 +383,15 @@ func (a *App) delete(r *http.Request, user string) (any, error) {
 				return err
 			}
 		}
-		_, err := c.Move(imap.UIDSetNum(m.uid), trash).Wait()
+		_, err := c.Move(set, trash).Wait()
 		return err
-	}); err != nil {
+	})
+}
+
+func (a *App) delete(r *http.Request, user string) (any, error) {
+	m, err := a.ownedMessage(r, user)
+	if err != nil {
 		return nil, err
 	}
-	return nil, a.gone(r.Context(), m)
+	return nil, a.bin(r.Context(), []stored{m})
 }

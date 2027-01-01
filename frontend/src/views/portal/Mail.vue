@@ -216,6 +216,42 @@ async function saveSignature() {
   })
 }
 
+// The ticked messages. Only those still in the list count.
+const ticked = ref<number[]>([])
+const selected = computed(() => messages.value.filter((m) => ticked.value.includes(m.id)))
+const allTicked = computed(() => messages.value.length > 0 && selected.value.length === messages.value.length)
+const here = computed(() => (searched.value ? undefined : folders.value.find((f) => f.id === folderID.value)))
+watch([accountID, folderID, searched], () => (ticked.value = []))
+function tickAll(on: boolean) {
+  ticked.value = on ? messages.value.map((m) => m.id) : []
+}
+
+async function together(action: 'delete' | 'move' | 'read' | 'unread', folder?: number) {
+  const ids = selected.value.map((m) => m.id)
+  if (!ids.length || busy.value) return
+  if (action === 'delete' && here.value?.role === 'trash' && !confirm(t('mail.confirmDeleteMany', { count: ids.length }))) return
+  if (open.value && ids.includes(open.value.id) && (action === 'delete' || action === 'move')) open.value = null
+  busy.value = true
+  await attempt(async () => {
+    // The server takes 200 at a time.
+    for (let i = 0; i < ids.length; i += 200) {
+      await api.post('/portal/email/messages/bulk', { do: action, ids: ids.slice(i, i + 200), ...(folder ? { folder } : {}) })
+    }
+    ticked.value = []
+  })
+  await reload()
+  busy.value = false
+}
+async function emptyFolder() {
+  const f = here.value
+  if (!f || busy.value || !confirm(t('mail.confirmEmpty'))) return
+  busy.value = true
+  open.value = null
+  await attempt(() => api.post(`/portal/email/accounts/${accountID.value}/folders/${f.id}/empty`))
+  await reload()
+  busy.value = false
+}
+
 async function connect() {
   if (busy.value) return
   busy.value = true
@@ -346,11 +382,27 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
         </nav>
         <section class="list card" :aria-label="t('mail.messages')">
           <p v-if="!messages.length" class="pad dim">{{ searched ? t('mail.nothingFound') : t('mail.empty') }}</p>
-          <button v-for="m in messages" :key="m.id" type="button" class="row" :class="{ unread: !m.seen, on: open?.id === m.id }" @click="read(m)">
-            <span class="top"><bdi class="who">{{ inSent ? m.to : m.from_name || m.from_addr }}</bdi><span class="date">{{ formatDate(m.date) }}</span></span>
-            <bdi class="subject">{{ m.flagged ? '★ ' : '' }}{{ m.answered ? '↩ ' : '' }}{{ m.has_files ? '📎 ' : '' }}{{ m.subject || t('mail.noSubject') }}</bdi>
-            <bdi class="snippet">{{ m.snippet }}</bdi>
-          </button>
+          <div v-if="messages.length" class="selection">
+            <input type="checkbox" :checked="allTicked" :indeterminate="!allTicked && selected.length > 0" :aria-label="t('mail.selectAll')" :title="t('mail.selectAll')" @change="tickAll(($event.target as HTMLInputElement).checked)" />
+            <template v-if="selected.length">
+              <span>{{ t('mail.selected', { count: selected.length }) }}</span>
+              <button type="button" class="secondary" :disabled="busy" @click="together('delete')">{{ t('mail.delete') }}</button>
+              <button type="button" class="secondary" :disabled="busy" @click="together('read')">{{ t('mail.markRead') }}</button>
+              <button type="button" class="secondary" :disabled="busy" @click="together('unread')">{{ t('mail.markUnread') }}</button>
+              <DropMenu :label="t('mail.moveTo')">
+                <button v-for="f in folders.filter((f) => f.id !== here?.id)" :key="f.id" type="button" :disabled="busy" @click="together('move', f.id)">{{ folderName(f) }}</button>
+              </DropMenu>
+            </template>
+            <button v-else-if="here && (here.role === 'trash' || here.role === 'junk')" type="button" class="secondary" :disabled="busy" @click="emptyFolder">{{ here.role === 'trash' ? t('mail.emptyTrash') : t('mail.emptyJunk') }}</button>
+          </div>
+          <div v-for="m in messages" :key="m.id" class="item" :class="{ on: open?.id === m.id }">
+            <input v-model="ticked" type="checkbox" :value="m.id" :aria-label="t('mail.select', { subject: m.subject || t('mail.noSubject') })" />
+            <button type="button" class="row" :class="{ unread: !m.seen }" @click="read(m)">
+              <span class="top"><bdi class="who">{{ inSent ? m.to : m.from_name || m.from_addr }}</bdi><span class="date">{{ formatDate(m.date) }}</span></span>
+              <bdi class="subject">{{ m.flagged ? '★ ' : '' }}{{ m.answered ? '↩ ' : '' }}{{ m.has_files ? '📎 ' : '' }}{{ m.subject || t('mail.noSubject') }}</bdi>
+              <bdi class="snippet">{{ m.snippet }}</bdi>
+            </button>
+          </div>
           <button v-if="more" type="button" class="secondary older" @click="attempt(older)">{{ t('mail.older') }}</button>
         </section>
         <div class="reader">
@@ -381,8 +433,14 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
 .folders button.on { background: var(--accent-soft); }
 .count { font-weight: 700; }
 .list { max-height: 75vh; overflow: auto; }
-.row { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: start; background: transparent; color: var(--text); border-radius: 0; border-bottom: 1px solid var(--border); font-weight: 400; min-width: 0; }
-.row:hover:not(:disabled), .row.on { background: var(--surface-hover); }
+.selection { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); z-index: 1; font-size: 0.82rem; }
+.selection :deep(> button), .selection :deep(.drop > button) { font-size: 0.8rem; padding: 0.25rem 0.5rem; min-height: 1.9rem; }
+.item { display: flex; align-items: stretch; border-bottom: 1px solid var(--border); }
+.item > input, .selection > input { width: auto; margin: 0; flex-shrink: 0; }
+.item > input { align-self: center; margin-inline-start: 0.6rem; }
+.item:hover, .item.on { background: var(--surface-hover); }
+.row { display: flex; flex-direction: column; gap: 2px; flex: 1; text-align: start; background: transparent; color: var(--text); border-radius: 0; font-weight: 400; min-width: 0; }
+.row:hover:not(:disabled) { background: transparent; }
 .row.unread .who, .row.unread .subject { font-weight: 700; }
 .top { display: flex; justify-content: space-between; gap: 0.5rem; }
 .who, .subject, .snippet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -1662,7 +1662,15 @@
     "fromComputer": "از این رایانه",
     "writeFirst": "اول پیام خود را بنویسید. سپس هوش مصنوعی می‌تواند آن را اصلاح، کوتاه یا ترجمه کند.",
     "signature": "امضا",
-    "signatureHint": "زیر نامه‌هایی که از {address} می‌نویسید اضافه می‌شود."
+    "signatureHint": "زیر نامه‌هایی که از {address} می‌نویسید اضافه می‌شود.",
+    "selected": "{count} انتخاب شده",
+    "selectAll": "انتخاب همه",
+    "select": "انتخاب: {subject}",
+    "markRead": "علامت خوانده‌شده",
+    "emptyTrash": "خالی کردن سطل زباله",
+    "emptyJunk": "خالی کردن هرزنامه‌ها",
+    "confirmEmpty": "همه چیز در این پوشه برای همیشه حذف شود؟",
+    "confirmDeleteMany": "این {count} پیام برای همیشه حذف شوند؟"
   },
   "mailAdmin": {
     "title": "ایمیل",

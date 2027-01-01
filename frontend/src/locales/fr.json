@@ -1662,7 +1662,15 @@
     "fromComputer": "Depuis cet ordinateur",
     "writeFirst": "Écrivez d'abord votre message. L'IA peut ensuite le corriger, le raccourcir ou le traduire.",
     "signature": "Signature",
-    "signatureHint": "Ajoutée sous ce que vous écrivez depuis {address}."
+    "signatureHint": "Ajoutée sous ce que vous écrivez depuis {address}.",
+    "selected": "{count} sélectionnés",
+    "selectAll": "Tout sélectionner",
+    "select": "Sélectionner : {subject}",
+    "markRead": "Marquer comme lu",
+    "emptyTrash": "Vider la corbeille",
+    "emptyJunk": "Vider les indésirables",
+    "confirmEmpty": "Supprimer définitivement tout le contenu de ce dossier ?",
+    "confirmDeleteMany": "Supprimer définitivement ces {count} messages ?"
   },
   "mailAdmin": {
     "title": "E-mail",
