@@ -110,10 +110,11 @@ function fresh() {
 
 async function openChat(id: number) {
   // Clicking the chat on screen must not cut off its answer.
-  if (id === chats.current && turns.value.length) {
+  // One with a new answer is read again, unless an answer is still coming.
+  const unseen = chats.list.find((c) => c.id === id)?.unseen
+  if (id === chats.current && turns.value.length && (busy.value || !unseen)) {
     listOpen.value = false
     showJobs.value = false
-    chats.seen(id)
     return
   }
   leave()
@@ -225,16 +226,29 @@ watch(question, grow)
 
 // While a job is waiting, look now and then for its answer.
 let looking: ReturnType<typeof setInterval> | undefined
+// The chat whose new answer was fetched but could not be shown yet.
+let missed = 0
+const onScreen = () => chats.list.find((c) => c.id === chats.current)
+// A card that still has something typed or chosen in it: saved ones have no
+// request left.
+const filling = () => turns.value.some((x) => x.job || ((x.contact || x.plan) && !x.closed && x.request !== undefined))
 async function lookForResults() {
-  if (!jobs.list.some(active)) return
+  const behind = () => onScreen()?.unseen || (!!missed && missed === chats.current)
+  if (!jobs.list.some(active) && !behind()) return
   await Promise.all([chats.refresh(), jobs.load()])
-  const open = chats.list.find((c) => c.id === chats.current)
+  const open = onScreen()
   // The open chat shows its new answer, unless a card in it is being filled in.
-  if (!open?.unseen || busy.value || turns.value.some((x) => (x.contact || x.plan || x.job) && !x.closed && !x.scheduled)) return
+  if (!open || !behind() || busy.value || filling()) return
   const mine = shown
   try {
     const found = await chats.open(open.id)
-    if (mine !== shown || busy.value) return
+    if (mine !== shown) return
+    // Fetching marked it read, so it is remembered here.
+    if (busy.value || filling()) {
+      missed = open.id
+      return
+    }
+    missed = 0
     chats.seen(open.id)
     turns.value = found.messages.map(turnFrom)
     scroll()

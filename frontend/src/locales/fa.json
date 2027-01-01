@@ -1946,6 +1946,7 @@
       "document_big": "خوانده نشد، خیلی بزرگ است: {name}.",
       "document_scan": "خوانده نشد، متنی ندارد (شاید اسکن باشد): {name}.",
       "document_damaged": "خوانده نشد، خراب یا قفل است: {name}.",
+      "document_unread": "خوانده نشد، مدل نتوانست آن را خلاصه کند: {name}.",
       "document_more": "{count} فایل دیگر خوانده نشد.",
       "no_documents": "هیچ سندی پیدا نشد."
     },

@@ -98,11 +98,15 @@ func (s Store) OfChat(ctx context.Context, owner string, chat int64) ([]Job, err
 	return s.many(ctx, `SELECT `+columns+` FROM ai_jobs WHERE owner = $1 AND chat_id = $2`, owner, chat)
 }
 
-// TakeDue takes the job that has waited longest, if one is due.
-func (s Store) TakeDue(ctx context.Context, now time.Time) (Job, bool, error) {
+// TakeDue takes the job that has waited longest, if one is due, passing over
+// those in skip.
+func (s Store) TakeDue(ctx context.Context, now time.Time, skip []int64) (Job, bool, error) {
+	if skip == nil {
+		skip = []int64{} // NULL would match nothing
+	}
 	j, err := scan(s.DB.QueryRow(ctx, `UPDATE ai_jobs SET state = 'working', passed = false WHERE id = (
-			SELECT id FROM ai_jobs WHERE state = 'waiting' AND next_run <= $1 ORDER BY next_run, id LIMIT 1
-		) AND state = 'waiting' RETURNING `+columns, now))
+			SELECT id FROM ai_jobs WHERE state = 'waiting' AND next_run <= $1 AND NOT (id = ANY($2)) ORDER BY next_run, id LIMIT 1
+		) AND state = 'waiting' RETURNING `+columns, now, skip))
 	if errors.Is(err, chats.ErrNotFound) {
 		return j, false, nil
 	}

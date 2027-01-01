@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -136,6 +137,19 @@ func TestEachFileIsDigestedOnItsOwn(t *testing.T) {
 func TestNamedDocument(t *testing.T) {
 	s, _ := drive(t, file("alice/contract.txt", "Ninety days.", 40*24*time.Hour), file("alice/other.txt", "No.", 0))
 	if codes, _ := read(t, s, map[string]string{"name": "contract"}); codes != "document:contract.txt" {
+		t.Fatal(codes)
+	}
+}
+
+func TestOneUnreadableFileDoesNotLoseTheRest(t *testing.T) {
+	s, _ := drive(t, file("alice/a.txt", "First.", 0), file("alice/b.txt", "Second.", 0))
+	s.Digest = func(_ context.Context, name, text string) (string, error) {
+		if name == "a.txt" {
+			return "", errors.New("the model returned nothing")
+		}
+		return text, nil
+	}
+	if codes, _ := read(t, s, nil); codes != "document_unread:a.txt document:b.txt" {
 		t.Fatal(codes)
 	}
 }

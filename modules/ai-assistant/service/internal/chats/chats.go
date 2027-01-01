@@ -189,6 +189,18 @@ func (s Store) List(ctx context.Context, owner string, offset int) ([]Chat, bool
 }
 
 func (s Store) Get(ctx context.Context, owner string, chat int64) (Chat, []Message, error) {
+	c, all, err := s.Read(ctx, owner, chat)
+	if err == nil && c.Unseen {
+		if _, err = s.DB.Exec(ctx, `UPDATE ai_chats SET unseen = false WHERE id = $1`, c.ID); err == nil {
+			c.Unseen = false
+		}
+	}
+	return c, all, err
+}
+
+// Read is Get for the assistant's own use: a new answer stays marked, as the
+// person has not been shown it.
+func (s Store) Read(ctx context.Context, owner string, chat int64) (Chat, []Message, error) {
 	var c Chat
 	err := s.DB.QueryRow(ctx, `SELECT `+chatColumns+` FROM ai_chats WHERE id = $1 AND owner = $2`, chat, owner).
 		Scan(&c.ID, &c.Title, &c.File, &c.Updated, &c.Unseen)
@@ -197,12 +209,6 @@ func (s Store) Get(ctx context.Context, owner string, chat int64) (Chat, []Messa
 	}
 	if err != nil {
 		return c, nil, err
-	}
-	if c.Unseen {
-		if _, err := s.DB.Exec(ctx, `UPDATE ai_chats SET unseen = false WHERE id = $1`, c.ID); err != nil {
-			return c, nil, err
-		}
-		c.Unseen = false
 	}
 	all, err := messages(ctx, s.DB, c.ID, 0)
 	return c, all, err

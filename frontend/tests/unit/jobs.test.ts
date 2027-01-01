@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { api, ApiError } from '../../src/api/client'
+import ContactCard from '../../src/components/ContactCard.vue'
 import Assistant from '../../src/views/portal/Assistant.vue'
 
 afterEach(() => {
@@ -12,12 +13,13 @@ afterEach(() => {
 const global = { stubs: { RouterLink: RouterLinkStub }, plugins: [createPinia()] }
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
-interface Served { think?: boolean; chats?: object[]; jobs?: object[] }
+interface Served { think?: boolean; chats?: object[]; jobs?: object[]; messages?: object[] }
 function serve(served: Served = {}) {
   return vi.spyOn(api, 'get').mockImplementation(async (path: string) => {
     if (path.startsWith('/portal/ai/chats?')) return { chats: served.chats ?? [], more: false }
     if (path === '/portal/ai/jobs') return { jobs: served.jobs ?? [] }
-    if (path.startsWith('/portal/ai/chats/')) return { chat: { id: 7, title: 'x', updated: '' }, messages: [] }
+    if (path.startsWith('/portal/ai/chats/')) return { chat: { id: 7, title: 'x', updated: '' }, messages: served.messages ?? [] }
+    if (path.startsWith('/portal/contacts')) return { contacts: [] }
     return { ready: true, think: served.think ?? true }
   })
 }
@@ -143,4 +145,44 @@ it('lists jobs, and stops or deletes them', async () => {
   await w.findAll('.job-row')[1].findAll('button').find((b) => b.text() === 'Delete')!.trigger('click')
   await flushPromises()
   expect(del.mock.calls[0][0]).toBe('/portal/ai/jobs/4')
+})
+
+const saved = (id: number, answer: string, detail = {}) => ({ id, question: 'q' + id, answer, detail, state: 'done', created: '' })
+const ran = saved(2, 'The job answer.', { job: { run_at: job.run_at } })
+const chat = (unseen: boolean) => ({ id: 7, title: 'x', updated: new Date().toISOString(), unseen })
+const waiting = { id: 3, chat: 7, task: 't', next_run: job.run_at, daily: false, state: 'waiting' }
+
+// A chat 7 on screen with a contact card in it, and a job waiting.
+async function withCard() {
+  vi.useFakeTimers()
+  const served: Served = { jobs: [waiting], chats: [chat(false)], messages: [] }
+  vi.spyOn(api, 'stream').mockImplementation(async (_p, _b, onEvent) => {
+    const emit = onEvent as (e: object) => void
+    emit({ type: 'chat', chat: 7, title: 'x' })
+    emit({ type: 'offer', contact: { name: 'Bob' }, request: 'add Bob' })
+    emit({ type: 'done' })
+  })
+  const w = await page(served)
+  await ask(w, 'add Bob')
+  served.messages = [saved(1, 'Earlier.'), ran]
+  served.chats = [chat(true)]
+  return { w, served }
+}
+
+it('shows the answer after a card in the chat was saved', async () => {
+  const { w } = await withCard()
+  w.findComponent(ContactCard).vm.$emit('saved')
+  await vi.advanceTimersByTimeAsync(31_000)
+  expect(w.text()).toContain('The job answer.')
+  w.unmount()
+})
+
+it('keeps a card being filled in, and shows the answer when the chat is clicked', async () => {
+  const { w } = await withCard()
+  await vi.advanceTimersByTimeAsync(31_000)
+  expect(w.text()).not.toContain('The job answer.')
+  await w.get('button.open').trigger('click')
+  await flushPromises()
+  expect(w.text()).toContain('The job answer.')
+  w.unmount()
 })

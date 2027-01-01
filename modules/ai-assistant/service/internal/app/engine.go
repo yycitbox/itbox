@@ -157,6 +157,9 @@ func (a *App) generate(ctx context.Context, tag string, messages []message, maxT
 
 // generateAs can hold the answer to a JSON schema.
 func (a *App) generateAs(ctx context.Context, tag string, messages []message, maxTokens int, schema any) (string, error) {
+	if err := a.giveWay(ctx); err != nil {
+		return "", err
+	}
 	select {
 	case a.turn <- struct{}{}:
 		defer func() { <-a.turn }()

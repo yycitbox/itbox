@@ -31,6 +31,15 @@ func TestReadJob(t *testing.T) {
 		{"summarize the documents I changed today", "", "", false},
 		{"find the contract from 2027-01-01", "", "", false},
 		{"", "", "", false},
+		{"please check my calendar at 5pm", "please check my calendar", "2027-01-04 17:00", false},
+		{"Can you summarize my tasks at 5pm?", "Can you summarize my tasks?", "2027-01-04 17:00", false},
+		{"I have a review with Sara tomorrow at 2pm", "", "", false},
+		{"meeting with Bob tomorrow at 3pm to review the budget", "", "", false},
+		{"can you remind me to check the report at 5pm", "", "", false},
+		{"new task: prepare the report by friday 5pm", "", "", false},
+		{"check if I am free tomorrow at 3pm", "", "", false},
+		{"find the email Sara sent at 5pm", "", "", false},
+		{"summarize what I did at 9am", "", "", false},
 	} {
 		task, at, daily, ok := readJob(c.text, now)
 		got := ""
@@ -51,6 +60,7 @@ type platformJobs struct {
 	refuse  int // the status to answer a pass with, if not 200
 	next    *time.Time
 	passes  int
+	early   string   // a grant that is not due yet
 	cookies []string // of every request for a page
 }
 
@@ -72,6 +82,8 @@ func jobbed(t *testing.T) (*fixture, *platformJobs, *fakeplatform.State) {
 		case r.URL.Path == "/api/internal/jobs/grants":
 			p.made = append(p.made, session)
 			fmt.Fprintf(w, `{"grant":%d,"secret":"s%d"}`, len(p.made), len(p.made))
+		case p.early != "" && r.URL.Path == "/api/internal/jobs/grants/"+p.early+"/pass":
+			w.WriteHeader(http.StatusTooEarly)
 		case strings.HasSuffix(r.URL.Path, "/pass"):
 			if p.refuse != 0 {
 				w.WriteHeader(p.refuse)

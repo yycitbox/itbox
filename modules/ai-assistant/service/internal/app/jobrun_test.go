@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -237,5 +239,79 @@ func TestAJobAboutDocumentsReadsThem(t *testing.T) {
 	detail, _ := json.Marshal(all[len(all)-1].(map[string]any)["detail"])
 	if !strings.Contains(string(detail), `"tool":"documents"`) {
 		t.Fatal(string(detail))
+	}
+}
+
+func TestAPersonGoesBeforeARunningJob(t *testing.T) {
+	f, _, _ := jobbed(t)
+	f.due(t, "summarize my tasks", false)
+	f.replies = works()
+	var calls atomic.Int32
+	asked, release := make(chan struct{}), make(chan struct{})
+	free := sync.OnceFunc(func() { close(release) })
+	t.Cleanup(free)
+	f.before = func(r *http.Request, _ string) {
+		if calls.Add(1) == 1 {
+			close(asked)
+			<-release
+		}
+	}
+	ran := make(chan bool)
+	go func() { ran <- f.a.runNext(context.Background()) }()
+	<-asked
+	if len(f.a.one) != 0 {
+		t.Fatal("a job holds the turn of people's look-throughs")
+	}
+	f.a.enter("staff:ben")
+	free()
+	time.Sleep(700 * time.Millisecond)
+	if n := calls.Load(); n != 1 {
+		t.Fatal("the job asked the model while a person waited:", n)
+	}
+	f.a.leave("staff:ben")
+	select {
+	case <-ran:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the job did not go on")
+	}
+	if got := f.job(t); got["state"] != "done" {
+		t.Fatal(got)
+	}
+}
+
+func TestAJobNotYetDueDoesNotBlockOthers(t *testing.T) {
+	f, p, _ := jobbed(t)
+	f.due(t, "summarize my tasks", false)
+	f.due(t, "list my tasks", false)
+	p.early = "1"
+	f.replies = works()
+	f.a.runNext(t.Context())
+	if !f.a.runNext(t.Context()) {
+		t.Fatal("the second job is stuck behind the first")
+	}
+}
+
+func TestAJobLeftWorkingIsPutRight(t *testing.T) {
+	f, _, _ := jobbed(t)
+	f.due(t, "summarize my tasks", false)
+	if _, err := f.a.DB.Exec(t.Context(), `UPDATE ai_jobs SET state = 'working', passed = true`); err != nil {
+		t.Fatal(err)
+	}
+	f.a.runNext(t.Context())
+	if got := f.job(t); got["state"] != "error" || got["error"] != "interrupted" {
+		t.Fatal(got)
+	}
+}
+
+func TestAskingDoesNotMarkTheAnswerSeen(t *testing.T) {
+	f, _, _ := jobbed(t)
+	_, chat := f.due(t, "summarize my tasks", false)
+	f.replies = works()
+	f.a.runNext(t.Context())
+	f.replies = works()
+	f.do("POST", "/api/portal/ai/think", "staff", fmt.Sprintf(`{"question":"list my tasks","chat":%v}`, chat))
+	_, out := f.do("GET", "/api/portal/ai/chats", "staff", "")
+	if out["chats"].([]any)[0].(map[string]any)["unseen"] != true {
+		t.Fatal("the new answer was marked seen without being shown")
 	}
 }

@@ -126,7 +126,12 @@ func runDocuments(ctx context.Context, c *call) error {
 		// A file at a time, so that each gets the model's attention.
 		if c.s.Digest != nil {
 			if text, err = c.s.Digest(ctx, name, text); err != nil {
-				return err
+				if ctx.Err() != nil {
+					return err
+				}
+				// The others are still worth reading.
+				skip("document_unread", name)
+				continue
 			}
 		} else if r := []rune(text); len(r) > doctext.Budget/maxDocuments {
 			text, code = string(r[:doctext.Budget/maxDocuments]), "document_part"

@@ -1946,6 +1946,7 @@
       "document_big": "Not read, too big: {name}.",
       "document_scan": "Not read, it has no text (it may be a scan): {name}.",
       "document_damaged": "Not read, damaged or locked: {name}.",
+      "document_unread": "Not read, the model could not sum it up: {name}.",
       "document_more": "{count} more files were not read.",
       "no_documents": "No document matches."
     },

@@ -44,6 +44,8 @@ type App struct {
 	stopRun context.CancelFunc
 	// JobLimit is how long one run may take; zero means the usual.
 	JobLimit time.Duration
+	JobRetry time.Duration       // jobRetry unless set
+	held     map[int64]time.Time // jobs set aside, under mu
 }
 
 // New makes an App; the caller fills in the addresses.

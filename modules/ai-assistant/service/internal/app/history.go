@@ -39,7 +39,7 @@ func (a *App) earlier(w http.ResponseWriter, r *http.Request, owner string, chat
 	if chat == 0 {
 		return chats.Chat{}, nil, true
 	}
-	c, messages, err := a.Chats.Get(r.Context(), owner, chat)
+	c, messages, err := a.Chats.Read(r.Context(), owner, chat)
 	if errors.Is(err, chats.ErrNotFound) {
 		problem(w, http.StatusNotFound, "no_chat")
 		return c, nil, false

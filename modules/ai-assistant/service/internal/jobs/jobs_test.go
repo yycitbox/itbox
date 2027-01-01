@@ -94,12 +94,12 @@ func TestTakeDueTakesTheOldestOnce(t *testing.T) {
 	late := add(t, s, c, "staff:ann", -time.Hour, false)
 	later := add(t, s, c, "staff:ann", -time.Minute, false)
 	for _, want := range []Job{late, later} {
-		got, ok, err := s.TakeDue(t.Context(), time.Now())
+		got, ok, err := s.TakeDue(t.Context(), time.Now(), nil)
 		if err != nil || !ok || got.ID != want.ID || got.State != Working || got.Secret != "s" || got.Grant != 7 {
 			t.Fatal(got, ok, err)
 		}
 	}
-	if _, ok, err := s.TakeDue(t.Context(), time.Now()); ok || err != nil {
+	if _, ok, err := s.TakeDue(t.Context(), time.Now(), nil); ok || err != nil {
 		t.Fatal(ok, err)
 	}
 }
@@ -107,7 +107,7 @@ func TestTakeDueTakesTheOldestOnce(t *testing.T) {
 func TestFinishAndDaily(t *testing.T) {
 	s, c := stores(t)
 	add(t, s, c, "staff:ann", -time.Minute, true)
-	j, _, _ := s.TakeDue(t.Context(), time.Now())
+	j, _, _ := s.TakeDue(t.Context(), time.Now(), nil)
 	next := time.Now().Add(24 * time.Hour)
 	if err := s.Passed(t.Context(), j.ID, &next); err != nil {
 		t.Fatal(err)
@@ -120,7 +120,7 @@ func TestFinishAndDaily(t *testing.T) {
 	}
 	// Refused for good: a daily job ends too.
 	s.DB.Exec(t.Context(), `UPDATE ai_jobs SET next_run = now()`)
-	j, _, _ = s.TakeDue(t.Context(), time.Now())
+	j, _, _ = s.TakeDue(t.Context(), time.Now(), nil)
 	s.Finish(t.Context(), j.ID, "no_access", false)
 	if got := one(t, s, "staff:ann"); got.State != Failed {
 		t.Fatal(got)
@@ -169,7 +169,7 @@ func TestRecoverAfterARestart(t *testing.T) {
 	used := add(t, s, c, "staff:used", -time.Minute, false)
 	daily := add(t, s, c, "staff:daily", -time.Minute, true)
 	for range 3 {
-		s.TakeDue(t.Context(), time.Now())
+		s.TakeDue(t.Context(), time.Now(), nil)
 	}
 	s.Passed(t.Context(), used.ID, nil)
 	s.Passed(t.Context(), daily.ID, new(time.Now().Add(time.Hour)))

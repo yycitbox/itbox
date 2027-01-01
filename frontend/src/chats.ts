@@ -62,7 +62,8 @@ export function useChats(base: '/portal/ai/chats' | '/ai/chats') {
     // A question was saved: its chat is the open one, and the last used.
     started(id: number, title: string) {
       chats.current = id
-      chats.list = [{ id, title, updated: new Date().toISOString() }, ...chats.list.filter((c) => c.id !== id)]
+      const unseen = chats.list.find((c) => c.id === id)?.unseen
+      chats.list = [{ id, title, updated: new Date().toISOString(), unseen }, ...chats.list.filter((c) => c.id !== id)]
     },
     fresh() {
       chats.current = 0

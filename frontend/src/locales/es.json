@@ -1946,6 +1946,7 @@
       "document_big": "No leído, demasiado grande: {name}.",
       "document_scan": "No leído, no tiene texto (puede ser un escaneo): {name}.",
       "document_damaged": "No leído, dañado o con contraseña: {name}.",
+      "document_unread": "No leído, el modelo no pudo resumirlo: {name}.",
       "document_more": "{count} archivos más no se leyeron.",
       "no_documents": "Ningún documento coincide."
     },

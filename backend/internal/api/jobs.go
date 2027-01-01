@@ -18,8 +18,11 @@ import (
 // service on the internal network; nginx hides /api/internal/ from outside.
 
 func (s *Server) jobStore() jobpass.Store {
-	return jobpass.Store{DB: s.DB, May: func(ctx context.Context, username string) bool {
-		return s.Access == nil || s.mayUse(ctx, username, "ai-assistant")
+	return jobpass.Store{DB: s.DB, May: func(ctx context.Context, username string) (bool, error) {
+		if s.Access == nil {
+			return true, nil
+		}
+		return s.Access.Allowed(ctx, username, "ai-assistant")
 	}}
 }
 

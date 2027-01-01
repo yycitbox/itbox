@@ -51,7 +51,7 @@ func Next(due, now time.Time, zone string, daily bool) (time.Time, bool) {
 // assistant.
 type Store struct {
 	DB  *pgxpool.Pool
-	May func(ctx context.Context, username string) bool
+	May func(ctx context.Context, username string) (bool, error)
 }
 
 func hashed(secret string) string {
@@ -119,6 +119,11 @@ func (s Store) Exchange(ctx context.Context, id int64, secret string) (Pass, err
 		err := tx.QueryRow(ctx, `SELECT username, next_run, zone, daily FROM job_grants g WHERE id = $1 AND secret_hash = $2
 			AND NOT EXISTS (SELECT FROM disabled_users d WHERE lower(d.username) = g.username) FOR UPDATE`,
 			id, hashed(secret)).Scan(&out.Username, &due, &zone, &daily)
+		allowed := false
+		var asking error
+		if err == nil && due != nil {
+			allowed, asking = s.May(ctx, out.Username)
+		}
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
 			return ErrUnknown
@@ -126,7 +131,9 @@ func (s Store) Exchange(ctx context.Context, id int64, secret string) (Pass, err
 			return err
 		case due == nil:
 			return ErrUnknown // used
-		case !s.May(ctx, out.Username):
+		case !allowed && asking != nil:
+			return asking // not a refusal: the grant stays
+		case !allowed:
 			return ErrRefused
 		case due.After(time.Now()):
 			return ErrEarly

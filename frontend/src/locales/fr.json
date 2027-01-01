@@ -1946,6 +1946,7 @@
       "document_big": "Non lu, trop volumineux : {name}.",
       "document_scan": "Non lu, il n'a pas de texte (c'est peut-être un scan) : {name}.",
       "document_damaged": "Non lu, abîmé ou protégé : {name}.",
+      "document_unread": "Non lu, le modèle n'a pas pu le résumer : {name}.",
       "document_more": "{count} autres fichiers n'ont pas été lus.",
       "no_documents": "Aucun document ne correspond."
     },

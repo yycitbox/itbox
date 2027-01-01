@@ -20,6 +20,7 @@ import (
 const (
 	jobLimit = 30 * time.Minute // one run, unless App.JobLimit says otherwise
 	jobLook  = 5 * time.Second  // how often the queue is looked at
+	jobRetry = time.Minute      // before a job that got no pass is tried again
 )
 
 // kickJobs has the queue looked at now.
@@ -53,6 +54,52 @@ func (a *App) RunJobs(ctx context.Context) {
 	}
 }
 
+// jobRun marks the context of a job's run.
+type jobRun struct{}
+
+// giveWay holds a job's next question to the model while a person has one in.
+func (a *App) giveWay(ctx context.Context) error {
+	if ctx.Value(jobRun{}) == nil {
+		return nil
+	}
+	for a.someoneWaiting() {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+	return nil
+}
+
+// holdJob sets a job aside for a while, so that those behind it can run.
+func (a *App) holdJob(id int64) {
+	retry := a.JobRetry
+	if retry == 0 {
+		retry = jobRetry
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.held == nil {
+		a.held = map[int64]time.Time{}
+	}
+	a.held[id] = time.Now().Add(retry)
+}
+
+func (a *App) heldJobs() []int64 {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	ids := []int64{}
+	for id, until := range a.held {
+		if time.Now().After(until) {
+			delete(a.held, id)
+		} else {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
 // someoneWaiting says whether a person has a question in: they go first.
 func (a *App) someoneWaiting() bool {
 	a.mu.Lock()
@@ -70,13 +117,13 @@ func (a *App) runNext(ctx context.Context) bool {
 	if err != nil {
 		return false
 	}
-	select {
-	case a.one <- struct{}{}:
-	default:
+	// One job runs at a time, so one still marked as working was left by a
+	// fault, such as the database going away in the middle of it.
+	if err := a.Jobs.Recover(ctx); err != nil {
+		log.Printf("jobs: recover: %v", err)
 		return false
 	}
-	defer func() { <-a.one }()
-	j, ok, err := a.Jobs.TakeDue(ctx, time.Now())
+	j, ok, err := a.Jobs.TakeDue(ctx, time.Now(), a.heldJobs())
 	if err != nil {
 		log.Printf("jobs: take: %v", err)
 	}
@@ -88,7 +135,7 @@ func (a *App) runNext(ctx context.Context) bool {
 	if limit == 0 {
 		limit = jobLimit
 	}
-	run, stop := context.WithTimeout(ctx, limit)
+	run, stop := context.WithTimeout(context.WithValue(ctx, jobRun{}, true), limit)
 	defer stop()
 	a.mu.Lock()
 	a.running, a.stopRun = j.ID, stop
@@ -128,6 +175,7 @@ func (a *App) runNext(ctx context.Context) bool {
 	case err != nil || status != http.StatusOK:
 		// The platform is away, or says not yet: try again shortly.
 		log.Printf("jobs: pass: %d %v", status, err)
+		a.holdJob(j.ID)
 		if err := a.Jobs.Back(context.WithoutCancel(ctx), j.ID); err != nil {
 			log.Printf("jobs: %v", err)
 		}
