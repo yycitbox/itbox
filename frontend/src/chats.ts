@@ -21,6 +21,21 @@ export interface SavedDetail {
 export interface SavedMessage { id: number; question: string; answer: string; detail: SavedDetail; state: 'working' | 'done' | 'stopped' | 'error'; created: string }
 
 export function useChats(base: '/portal/ai/chats' | '/ai/chats') {
+  // For each list on its way, the chats read since it was asked for: its answer
+  // is older than that and must not bring their dot back.
+  const asked = new Set<Set<number>>()
+  async function list(offset: number) {
+    const read = new Set<number>()
+    asked.add(read)
+    try {
+      const res = await api.get<{ chats: Chat[]; more: boolean }>(`${base}?offset=${offset}`)
+      const found = (res.chats ?? []).map((c) => (read.has(c.id) ? { ...c, unseen: false } : c))
+      return { found, more: !!res.more }
+    } finally {
+      asked.delete(read)
+    }
+  }
+
   const chats = reactive({
     list: [] as Chat[],
     more: false,
@@ -34,10 +49,9 @@ export function useChats(base: '/portal/ai/chats' | '/ai/chats') {
     },
     async page(offset: number) {
       try {
-        const res = await api.get<{ chats: Chat[]; more: boolean }>(`${base}?offset=${offset}`)
-        const found = res.chats ?? []
+        const { found, more } = await list(offset)
         chats.list = offset ? [...chats.list, ...found.filter((c) => !chats.list.some((x) => x.id === c.id))] : found
-        chats.more = !!res.more
+        chats.more = more
       } catch {
         // Without the list the assistant still answers.
       }
@@ -45,14 +59,14 @@ export function useChats(base: '/portal/ai/chats' | '/ai/chats') {
     // The newest page again, keeping what older pages brought.
     async refresh() {
       try {
-        const res = await api.get<{ chats: Chat[] }>(`${base}?offset=0`)
-        const found = res.chats ?? []
+        const { found } = await list(0)
         chats.list = [...found, ...chats.list.filter((c) => !found.some((x) => x.id === c.id))]
       } catch {
         // The next look tries again.
       }
     },
     seen(id: number) {
+      for (const read of asked) read.add(id)
       const chat = chats.list.find((c) => c.id === id)
       if (chat) chat.unseen = false
     },
