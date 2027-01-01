@@ -1677,7 +1677,10 @@
     "bullets": "Lista con viñetas",
     "numbers": "Lista numerada",
     "link": "Enlace",
-    "below": "Firma y mensaje citado"
+    "below": "Firma y mensaje citado",
+    "shared": "compartido",
+    "sharedProblem": "No se puede acceder a este buzón compartido. Pide al administrador que vuelva a escribir su contraseña.",
+    "answeredBy": "Respondido por {name}"
   },
   "mailAdmin": {
     "title": "Correo",
@@ -1738,7 +1741,14 @@
     "needsPassword": "Necesita la contraseña de nuevo",
     "copying": "Copiando…",
     "unlink": "Desconectar",
-    "confirmUnlink": "¿Desconectar {address} de {name}? Se elimina la copia de este servidor; el correo permanece en el proveedor."
+    "confirmUnlink": "¿Desconectar {address} de {name}? Se elimina la copia de este servidor; el correo permanece en el proveedor.",
+    "shared": "Buzones compartidos",
+    "sharedHint": "Un buzón como ventas{'@'} o info{'@'} que varias personas leen y responden. Ven quién respondió cada mensaje, y nunca la contraseña.",
+    "sharedName": "Nombre que se ve",
+    "members": "Quién lo usa",
+    "addShared": "Añadir buzón compartido",
+    "change": "Cambiar",
+    "confirmShared": "¿Quitar {address} de OfficeMarmot? En el proveedor no se elimina nada."
   },
   "servers": {
     "title": "Servidores",

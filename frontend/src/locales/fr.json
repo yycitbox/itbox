@@ -1677,7 +1677,10 @@
     "bullets": "Liste à puces",
     "numbers": "Liste numérotée",
     "link": "Lien",
-    "below": "Signature et message cité"
+    "below": "Signature et message cité",
+    "shared": "partagée",
+    "sharedProblem": "Cette boîte partagée est inaccessible. Demandez à votre administrateur de saisir à nouveau son mot de passe.",
+    "answeredBy": "Répondu par {name}"
   },
   "mailAdmin": {
     "title": "E-mail",
@@ -1738,7 +1741,14 @@
     "needsPassword": "Mot de passe à ressaisir",
     "copying": "Copie en cours…",
     "unlink": "Déconnecter",
-    "confirmUnlink": "Déconnecter {address} de {name} ? La copie sur ce serveur est supprimée ; les e-mails restent chez le fournisseur."
+    "confirmUnlink": "Déconnecter {address} de {name} ? La copie sur ce serveur est supprimée ; les e-mails restent chez le fournisseur.",
+    "shared": "Boîtes partagées",
+    "sharedHint": "Une boîte comme ventes{'@'} ou info{'@'} que plusieurs personnes lisent et à laquelle elles répondent. Elles voient qui a répondu à chaque message, jamais le mot de passe.",
+    "sharedName": "Nom affiché",
+    "members": "Qui l’utilise",
+    "addShared": "Ajouter une boîte partagée",
+    "change": "Modifier",
+    "confirmShared": "Retirer {address} d’OfficeMarmot ? Rien n’est supprimé chez le fournisseur."
   },
   "servers": {
     "title": "Serveurs",

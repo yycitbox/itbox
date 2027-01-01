@@ -1677,7 +1677,10 @@
     "bullets": "Bulleted list",
     "numbers": "Numbered list",
     "link": "Link",
-    "below": "Signature and quoted message"
+    "below": "Signature and quoted message",
+    "shared": "shared",
+    "sharedProblem": "This shared mailbox can’t be reached. Ask your administrator to enter its password again.",
+    "answeredBy": "Answered by {name}"
   },
   "mailAdmin": {
     "title": "Email",
@@ -1738,7 +1741,14 @@
     "needsPassword": "Needs the password again",
     "copying": "Copying…",
     "unlink": "Disconnect",
-    "confirmUnlink": "Disconnect {address} from {name}? The copy on this server is removed; mail stays at the provider."
+    "confirmUnlink": "Disconnect {address} from {name}? The copy on this server is removed; mail stays at the provider.",
+    "shared": "Shared mailboxes",
+    "sharedHint": "A mailbox such as sales{'@'} or info{'@'} that several people read and answer. They see who answered each message, and never the password.",
+    "sharedName": "Name people see",
+    "members": "Who uses it",
+    "addShared": "Add shared mailbox",
+    "change": "Change",
+    "confirmShared": "Remove {address} from OfficeMarmot? Nothing is deleted at the provider."
   },
   "servers": {
     "title": "Servers",

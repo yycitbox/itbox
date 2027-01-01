@@ -92,6 +92,21 @@ async function run(change: () => Promise<unknown>, done = '') {
   return ok
 }
 
+// Mailboxes of no one person, such as sales@, and who uses each.
+const personal = computed(() => page.value?.accounts?.filter((a) => !a.shared) ?? [])
+const sharedBoxes = computed(() => page.value?.accounts?.filter((a) => a.shared) ?? [])
+const team = reactive({ id: 0, address: '', name: '', password: '', members: [] as string[] })
+const clearTeam = () => Object.assign(team, { id: 0, address: '', name: '', password: '', members: [] })
+const editTeam = (a: MailAccount) => Object.assign(team, { id: a.id, address: a.address, name: a.name, password: '', members: [...(a.members ?? [])] })
+async function saveTeam() {
+  const { id, ...body } = team
+  const ok = await run(() => (id ? api.put(`/email/shared/${id}`, body) : api.post('/email/shared', body)), t('mailAdmin.saved'))
+  if (ok) clearTeam()
+}
+function removeTeam(a: MailAccount) {
+  if (confirm(t('mailAdmin.confirmShared', { address: a.address }))) void run(() => api.delete(`/email/accounts/${a.id}`)).then(clearTeam)
+}
+
 onMounted(async () => {
   try {
     await load()
@@ -251,13 +266,44 @@ function unlink(a: MailAccount) {
         </section>
       </template>
 
+      <section v-if="page.settings.provider" class="card pad">
+        <h2>{{ t('mailAdmin.shared') }}</h2>
+        <p class="hint">{{ t('mailAdmin.sharedHint') }}</p>
+        <div v-if="sharedBoxes.length" class="table-wrap shared-list">
+          <table>
+            <tbody>
+              <tr v-for="a in sharedBoxes" :key="a.id">
+                <td><bdi>{{ a.address }}</bdi></td>
+                <td><bdi>{{ (a.members ?? []).join(', ') }}</bdi></td>
+                <td><span v-if="a.problem" class="pill pill-bad">{{ t('mailAdmin.needsPassword') }}</span><span v-else class="dim">{{ a.synced_at ? formatDateTime(a.synced_at) : t('mailAdmin.copying') }}</span></td>
+                <td class="actions">
+                  <button type="button" class="secondary" :disabled="busy" @click="editTeam(a)">{{ t('mailAdmin.change') }}</button>
+                  <button type="button" class="secondary" :disabled="busy" @click="removeTeam(a)">{{ t('mailAdmin.unlink') }}</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <form class="inline shared" @submit.prevent="saveTeam">
+          <label>{{ t('mail.address') }}<input v-model="team.address" type="email" required dir="ltr" :disabled="!!team.id" /></label>
+          <label>{{ t('mailAdmin.sharedName') }}<input v-model="team.name" type="text" maxlength="200" dir="auto" /></label>
+          <label>{{ t('mailAdmin.mailboxPassword') }}<input v-model="team.password" type="password" autocomplete="new-password" dir="ltr" :required="!team.id" :placeholder="team.id ? t('mailAdmin.keySaved') : ''" /></label>
+          <fieldset>
+            <legend>{{ t('mailAdmin.members') }}</legend>
+            <label v-for="p in page.people" :key="p" class="tick"><input v-model="team.members" type="checkbox" :value="p" /> <bdi>{{ p }}</bdi></label>
+          </fieldset>
+          <button type="submit" :disabled="busy || !team.members.length">{{ team.id ? t('common.save') : t('mailAdmin.addShared') }}</button>
+          <button v-if="team.id" type="button" class="secondary" @click="clearTeam">{{ t('common.cancel') }}</button>
+        </form>
+      </section>
+
       <section class="card pad">
         <h2>{{ t('mailAdmin.accounts') }}</h2>
-        <p v-if="!page.accounts?.length" class="dim">{{ t('mailAdmin.noAccounts') }}</p>
+        <p v-if="!personal.length" class="dim">{{ t('mailAdmin.noAccounts') }}</p>
         <div v-else class="table-wrap">
           <table>
             <tbody>
-              <tr v-for="a in page.accounts" :key="a.id">
+              <tr v-for="a in personal" :key="a.id">
                 <td>{{ a.username }}</td>
                 <td><bdi>{{ a.address }}</bdi></td>
                 <td><span v-if="a.problem" class="pill pill-bad">{{ t('mailAdmin.needsPassword') }}</span><span v-else class="dim">{{ a.synced_at ? formatDateTime(a.synced_at) : t('mailAdmin.copying') }}</span></td>
@@ -279,4 +325,7 @@ function unlink(a: MailAccount) {
 fieldset { border: 1px solid var(--border); border-radius: 8px; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .dim { color: var(--text-dim); }
+.shared fieldset { display: flex; flex-wrap: wrap; gap: 0.5rem; max-height: 10rem; overflow-y: auto; }
+.shared .tick { flex-direction: row; align-items: center; gap: 0.3rem; }
+.tick input { width: auto; }
 </style>

@@ -2,11 +2,13 @@ import type { CopyState } from './components/MailCopy.vue'
 
 // Types and helpers for the Email pages.
 export interface Address { name?: string; email: string }
-export interface MailAccount { id: number; username?: string; address: string; name: string; problem: string; synced_at: string | null; copy?: CopyState; signature?: string }
+export interface MailAccount { id: number; username?: string; address: string; name: string; problem: string; synced_at: string | null; copy?: CopyState; signature?: string; shared?: boolean; members?: string[] }
 export interface MailFolder { id: number; name: string; role: string; unread: number }
 export interface MailSummary {
   id: number; account_id: number; folder_id: number; subject: string; from_name: string; from_addr: string
   to: string; date: string; seen: boolean; flagged: boolean; answered: boolean; has_files: boolean; snippet: string
+  // Who answered it from a shared mailbox.
+  answered_by?: string
 }
 export interface MailFile { n: number; name: string; type: string; size: number }
 export interface MailMessage extends MailSummary {

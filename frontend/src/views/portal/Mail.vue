@@ -341,7 +341,7 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
     <template v-else-if="setup && account">
       <div class="bar">
         <select v-model="accountID" :aria-label="t('mail.account')" @change="chooseAccount">
-          <option v-for="a in accounts" :key="a.id" :value="a.id">{{ a.address }}</option>
+          <option v-for="a in accounts" :key="a.id" :value="a.id">{{ a.address }}{{ a.shared ? ` (${t('mail.shared')})` : '' }}</option>
         </select>
         <form class="search" role="search" @submit.prevent="runSearch">
           <input v-model="search" type="search" :placeholder="askAI ? t('mail.askAI') : t('mail.search')" :aria-label="t('mail.search')" dir="auto" />
@@ -352,7 +352,7 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
         <DropMenu :label="t('mail.more')" icon="more" icon-only>
           <button type="button" @click="signature = account.signature ?? ''">{{ t('mail.signature') }}</button>
           <button type="button" @click="adding = true">{{ t('mail.addAccount') }}</button>
-          <button type="button" @click="disconnect">{{ t('mail.disconnect') }}</button>
+          <button v-if="!account.shared" type="button" @click="disconnect">{{ t('mail.disconnect') }}</button>
         </DropMenu>
       </div>
 
@@ -365,7 +365,8 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
         </p>
       </form>
 
-      <form v-if="account.problem" class="card pad narrow" @submit.prevent="repassword">
+      <p v-if="account.problem && account.shared" role="alert" class="error-message">{{ t('mail.sharedProblem') }}</p>
+      <form v-else-if="account.problem" class="card pad narrow" @submit.prevent="repassword">
         <p role="alert" class="error-message">{{ t('mail.passwordProblem') }}</p>
         <label>{{ t('mail.password') }}<input v-model="form.password" type="password" required autocomplete="off" dir="ltr" /></label>
         <button type="submit" :disabled="busy">{{ t('mail.connectButton') }}</button>
@@ -400,6 +401,7 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
             <button type="button" class="row" :class="{ unread: !m.seen }" @click="read(m)">
               <span class="top"><bdi class="who">{{ inSent ? m.to : m.from_name || m.from_addr }}</bdi><span class="date">{{ formatDate(m.date) }}</span></span>
               <bdi class="subject">{{ m.flagged ? '★ ' : '' }}{{ m.answered ? '↩ ' : '' }}{{ m.has_files ? '📎 ' : '' }}{{ m.subject || t('mail.noSubject') }}</bdi>
+              <span v-if="m.answered_by" class="by">{{ t('mail.answeredBy', { name: m.answered_by }) }}</span>
               <bdi class="snippet">{{ m.snippet }}</bdi>
             </button>
           </div>
@@ -445,6 +447,7 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
 .top { display: flex; justify-content: space-between; gap: 0.5rem; }
 .who, .subject, .snippet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .date, .snippet { color: var(--text-dim); font-size: 0.8rem; flex-shrink: 0; }
+.by { font-size: 0.78rem; color: var(--accent); }
 .older { margin: 0.5rem; }
 @media (max-width: 900px) {
   .panes { grid-template-columns: minmax(0, 1fr); }

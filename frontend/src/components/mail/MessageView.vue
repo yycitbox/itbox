@@ -121,6 +121,8 @@ function useReply() {
     <p class="dim small">{{ t('mail.to') }}: <bdi>{{ addressList(message.to_list) }}</bdi></p>
     <p v-if="message.cc_list?.length" class="dim small">{{ t('mail.cc') }}: <bdi>{{ addressList(message.cc_list) }}</bdi></p>
 
+    <p v-if="message.answered_by" class="by small">{{ t('mail.answeredBy', { name: message.answered_by }) }}</p>
+
     <div class="toolbar">
       <button v-if="message.role === 'drafts'" type="button" @click="emit('compose', editDraft(message))">{{ t('mail.editDraft') }}</button>
       <template v-else>
@@ -214,6 +216,7 @@ iframe { width: 100%; height: 60vh; border: 1px solid var(--border); border-radi
 .thread .from { flex-shrink: 0; max-width: 35%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .thread .snippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .thread .unread .from { font-weight: 700; }
+.by { color: var(--accent); }
 .back { display: none; }
 @media (max-width: 900px) { .back { display: inline-block; margin-bottom: 0.5rem; } }
 </style>
