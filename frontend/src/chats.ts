@@ -17,7 +17,7 @@ export interface SavedDetail {
   code?: string
   card?: string
   job?: { run_at: string; daily?: boolean }
-  web?: WebNote
+  web?: WebNote; files?: { path: string; name?: string; size?: number; modified?: string }[]
 }
 // What was searched for on the web, and the pages found.
 export interface WebNote { query: string; sources?: { url: string; title: string }[] }

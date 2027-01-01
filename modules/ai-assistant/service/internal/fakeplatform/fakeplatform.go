@@ -237,6 +237,10 @@ func (s *State) Handler() http.Handler {
 			w.WriteHeader(status)
 			return
 		}
+		if r.URL.Path == "/api/portal/files/download" {
+			s.download(w, r.URL.Query().Get("path"))
+			return
+		}
 		if portal {
 			page, status := s.staffPage(r)
 			w.Header().Set("Content-Type", "application/json")

@@ -1,6 +1,7 @@
 package fakeplatform
 
 import (
+	"io"
 	"net/http"
 	"slices"
 	"strconv"
@@ -19,9 +20,11 @@ type Staff struct {
 	Running  map[string]bool `json:"running"` // feature id -> running
 	Pages    []Page          `json:"pages"`
 	Files    []string        `json:"files"`
-	Events   []Appointment   `json:"events"`
-	Contacts []Contact       `json:"contacts"`
-	Boards   []Board         `json:"boards"`
+	// Content is what is in a file, by its path.
+	Content  map[string]string `json:"content"`
+	Events   []Appointment     `json:"events"`
+	Contacts []Contact         `json:"contacts"`
+	Boards   []Board           `json:"boards"`
 
 	Groups      []string          `json:"groups"`
 	Trash       []string          `json:"trash"`
@@ -158,7 +161,7 @@ func (s *State) staffPage(r *http.Request) (any, int) {
 	case path == "/api/portal/files/recent":
 		found := []m{}
 		for _, f := range me.Files {
-			found = append(found, m{"name": f})
+			found = append(found, m{"name": f, "size": len(me.Content[f])})
 		}
 		return gate("fileshare-webdav", m{"files": found})
 	case path == "/api/portal/files/trash":
@@ -254,4 +257,15 @@ func listing(paths []string, folder string) []map[string]any {
 		}
 	}
 	return items
+}
+
+func (s *State) download(w http.ResponseWriter, path string) {
+	switch {
+	case slices.Contains(s.Staff.Denied, "fileshare-webdav"):
+		w.WriteHeader(http.StatusForbidden)
+	case !slices.Contains(s.Staff.Files, path):
+		w.WriteHeader(http.StatusNotFound)
+	default:
+		io.WriteString(w, s.Staff.Content[path])
+	}
 }

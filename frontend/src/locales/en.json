@@ -1504,7 +1504,9 @@
     "fileBig": "That file is too big to read (20 MB at most).",
     "noText": "There is no text in that file. It may be a scan.",
     "unreadable": "That file couldn’t be read. It may be damaged or locked with a password.",
-    "introThink": "Ask about your work: the wiki, your files, calendar, tasks and contacts. It can be wrong, so check what it used."
+    "introThink": "Ask about your work: the wiki, your files, calendar, tasks and contacts. It can be wrong, so check what it used.",
+    "myFiles": "My files",
+    "noSuchFile": "I found no file like that among the ones you can open."
   },
   "summary": {
     "title": "Summary",
@@ -1961,7 +1963,10 @@
       "document_damaged": "Not read, damaged or locked: {name}.",
       "document_unread": "Not read, the model could not sum it up: {name}.",
       "document_more": "{count} more files were not read.",
-      "no_documents": "No document matches."
+      "no_documents": "No document matches.",
+      "file_match": "The file {name} says: {text}",
+      "no_file_match": "Looking inside your files, none of them says that ({count} read).",
+      "file_search_part": "Only {read} of {total} files could be read."
     },
     "tool": {
       "find_person": "Accounts",
@@ -1988,7 +1993,8 @@
       "phone": "Phone",
       "howto": "How to use ITBox",
       "my_features": "Your features",
-      "documents": "your documents"
+      "documents": "your documents",
+      "file_search": "looking inside your files"
     },
     "value": {
       "chat": "chat",
@@ -2062,7 +2068,8 @@
     "card": {
       "contact": "A contact card was offered here. Ask again to get the form.",
       "event": "An event card was offered here. Ask again to get the form.",
-      "task": "A task card was offered here. Ask again to get the form."
+      "task": "A task card was offered here. Ask again to get the form.",
+      "wiki": "A wiki page card was offered here. Ask again to get the form."
     },
     "examples": {
       "wiki": "What does the wiki say about leave?",
@@ -2112,5 +2119,16 @@
       "interrupted": "A restart interrupted it. Ask again.",
       "other": "It could not be scheduled. Try again."
     }
+  },
+  "wikiCard": {
+    "new": "New wiki page",
+    "title": "Title",
+    "under": "Under",
+    "top": "Top level",
+    "text": "Text",
+    "everyone": "Everyone can read a new page unless the administrator limits it.",
+    "saved": "Page created.",
+    "exists": "A page with this name already exists there. Change the title.",
+    "failed": "Couldn’t create the page. Try again."
   }
 }

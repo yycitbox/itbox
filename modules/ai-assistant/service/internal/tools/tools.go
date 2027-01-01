@@ -36,6 +36,7 @@ var all = []Tool{
 	findPerson, access, features, health, searchLog, moduleLog, whoChanged, backups, updates, servers, vpn, guide,
 	staffWiki, staffFiles, staffCalendar, staffTasks, staffContacts, myFeatures, howTo,
 	staffWikiPages, staffChat, staffEmail, staffMeetings, staffPhone, staffDocuments,
+	staffFileSearch,
 }
 
 // The model is told why a call was refused, so it can try again.
@@ -104,7 +105,7 @@ func Run(ctx context.Context, s platform.Session, name string, args map[string]s
 		}
 	}
 	budget := maxChars
-	if t.Name == staffWiki.Name || t.Name == staffDocuments.Name {
+	if t.Name == staffWiki.Name || t.Name == staffDocuments.Name || t.Name == staffFileSearch.Name {
 		budget = maxWiki
 	}
 	return limited(c.found, budget), nil

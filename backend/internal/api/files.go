@@ -154,11 +154,23 @@ type SearchFilesOutput struct {
 type RecentFilesInput struct {
 	SessionToken string `cookie:"itp_employee_session"`
 	Days         int    `query:"days" doc:"only files changed in this many days, up to 20 of them" minimum:"0" maximum:"31"`
+	Limit        int    `query:"limit" doc:"how many to list; the assistant uses this to look through someone's files" minimum:"0" maximum:"1000"`
 }
 type RecentFilesOutput struct {
 	Body struct {
 		Files []FileItemOut `json:"files"`
 	}
+}
+
+// recentCount is how many of the newest files are listed.
+func recentCount(days, limit int) int {
+	switch {
+	case limit > 0:
+		return limit
+	case days > 0:
+		return 20
+	}
+	return 5
 }
 
 type DownloadFileInput struct {
@@ -269,11 +281,7 @@ func registerFiles(api huma.API, s *Server) {
 		if err != nil {
 			return nil, err
 		}
-		n := 5
-		if in.Days > 0 {
-			n = 20
-		}
-		files, err := b.Recent(ctx, n)
+		files, err := b.Recent(ctx, recentCount(in.Days, in.Limit))
 		if err != nil {
 			return nil, fileError(err)
 		}

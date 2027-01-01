@@ -108,3 +108,11 @@ func TestRecentWithDays(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestHowManyRecentFiles(t *testing.T) {
+	for _, c := range []struct{ days, limit, want int }{{0, 0, 5}, {7, 0, 20}, {0, 500, 500}, {2, 50, 50}} {
+		if got := recentCount(c.days, c.limit); got != c.want {
+			t.Errorf("days %d limit %d: %d, want %d", c.days, c.limit, got, c.want)
+		}
+	}
+}

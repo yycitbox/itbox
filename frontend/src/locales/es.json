@@ -1504,7 +1504,9 @@
     "fileBig": "El archivo es demasiado grande (20 MB como máximo).",
     "noText": "El archivo no contiene texto. Puede ser un escaneado.",
     "unreadable": "No se pudo leer el archivo. Puede estar dañado o protegido con contraseña.",
-    "introThink": "Pregunte sobre su trabajo: la wiki, sus archivos, calendario, tareas y contactos. Puede equivocarse; revise lo que usó."
+    "introThink": "Pregunte sobre su trabajo: la wiki, sus archivos, calendario, tareas y contactos. Puede equivocarse; revise lo que usó.",
+    "myFiles": "Mis archivos",
+    "noSuchFile": "No he encontrado ningún archivo así entre los que puedes abrir."
   },
   "summary": {
     "title": "Resumen",
@@ -1961,7 +1963,10 @@
       "document_damaged": "No leído, dañado o con contraseña: {name}.",
       "document_unread": "No leído, el modelo no pudo resumirlo: {name}.",
       "document_more": "{count} archivos más no se leyeron.",
-      "no_documents": "Ningún documento coincide."
+      "no_documents": "Ningún documento coincide.",
+      "file_match": "El archivo {name} dice: {text}",
+      "no_file_match": "He mirado dentro de tus archivos y ninguno dice eso ({count} leídos).",
+      "file_search_part": "Solo se pudieron leer {read} de {total} archivos."
     },
     "tool": {
       "find_person": "Cuentas",
@@ -1988,7 +1993,8 @@
       "phone": "Teléfono",
       "howto": "Cómo usar ITBox",
       "my_features": "Sus funciones",
-      "documents": "tus documentos"
+      "documents": "tus documentos",
+      "file_search": "mirando dentro de tus archivos"
     },
     "value": {
       "chat": "chat",
@@ -2062,7 +2068,8 @@
     "card": {
       "contact": "Aquí se ofreció una ficha de contacto. Pídelo de nuevo para ver el formulario.",
       "event": "Aquí se ofreció un evento. Pídelo de nuevo para ver el formulario.",
-      "task": "Aquí se ofreció una tarea. Pídelo de nuevo para ver el formulario."
+      "task": "Aquí se ofreció una tarea. Pídelo de nuevo para ver el formulario.",
+      "wiki": "Aquí se ofreció una ficha de página de wiki. Vuelve a pedirlo para ver el formulario."
     },
     "examples": {
       "wiki": "¿Qué dice la wiki sobre las vacaciones?",
@@ -2112,5 +2119,16 @@
       "interrupted": "Un reinicio lo interrumpió. Pídelo otra vez.",
       "other": "No se pudo programar. Inténtalo de nuevo."
     }
+  },
+  "wikiCard": {
+    "new": "Nueva página de wiki",
+    "title": "Título",
+    "under": "Dentro de",
+    "top": "Primer nivel",
+    "text": "Texto",
+    "everyone": "Todos pueden leer una página nueva salvo que el administrador lo limite.",
+    "saved": "Página creada.",
+    "exists": "Ya existe una página con ese nombre ahí. Cambia el título.",
+    "failed": "No se pudo crear la página. Inténtalo de nuevo."
   }
 }

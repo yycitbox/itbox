@@ -129,6 +129,16 @@ func (rec *record) saw(event any) {
 		case "error":
 			d.Code, rec.failed = e.Code, true
 		}
+	case filesLine:
+		d.Files = encoded(e.Files)
+		var names []string
+		for _, f := range e.Files {
+			names = append(names, f.Name)
+		}
+		// So that "ask about it" has something to stand on.
+		if len(names) > 0 {
+			rec.answer = strings.Join(names, ", ")
+		}
 	case webLine:
 		d.Web = &chats.WebNote{Query: e.Query, Sources: e.Sources}
 	case line:

@@ -9,6 +9,8 @@ import { today } from '../../tasks'
 import { factText, marks, type Fact } from '../../aiFacts'
 import ContactCard, { type Offer } from '../../components/ContactCard.vue'
 import JobCard from '../../components/JobCard.vue'
+import WikiCard, { type PageOffer } from '../../components/WikiCard.vue'
+import FileCard, { type FoundFile } from '../../components/FileCard.vue'
 import JobList from '../../components/JobList.vue'
 import { active, jobError, jobProblem, jobTime, useJobs, zone, type JobNote, type JobOffer } from '../../jobs'
 import ChatList from '../../components/ChatList.vue'
@@ -20,7 +22,7 @@ import Icon from '../../components/Icon.vue'
 
 interface Source { path: string; title: string }
 interface Passage { page?: number; text: string }
-interface Turn { question: string; answer?: string; sources?: Source[]; passages?: Passage[]; partial?: boolean; problem?: string; contact?: Offer; plan?: Plan; request?: string; closed?: boolean; looked?: Looked; unsaved?: boolean; card?: string; job?: JobOffer; typed?: boolean; jobProblem?: string; scheduled?: JobNote; ran?: JobNote; web?: WebNote; byWeb?: boolean }
+interface Turn { question: string; answer?: string; sources?: Source[]; passages?: Passage[]; partial?: boolean; problem?: string; contact?: Offer; plan?: Plan; request?: string; closed?: boolean; looked?: Looked; unsaved?: boolean; card?: string; job?: JobOffer; typed?: boolean; jobProblem?: string; scheduled?: JobNote; ran?: JobNote; web?: WebNote; byWeb?: boolean; page?: PageOffer; files?: FoundFile[] }
 interface Looked { steps: string[]; facts: Fact[]; waiting?: boolean; unchecked?: boolean; general?: boolean }
 type Event =
   | { type: 'chat'; chat: number; title: string }
@@ -32,7 +34,8 @@ type Event =
   | { type: 'opinion'; text: string; unchecked?: boolean; general?: boolean }
   | { type: 'error'; code: 'model' | 'timeout' | WebProblem }
   | ({ type: 'web' } & WebNote)
-  | { type: 'offer'; contact?: Offer; plan?: Plan; request: string }
+  | { type: 'offer'; contact?: Offer; plan?: Plan; page?: PageOffer; request: string }
+  | { type: 'files'; files: FoundFile[] }
   | ({ type: 'job' } & JobOffer)
 
 // Opened from the Files page, or in a chat begun there, the questions are
@@ -177,7 +180,7 @@ const webLink = (url: string) => /^https?:\/\//i.test(url)
 
 function turnFrom(m: SavedMessage): Turn {
   const d = m.detail ?? {}
-  const turn: Turn = { question: m.question, answer: m.answer || undefined, sources: d.sources, passages: d.passages, partial: d.partial, card: d.card, web: d.web }
+  const turn: Turn = { question: m.question, answer: m.answer || undefined, sources: d.sources, passages: d.passages, partial: d.partial, card: d.card, web: d.web, files: d.files }
   if (d.job) {
     if (d.card === 'job') {
       turn.scheduled = d.job
@@ -243,7 +246,7 @@ let missed = 0
 const onScreen = () => chats.list.find((c) => c.id === chats.current)
 // A card that still has something typed or chosen in it: saved ones have no
 // request left.
-const filling = () => turns.value.some((x) => x.job || ((x.contact || x.plan) && !x.closed && x.request !== undefined))
+const filling = () => turns.value.some((x) => x.job || ((x.contact || x.plan || x.page) && !x.closed && x.request !== undefined))
 async function lookForResults() {
   const behind = () => onScreen()?.unseen || (!!missed && missed === chats.current)
   if (!jobs.list.some(active) && !behind()) return
@@ -319,11 +322,13 @@ function take(e: Event, turn: Turn) {
     case 'ask': turn.answer = e.text; break
     case 'opinion': turn.answer = e.text; looked.unchecked = e.unchecked; looked.general = e.general; break
     case 'no_facts': turn.problem = t('aiThink.noFacts'); break
+    case 'files': turn.files = e.files; break
     case 'web': turn.web = { query: e.query, sources: e.sources }; break
     case 'error': turn.problem = t(isWebProblem(e.code) ? `aiWeb.${e.code}` : e.code === 'timeout' ? 'aiThink.errorTimeout' : 'aiThink.errorModel'); break
     case 'offer':
       turn.contact = e.contact
       turn.plan = e.plan
+      turn.page = e.page
       turn.request = e.request
       break
     case 'job':
@@ -503,6 +508,14 @@ function pagesUsed(x: Turn) {
   return [...new Map(pages.map((f) => [f.params!.path, { path: f.params!.path, title: f.params!.title }])).values()]
 }
 
+// The files an answer stands on: those it cites, or all it was shown.
+function filesUsed(x: Turn): FoundFile[] {
+  const cited = new Set([...(x.answer ?? '').matchAll(/\[([\d, ]+)\]/g)].flatMap((m) => m[1].split(',').map(Number)))
+  const found = (x.looked?.facts ?? []).filter((f) => f.code === 'file_match' && f.params?.path)
+  const used = found.filter((f) => cited.has(f.n))
+  return [...new Map((used.length ? used : found).map((f) => [f.params!.path, { path: f.params!.path }])).values()]
+}
+
 const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: path.split('/') } })
 </script>
 
@@ -555,11 +568,16 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
           <JobCard v-if="x.job" :offer="x.job" :able="think" :typed="x.typed" :problem="x.jobProblem" class="bubble theirs" @confirm="confirmJob(x, $event)" @cancel="cancelJob(x)" @now="answerNow(x)" />
           <ContactCard v-else-if="x.contact && !x.closed" :offer="x.contact" class="bubble theirs" @cancel="x.closed = true" @saved="x.request = undefined" />
           <PlanCard v-else-if="x.plan && !x.closed" :offer="x.plan" :request="x.request ?? x.question" class="bubble theirs" @cancel="x.closed = true" @saved="x.request = undefined" />
-          <div v-else-if="x.answer || x.problem || x.card || x.scheduled || x.looked?.facts.length || (busy && i === turns.length - 1)" class="theirs">
+          <WikiCard v-else-if="x.page && !x.closed" :offer="x.page" class="bubble theirs" @cancel="x.closed = true" @saved="x.request = undefined" />
+          <div v-else-if="x.files || x.answer || x.problem || x.card || x.scheduled || x.looked?.facts.length || (busy && i === turns.length - 1)" class="theirs">
             <span class="avatar"><Icon name="assistant" :size="16" /></span>
             <div class="said">
             <p v-if="x.web" class="note">{{ t('aiWeb.searched', { query: x.web.query }) }}</p>
-            <AnswerText v-if="x.answer" :text="x.answer" />
+            <template v-if="x.files">
+              <p v-if="!x.files.length">{{ t('assistant.noSuchFile') }}</p>
+              <FileCard v-for="f in x.files" :key="f.path" :file="f" />
+            </template>
+            <AnswerText v-else-if="x.answer" :text="x.answer" />
             <p v-if="x.web && x.answer" class="note">{{ t('aiWeb.note') }}</p>
             <p v-if="x.web?.sources?.length" class="sources">
               {{ t('assistant.sources') }}
@@ -599,6 +617,7 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
                 {{ p.text }}
               </blockquote>
             </details>
+            <FileCard v-for="f in filesUsed(x)" :key="f.path" :file="f" />
             <p v-if="x.looked && pagesUsed(x).length" class="sources">
               {{ t('assistant.sources') }}
               <router-link v-for="s in pagesUsed(x)" :key="s.path" :to="wikiPage(s.path)"><bdi>{{ s.title }}</bdi></router-link>
@@ -608,7 +627,7 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
               <router-link v-for="s in x.sources" :key="s.path" :to="wikiPage(s.path)"><bdi>{{ s.title }}</bdi></router-link>
             </p>
             <p v-if="x.unsaved" class="note">{{ t('chats.unsaved') }}</p>
-            <button v-if="x.answer" type="button" class="copy" @click="copy(i, x.answer)"><Icon :name="copied === i ? 'check' : 'copy'" :size="14" /> {{ copied === i ? t('chats.copied') : t('chats.copy') }}</button>
+            <button v-if="x.answer && !x.files" type="button" class="copy" @click="copy(i, x.answer)"><Icon :name="copied === i ? 'check' : 'copy'" :size="14" /> {{ copied === i ? t('chats.copied') : t('chats.copy') }}</button>
             </div>
           </div>
         </div>

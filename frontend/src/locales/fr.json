@@ -1504,7 +1504,9 @@
     "fileBig": "Ce fichier est trop volumineux (20 Mo au maximum).",
     "noText": "Ce fichier ne contient pas de texte. C’est peut-être une numérisation.",
     "unreadable": "Impossible de lire ce fichier. Il est peut-être endommagé ou protégé par mot de passe.",
-    "introThink": "Posez une question sur votre travail : le wiki, vos fichiers, agenda, tâches et contacts. Il peut se tromper ; vérifiez ce qu’il a utilisé."
+    "introThink": "Posez une question sur votre travail : le wiki, vos fichiers, agenda, tâches et contacts. Il peut se tromper ; vérifiez ce qu’il a utilisé.",
+    "myFiles": "Mes fichiers",
+    "noSuchFile": "Je n’ai trouvé aucun fichier de ce genre parmi ceux que vous pouvez ouvrir."
   },
   "summary": {
     "title": "Résumé",
@@ -1961,7 +1963,10 @@
       "document_damaged": "Non lu, abîmé ou protégé : {name}.",
       "document_unread": "Non lu, le modèle n'a pas pu le résumer : {name}.",
       "document_more": "{count} autres fichiers n'ont pas été lus.",
-      "no_documents": "Aucun document ne correspond."
+      "no_documents": "Aucun document ne correspond.",
+      "file_match": "Le fichier {name} dit : {text}",
+      "no_file_match": "J’ai regardé dans vos fichiers : aucun ne le dit ({count} lus).",
+      "file_search_part": "Seuls {read} fichiers sur {total} ont pu être lus."
     },
     "tool": {
       "find_person": "Comptes",
@@ -1988,7 +1993,8 @@
       "phone": "Téléphone",
       "howto": "Comment utiliser ITBox",
       "my_features": "Vos fonctions",
-      "documents": "vos documents"
+      "documents": "vos documents",
+      "file_search": "recherche dans vos fichiers"
     },
     "value": {
       "chat": "messagerie",
@@ -2062,7 +2068,8 @@
     "card": {
       "contact": "Une fiche de contact était proposée ici. Redemandez pour avoir le formulaire.",
       "event": "Un événement était proposé ici. Redemandez pour avoir le formulaire.",
-      "task": "Une tâche était proposée ici. Redemandez pour avoir le formulaire."
+      "task": "Une tâche était proposée ici. Redemandez pour avoir le formulaire.",
+      "wiki": "Une fiche de page wiki a été proposée ici. Redemandez pour avoir le formulaire."
     },
     "examples": {
       "wiki": "Que dit le wiki sur les congés ?",
@@ -2112,5 +2119,16 @@
       "interrupted": "Un redémarrage l’a interrompue. Redemandez.",
       "other": "Impossible de la programmer. Réessayez."
     }
+  },
+  "wikiCard": {
+    "new": "Nouvelle page wiki",
+    "title": "Titre",
+    "under": "Sous",
+    "top": "Premier niveau",
+    "text": "Texte",
+    "everyone": "Tout le monde peut lire une nouvelle page, sauf si l’administrateur la restreint.",
+    "saved": "Page créée.",
+    "exists": "Une page de ce nom existe déjà à cet endroit. Changez le titre.",
+    "failed": "Impossible de créer la page. Réessayez."
   }
 }

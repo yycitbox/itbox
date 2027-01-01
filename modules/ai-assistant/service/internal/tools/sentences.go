@@ -24,7 +24,7 @@ var codes = []string{
 	"wiki_page", "no_wiki_page", "file_found", "no_file_found", "search_partial", "event", "no_events", "event_all_day", "no_event_words",
 	"my_task", "my_task_no_date", "no_tasks", "contact", "no_contact", "feature_ready", "feature_off", "feature_denied",
 	"howto", "howto_off", "no_howto", "no_past_events",
-	"wiki_list", "no_wiki_pages", "folder_list", "folder_empty", "recent_list", "no_recent_list", "trash_list", "no_trash_list", "file_close", "contact_list", "no_contacts", "contact_close", "my_boards", "board_task", "board_task_no_date", "no_board_task", "you_are", "chat_message", "no_chat_message", "chat_unread", "no_unread", "no_mail_account", "no_mail", "mail", "mail_new", "meeting", "no_meetings", "my_extension", "no_extension", "extensions",
+	"file_match", "no_file_match", "file_search_part", "wiki_list", "no_wiki_pages", "folder_list", "folder_empty", "recent_list", "no_recent_list", "trash_list", "no_trash_list", "file_close", "contact_list", "no_contacts", "contact_close", "my_boards", "board_task", "board_task_no_date", "no_board_task", "you_are", "chat_message", "no_chat_message", "chat_unread", "no_unread", "no_mail_account", "no_mail", "mail", "mail_new", "meeting", "no_meetings", "my_extension", "no_extension", "extensions",
 	"document", "document_today", "document_part", "document_kind", "document_big", "document_scan", "document_damaged", "document_unread", "document_more", "no_documents",
 }
 
@@ -120,6 +120,9 @@ var sentences = map[string]string{
 	"no_wiki_pages":      "There are no wiki pages you may read.",
 	"folder_list":        "Folder {folder}: {names}.",
 	"folder_empty":       "Folder {folder} is empty.",
+	"file_match":         "The file {name} says: {text}",
+	"no_file_match":      "Looking inside your files, none of your files says that ({count} read).",
+	"file_search_part":   "Only {read} of {total} files could be read.",
 	"recent_list":        "Your newest files: {names}.",
 	"no_recent_list":     "You have no recent files.",
 	"trash_list":         "In your Trash: {names}.",

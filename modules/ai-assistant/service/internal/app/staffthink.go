@@ -30,6 +30,7 @@ type offered struct {
 	Type    string `json:"type"` // offer
 	Contact any    `json:"contact,omitempty"`
 	Plan    any    `json:"plan,omitempty"`
+	Page    any    `json:"page,omitempty"`
 	Request string `json:"request"`
 }
 
@@ -103,8 +104,13 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 		text = cut(in.Pending, maxQuestion) + "\n" + in.Question
 	}
 	var card map[string]any
+	page, writing := pageAsked(in.Question)
+	if writing {
+		ok, err := a.mayUse(r, "wiki")
+		writing = err == nil && ok
+	}
 	// "search the web for meeting rooms" is no request to add a meeting.
-	if _, search := web.Query(in.Question); !search && !in.Web && (mightBeContact(text) || mightBePlan(text)) {
+	if _, search := web.Query(in.Question); !search && !in.Web && !writing && (mightBeContact(text) || mightBePlan(text)) {
 		card, err = a.offer(r, user, model.Tag, text, in.Today)
 		if errors.Is(err, errBusy) {
 			problem(w, http.StatusTooManyRequests, "busy")
@@ -150,13 +156,36 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 	}
 	defer func() { <-a.one }()
 
+	if writing {
+		if page.About != "" && page.Text == "" {
+			if page.Text, err = a.draft(ctx, model.Tag, in.Question); err != nil {
+				if ctx.Err() == nil {
+					log.Printf("think: draft: %v", err)
+					send(think.Event{Type: "error", Code: "model"})
+					done()
+				}
+				return
+			}
+		}
+		rec.detail.Card = "wiki"
+		s.send(offered{Type: "offer", Page: page, Request: in.Question})
+		done()
+		return
+	}
+
 	start := time.Now()
 	used := []string{}
 	today := in.Today
 	if _, err := time.Parse(time.DateOnly, today); err != nil {
 		today = time.Now().Format(time.DateOnly)
 	}
-	answered, err := a.searchWeb(ctx, model, in.Question, today, in.Web, send)
+	answered, err := false, error(nil)
+	if !in.Web {
+		answered = a.sendFile(ctx, a.staffSession(onlyStaff(ctx, r), model, in.Zone), in.Question, send)
+	}
+	if !answered {
+		answered, err = a.searchWeb(ctx, model, in.Question, today, in.Web, send)
+	}
 	if !answered && err == nil {
 		answered, err = a.talk(ctx, model, in.Question, history, today, send)
 	}
@@ -228,6 +257,9 @@ const digestPrompt = `Say in at most five short sentences what this file says. K
 var docsAsked = regexp.MustCompile(`(?i)\b(summari[sz]e|review|read|check|what('s| is) in)\b.*\b(documents?|files?)\b`)
 var docsWhen = regexp.MustCompile(`(?i)\b(today|this week|new|newest|latest|recent|changed|edited)\b`)
 
+// What people keep in files.
+var filedWords = regexp.MustCompile(`(?i)\b(contracts?|agreements?|invoices?|receipts?|lease|payslips?|certificates?|offer letter|resume|cv|quotation)\b|\b(in|inside|from|search) (my |our |the )?(files?|documents?)\b`)
+
 // lookThrough lets the model look, with the person's own session and tools.
 func (a *App) lookThrough(ctx context.Context, session platform.Session, model Model, question string, history []think.Turn, today string, send func(any)) error {
 	allowed := thinkSlow
@@ -274,6 +306,11 @@ func (a *App) lookThrough(ctx context.Context, session platform.Session, model M
 		read("documents", "document", args)
 		// When none could be read, that is said too.
 		read("documents", "no_documents", args)
+	}
+	// A question about something a person keeps in a file: look inside them.
+	if filedWords.MatchString(question) && !howWords.MatchString(question) {
+		args := map[string]string{"words": question}
+		read("file_search", "file_match", args)
 	}
 	if found := pastWords.FindString(question); found != "" {
 		days := "7"
