@@ -133,9 +133,17 @@ const (
 )
 
 func NewRouter(s *Server) http.Handler {
+	// A login cookie is also sent by other "same site" pages, which at a
+	// nip.io address means anyone's. Browsers may change things only from the
+	// platform's own pages; programs that send no Origin are unaffected.
+	return http.NewCrossOriginProtection().Handler(newMux(s))
+}
+
+// newMux is every route; tests walk it.
+func newMux(s *Server) *chi.Mux {
 	router := chi.NewMux()
 	// Before any route is registered, so it covers the raw upload route too.
-	router.Use(s.accessMiddleware)
+	router.Use(s.jobMiddleware, s.accessMiddleware)
 	api := humachi.New(router, apiConfig())
 
 	s.adminLoginLimiter = ratelimit.New(loginRateLimitMax, loginRateLimitWindow)
@@ -191,10 +199,7 @@ func NewRouter(s *Server) http.Handler {
 	registerModuleLogs(api, s)
 	registerDiagnostics(api, s)
 
-	// A login cookie is also sent by other "same site" pages, which at a
-	// nip.io address means anyone's. Browsers may change things only from the
-	// platform's own pages; programs that send no Origin are unaffected.
-	return http.NewCrossOriginProtection().Handler(router)
+	return router
 }
 
 // StartBackground starts maintenance once, before the listener accepts

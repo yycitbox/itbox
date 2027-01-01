@@ -58,6 +58,9 @@ func (s *Server) mayUse(ctx context.Context, username, moduleID string) bool {
 // unlike Go's, has no limit on how many there are), so both are asked: a
 // request must not look signed out here and signed in there.
 func (s *Server) employeesOf(w http.ResponseWriter, r *http.Request) []string {
+	if name := jobUser(r.Context()); name != "" {
+		return []string{name}
+	}
 	var tokens []string
 	if c, err := r.Cookie(employeeCookie); err == nil {
 		tokens = append(tokens, c.Value)
@@ -72,6 +75,15 @@ func (s *Server) employeesOf(w http.ResponseWriter, r *http.Request) []string {
 		}
 	}
 	return out
+}
+
+// hasCookie says whether a request names the cookie, as either reader sees it.
+func hasCookie(w http.ResponseWriter, r *http.Request, name string) bool {
+	if _, err := r.Cookie(name); err == nil {
+		return true
+	}
+	_, err := huma.ReadCookie(humachi.NewContext(&huma.Operation{}, r, w), name)
+	return err == nil
 }
 
 func (s *Server) anyRefused(ctx context.Context, usernames []string, moduleID string) bool {
