@@ -42,6 +42,8 @@ type App struct {
 	queued  chan struct{} // a job may be due
 	running int64         // the job being run, under mu
 	stopRun context.CancelFunc
+	// JobLimit is how long one run may take; zero means the usual.
+	JobLimit time.Duration
 }
 
 // New makes an App; the caller fills in the addresses.

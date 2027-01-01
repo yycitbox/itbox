@@ -29,6 +29,8 @@ const (
 const (
 	adminCookie    = "itp_session"
 	employeeCookie = "itp_employee_session"
+	// JobCookie carries a scheduled job's read-only pass.
+	JobCookie = "itp_job_pass"
 	// The health report asks each module in turn, and a dead second server
 	// makes every one of its modules wait.
 	pageTimeout = 45 * time.Second
@@ -52,7 +54,7 @@ func NewSession(r *http.Request, base string) Session {
 	for _, c := range []struct {
 		name string
 		role Role
-	}{{adminCookie, Admin}, {employeeCookie, Staff}} {
+	}{{adminCookie, Admin}, {employeeCookie, Staff}, {JobCookie, Staff}} {
 		if found, err := r.Cookie(c.name); err == nil {
 			return Session{Base: base, Role: c.role, cookie: &http.Cookie{Name: c.name, Value: found.Value}}
 		}

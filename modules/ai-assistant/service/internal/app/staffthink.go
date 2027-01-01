@@ -150,7 +150,7 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 	}
 	talked, err := a.talk(ctx, model, in.Question, history, today, send)
 	if !talked && err == nil {
-		err = a.lookThrough(ctx, r, model, in.Question, history, today, func(e any) {
+		err = a.lookThrough(ctx, a.session(onlyStaff(ctx, r)), model, in.Question, history, today, func(e any) {
 			if step, ok := e.(think.Event); ok && step.Type == "step" {
 				used = append(used, step.Tool)
 			}
@@ -176,21 +176,31 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 	done()
 }
 
-// lookThrough lets the model look, with the person's own session and tools.
-func (a *App) lookThrough(ctx context.Context, r *http.Request, model Model, question string, history []think.Turn, today string, send func(any)) error {
-	allowed := thinkSlow
-	if a.card.Load() {
-		allowed = thinkOnCard
-	}
-	// Only the employee's cookie goes on, whatever else the browser sent.
+// onlyStaff is the request with the employee's cookie and no other, whatever
+// else the browser sent.
+func onlyStaff(ctx context.Context, r *http.Request) *http.Request {
 	only := r.Clone(ctx)
 	only.Header.Del("Cookie")
 	if c, err := r.Cookie(employeeCookie); err == nil {
 		only.AddCookie(c)
 	}
-	session := platform.NewSession(only, a.Platform)
+	return only
+}
+
+// session reads the platform and the modules as whoever sent r.
+func (a *App) session(r *http.Request) platform.Session {
+	session := platform.NewSession(r, a.Platform)
 	session.Wiki, session.Tasks = a.Wiki, a.Tasks
 	session.Chat, session.Mail, session.Transcripts, session.Phone = a.Chat, a.Mail, a.Transcripts, a.Phone
+	return session
+}
+
+// lookThrough lets the model look, with the person's own session and tools.
+func (a *App) lookThrough(ctx context.Context, session platform.Session, model Model, question string, history []think.Turn, today string, send func(any)) error {
+	allowed := thinkSlow
+	if a.card.Load() {
+		allowed = thinkOnCard
+	}
 	in := think.Input{
 		Question: question, History: history, Session: session,
 		Features: []string{"Wiki", "Tasks", "Calendar", "Contacts", "Files", "Chat", "Email", "Phone", "Meeting Transcripts"},

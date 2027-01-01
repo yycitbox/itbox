@@ -133,6 +133,19 @@ func (s Store) Delete(ctx context.Context, owner string, id int64) (Job, error) 
 	return scan(s.DB.QueryRow(ctx, `DELETE FROM ai_jobs WHERE id = $1 AND owner = $2 RETURNING `+columns, id, owner))
 }
 
+// Working says whether a job is still being run: not stopped or deleted.
+func (s Store) Working(ctx context.Context, id int64) bool {
+	var yes bool
+	err := s.DB.QueryRow(ctx, `SELECT EXISTS (SELECT FROM ai_jobs WHERE id = $1 AND state = 'working')`, id).Scan(&yes)
+	return err == nil && yes
+}
+
+// Back puts a job that could not start yet back in the queue.
+func (s Store) Back(ctx context.Context, id int64) error {
+	_, err := s.DB.Exec(ctx, `UPDATE ai_jobs SET state = 'waiting' WHERE id = $1 AND state = 'working'`, id)
+	return err
+}
+
 // Recover puts right the jobs a restart cut off. A one-time job that already
 // had its pass cannot have another, so it says it was interrupted.
 func (s Store) Recover(ctx context.Context) error {

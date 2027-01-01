@@ -35,6 +35,10 @@ func main() {
 	a.Recover(ctx)
 	go a.Download(ctx)
 	go a.Run(ctx)
+	if err := a.Jobs.Recover(ctx); err != nil {
+		log.Printf("jobs: %v", err)
+	}
+	go a.RunJobs(ctx)
 	dbx.SystemLog("info", "Started")
 
 	s := &http.Server{Addr: ":8080", Handler: http.NewCrossOriginProtection().Handler(a.Handler()), ReadHeaderTimeout: 10 * time.Second}

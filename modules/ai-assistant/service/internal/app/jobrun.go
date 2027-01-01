@@ -1,5 +1,27 @@
 package app
 
+import (
+	"context"
+	"errors"
+	"log"
+	"net/http"
+	"strconv"
+	"time"
+
+	"it-platform/ai/internal/chats"
+	"it-platform/ai/internal/dbx"
+	"it-platform/ai/internal/jobs"
+	"it-platform/ai/internal/platform"
+	"it-platform/ai/internal/think"
+)
+
+// Running the jobs that are due, one at a time.
+
+const (
+	jobLimit = 30 * time.Minute // one run, unless App.JobLimit says otherwise
+	jobLook  = 5 * time.Second  // how often the queue is looked at
+)
+
 // kickJobs has the queue looked at now.
 func (a *App) kickJobs() {
 	select {
@@ -15,4 +37,213 @@ func (a *App) cancelJob(id int64) {
 	if a.running == id && a.stopRun != nil {
 		a.stopRun()
 	}
+}
+
+// RunJobs works through the due jobs until ctx ends.
+func (a *App) RunJobs(ctx context.Context) {
+	for ctx.Err() == nil {
+		if a.runNext(ctx) {
+			continue
+		}
+		select {
+		case <-ctx.Done():
+		case <-a.queued:
+		case <-time.After(jobLook):
+		}
+	}
+}
+
+// someoneWaiting says whether a person has a question in: they go first.
+func (a *App) someoneWaiting() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return len(a.asking) > 0 || len(a.looking) > 0
+}
+
+// runNext runs one due job, and reports whether it did.
+func (a *App) runNext(ctx context.Context) bool {
+	if a.someoneWaiting() {
+		return false
+	}
+	// An engine that is not up yet is waited for, not a failure.
+	model, ready, err := a.ready(ctx)
+	if err != nil {
+		return false
+	}
+	select {
+	case a.one <- struct{}{}:
+	default:
+		return false
+	}
+	defer func() { <-a.one }()
+	j, ok, err := a.Jobs.TakeDue(ctx, time.Now())
+	if err != nil {
+		log.Printf("jobs: take: %v", err)
+	}
+	if !ok {
+		return false
+	}
+
+	limit := a.JobLimit
+	if limit == 0 {
+		limit = jobLimit
+	}
+	run, stop := context.WithTimeout(ctx, limit)
+	defer stop()
+	a.mu.Lock()
+	a.running, a.stopRun = j.ID, stop
+	a.mu.Unlock()
+	defer func() {
+		a.mu.Lock()
+		a.running, a.stopRun = 0, nil
+		a.mu.Unlock()
+	}()
+	// Stopped between being taken and being listed as running.
+	if !a.Jobs.Working(ctx, j.ID) {
+		return true
+	}
+
+	switch {
+	case !ready:
+		a.failJob(ctx, j, "not_ready", true)
+		return true
+	case !canThink(model):
+		a.failJob(ctx, j, "too_small", true)
+		return true
+	}
+
+	var pass struct {
+		Pass    string     `json:"pass"`
+		NextRun *time.Time `json:"next_run"`
+	}
+	path := "/api/internal/jobs/grants/" + strconv.FormatInt(j.Grant, 10) + "/pass"
+	status, err := a.platformCall(run, nil, http.MethodPost, path, map[string]string{"secret": j.Secret}, &pass)
+	switch {
+	case status == http.StatusNotFound:
+		a.failJob(ctx, j, "no_access", false)
+		return true
+	case status == http.StatusForbidden:
+		a.failJob(ctx, j, "no_access", true)
+		return true
+	case err != nil || status != http.StatusOK:
+		// The platform is away, or says not yet: try again shortly.
+		log.Printf("jobs: pass: %d %v", status, err)
+		if err := a.Jobs.Back(context.WithoutCancel(ctx), j.ID); err != nil {
+			log.Printf("jobs: %v", err)
+		}
+		return false
+	}
+	if err := a.Jobs.Passed(ctx, j.ID, pass.NextRun); err != nil {
+		log.Printf("jobs: %v", err)
+	}
+	a.runJob(ctx, run, j, model, pass.Pass)
+	return true
+}
+
+// answerTo starts the message a run answers into, and says what came before.
+func (a *App) answerTo(ctx context.Context, j jobs.Job) (*record, []chats.Message, error) {
+	chat, message, before, err := a.Chats.Start(context.WithoutCancel(ctx), j.Owner, j.Chat, "", j.Task)
+	if err != nil {
+		return nil, nil, err
+	}
+	rec := &record{a: a, chat: chat, message: message}
+	rec.detail.Job = &chats.JobNote{RunAt: time.Now(), Daily: j.Daily}
+	return rec, before, nil
+}
+
+// closeJob saves what a run came to, and marks the chat.
+func (a *App) closeJob(ctx context.Context, j jobs.Job, rec *record, code string, again bool) {
+	save := context.WithoutCancel(ctx)
+	if rec != nil {
+		rec.finish(save)
+		if err := a.Chats.Mark(save, j.Chat); err != nil {
+			log.Printf("jobs: mark: %v", err)
+		}
+	}
+	if err := a.Jobs.Finish(save, j.ID, code, again); err != nil {
+		log.Printf("jobs: finish: %v", err)
+	}
+	if !j.Daily || !again {
+		a.endGrant(save, j)
+	}
+}
+
+// failJob ends a run that never looked at anything, and says why in the chat.
+func (a *App) failJob(ctx context.Context, j jobs.Job, code string, again bool) {
+	// A daily job waits for tomorrow, or it would be due again at once.
+	if j.Daily && again {
+		next := nextDay(j.NextRun, time.Now(), j.Zone)
+		if err := a.Jobs.Passed(ctx, j.ID, &next); err != nil {
+			log.Printf("jobs: %v", err)
+		}
+	}
+	rec, _, err := a.answerTo(ctx, j)
+	if err != nil {
+		log.Printf("jobs: %v", err)
+	} else {
+		rec.detail.Code, rec.failed = code, true
+	}
+	a.closeJob(ctx, j, rec, code, again)
+}
+
+// nextDay is the same clock time in zone, on the first day still ahead.
+func nextDay(due, now time.Time, zone string) time.Time {
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		loc = time.UTC
+	}
+	at := due.In(loc)
+	for days := 1; ; days++ {
+		next := time.Date(at.Year(), at.Month(), at.Day()+days, at.Hour(), at.Minute(), 0, 0, loc)
+		if next.After(now) {
+			return next
+		}
+	}
+}
+
+// runJob does the work with the pass, exactly as a question in the chat would.
+func (a *App) runJob(ctx, run context.Context, j jobs.Job, model Model, pass string) {
+	rec, before, err := a.answerTo(ctx, j)
+	if err != nil {
+		// The chat went, and the job with it.
+		log.Printf("jobs: %v", err)
+		return
+	}
+	loc, err := time.LoadLocation(j.Zone)
+	if err != nil {
+		loc = time.UTC
+	}
+	today := time.Now().In(loc).Format(time.DateOnly)
+	request := &http.Request{Header: http.Header{}}
+	request.AddCookie(&http.Cookie{Name: platform.JobCookie, Value: pass})
+	history := turns(before, 6)
+
+	start := time.Now()
+	send := func(e any) { rec.saw(e) }
+	talked, err := a.talk(run, model, j.Task, history, today, send)
+	if !talked && err == nil {
+		err = a.lookThrough(run, a.session(request), model, j.Task, history, today, send)
+	}
+	switch {
+	case errors.Is(run.Err(), context.Canceled):
+		// Stopped or deleted: nothing of the run is kept. On a shutdown the
+		// restart puts the job right.
+		if ctx.Err() == nil {
+			if err := a.Chats.Drop(context.WithoutCancel(ctx), rec.message); err != nil {
+				log.Printf("jobs: drop: %v", err)
+			}
+		}
+		return
+	}
+	code := ""
+	if err != nil {
+		log.Printf("jobs: run: %v", err)
+		code = "model"
+		if errors.Is(err, context.DeadlineExceeded) || errors.Is(run.Err(), context.DeadlineExceeded) {
+			code = "timeout"
+		}
+		rec.saw(think.Event{Type: "error", Code: code})
+	}
+	dbx.SystemLog("info", "Ran a scheduled job in %.0fs", time.Since(start).Seconds())
+	a.closeJob(ctx, j, rec, code, true)
 }
