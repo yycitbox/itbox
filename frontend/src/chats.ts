@@ -17,7 +17,10 @@ export interface SavedDetail {
   code?: string
   card?: string
   job?: { run_at: string; daily?: boolean }
+  web?: WebNote
 }
+// What was searched for on the web, and the pages found.
+export interface WebNote { query: string; sources?: { url: string; title: string }[] }
 export interface SavedMessage { id: number; question: string; answer: string; detail: SavedDetail; state: 'working' | 'done' | 'stopped' | 'error'; created: string }
 
 export function useChats(base: '/portal/ai/chats' | '/ai/chats') {

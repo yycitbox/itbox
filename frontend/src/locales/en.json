@@ -1818,6 +1818,16 @@
     },
     "about": "Checked for: {what}"
   },
+  "aiWeb": {
+    "title": "Web search",
+    "allow": "Let staff search the web",
+    "allowHint": "A message such as \"search the web for …\" sends those words to public search engines and reads the pages found. Nothing from your files, mail or chats is sent. Needs the Standard model or a bigger one.",
+    "searched": "Searched the web for: {query}",
+    "note": "From the web. Check it before you rely on it.",
+    "web_off": "Web search is switched off. Ask your administrator.",
+    "web_down": "Web search is not answering. Try again in a moment.",
+    "web_none": "The web search found nothing. Try other words."
+  },
   "aiThink": {
     "find": {
       "log_line": "Log, {at}, {source}: {message}",

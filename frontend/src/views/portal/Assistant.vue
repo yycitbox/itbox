@@ -13,14 +13,14 @@ import JobList from '../../components/JobList.vue'
 import { active, jobError, jobProblem, jobTime, useJobs, zone, type JobNote, type JobOffer } from '../../jobs'
 import ChatList from '../../components/ChatList.vue'
 import AnswerText from '../../components/AnswerText.vue'
-import { copyText, useChats, type SavedMessage } from '../../chats'
+import { copyText, useChats, type SavedMessage, type WebNote } from '../../chats'
 import { usePortalModulesStore } from '../../stores/portalModules'
 import { usePortalStore } from '../../stores/portal'
 import Icon from '../../components/Icon.vue'
 
 interface Source { path: string; title: string }
 interface Passage { page?: number; text: string }
-interface Turn { question: string; answer?: string; sources?: Source[]; passages?: Passage[]; partial?: boolean; problem?: string; contact?: Offer; plan?: Plan; request?: string; closed?: boolean; looked?: Looked; unsaved?: boolean; card?: string; job?: JobOffer; typed?: boolean; jobProblem?: string; scheduled?: JobNote; ran?: JobNote }
+interface Turn { question: string; answer?: string; sources?: Source[]; passages?: Passage[]; partial?: boolean; problem?: string; contact?: Offer; plan?: Plan; request?: string; closed?: boolean; looked?: Looked; unsaved?: boolean; card?: string; job?: JobOffer; typed?: boolean; jobProblem?: string; scheduled?: JobNote; ran?: JobNote; web?: WebNote }
 interface Looked { steps: string[]; facts: Fact[]; waiting?: boolean; unchecked?: boolean; general?: boolean }
 type Event =
   | { type: 'chat'; chat: number; title: string }
@@ -30,7 +30,8 @@ type Event =
   | { type: 'facts'; facts: Fact[] }
   | { type: 'ask'; text: string }
   | { type: 'opinion'; text: string; unchecked?: boolean; general?: boolean }
-  | { type: 'error'; code: 'model' | 'timeout' }
+  | { type: 'error'; code: 'model' | 'timeout' | WebProblem }
+  | ({ type: 'web' } & WebNote)
   | { type: 'offer'; contact?: Offer; plan?: Plan; request: string }
   | ({ type: 'job' } & JobOffer)
 
@@ -164,9 +165,14 @@ async function rename(id: number, title: string) {
   }
 }
 
+type WebProblem = 'web_off' | 'web_down' | 'web_none'
+const isWebProblem = (code?: string): code is WebProblem => code === 'web_off' || code === 'web_down' || code === 'web_none'
+// An address from a search engine is a link only if it is a web one.
+const webLink = (url: string) => /^https?:\/\//i.test(url)
+
 function turnFrom(m: SavedMessage): Turn {
   const d = m.detail ?? {}
-  const turn: Turn = { question: m.question, answer: m.answer || undefined, sources: d.sources, passages: d.passages, partial: d.partial, card: d.card }
+  const turn: Turn = { question: m.question, answer: m.answer || undefined, sources: d.sources, passages: d.passages, partial: d.partial, card: d.card, web: d.web }
   if (d.job) {
     if (d.card === 'job') {
       turn.scheduled = d.job
@@ -177,6 +183,7 @@ function turnFrom(m: SavedMessage): Turn {
   if (m.state === 'working') turn.problem = t('chats.working')
   else if (m.state === 'stopped') turn.problem = t('aiThink.stopped')
   else if (d.job && ['no_access', 'not_ready', 'too_small'].includes(d.code ?? '')) turn.problem = jobProblem(d.code!)
+  else if (isWebProblem(d.code)) turn.problem = t(`aiWeb.${d.code}`)
   else if (d.code === 'no_facts') turn.problem = t('aiThink.noFacts')
   else if (d.code === 'nothing') turn.problem = t('assistant.nothingFound')
   else if (d.code === 'timeout') turn.problem = t('aiThink.errorTimeout')
@@ -306,7 +313,8 @@ function take(e: Event, turn: Turn) {
     case 'ask': turn.answer = e.text; break
     case 'opinion': turn.answer = e.text; looked.unchecked = e.unchecked; looked.general = e.general; break
     case 'no_facts': turn.problem = t('aiThink.noFacts'); break
-    case 'error': turn.problem = t(e.code === 'timeout' ? 'aiThink.errorTimeout' : 'aiThink.errorModel'); break
+    case 'web': turn.web = { query: e.query, sources: e.sources }; break
+    case 'error': turn.problem = t(isWebProblem(e.code) ? `aiWeb.${e.code}` : e.code === 'timeout' ? 'aiThink.errorTimeout' : 'aiThink.errorModel'); break
     case 'offer':
       turn.contact = e.contact
       turn.plan = e.plan
@@ -542,7 +550,16 @@ const wikiPage = (path: string) => ({ name: 'portal-wiki', params: { pathMatch: 
           <div v-else-if="x.answer || x.problem || x.card || x.scheduled || x.looked?.facts.length || (busy && i === turns.length - 1)" class="theirs">
             <span class="avatar"><Icon name="assistant" :size="16" /></span>
             <div class="said">
+            <p v-if="x.web" class="note">{{ t('aiWeb.searched', { query: x.web.query }) }}</p>
             <AnswerText v-if="x.answer" :text="x.answer" />
+            <p v-if="x.web && x.answer" class="note">{{ t('aiWeb.note') }}</p>
+            <p v-if="x.web?.sources?.length" class="sources">
+              {{ t('assistant.sources') }}
+              <template v-for="(s, n) in x.web.sources" :key="n">
+                <a v-if="webLink(s.url)" :href="s.url" target="_blank" rel="noopener noreferrer"><bdi>[{{ n + 1 }}] {{ s.title || s.url }}</bdi></a>
+                <span v-else><bdi>[{{ n + 1 }}] {{ s.title }}</bdi></span>
+              </template>
+            </p>
             <p v-if="x.card" class="note">{{ t(`chats.card.${x.card}`) }}</p>
             <p v-if="x.scheduled" class="note">
               {{ t('jobs.scheduled', { when: jobTime(x.scheduled.run_at) }) }}<template v-if="x.scheduled.daily"> · {{ t('jobs.everyDay') }}</template>

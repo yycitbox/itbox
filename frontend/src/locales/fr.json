@@ -1818,6 +1818,16 @@
     },
     "about": "Vérifié pour : {what}"
   },
+  "aiWeb": {
+    "title": "Recherche sur le web",
+    "allow": "Autoriser le personnel à chercher sur le web",
+    "allowHint": "Un message tel que « search the web for … » envoie ces mots à des moteurs de recherche publics et lit les pages trouvées. Rien de vos fichiers, e-mails ou discussions n'est envoyé. Nécessite le modèle Standard ou plus grand.",
+    "searched": "Recherché sur le web : {query}",
+    "note": "Provient du web. Vérifiez avant de vous y fier.",
+    "web_off": "La recherche sur le web est désactivée. Demandez à votre administrateur.",
+    "web_down": "La recherche sur le web ne répond pas. Réessayez dans un instant.",
+    "web_none": "La recherche sur le web n'a rien trouvé. Essayez d'autres mots."
+  },
   "aiThink": {
     "find": {
       "log_line": "Journal, {at}, {source} : {message}",

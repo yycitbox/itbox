@@ -15,6 +15,7 @@ interface Status {
   state: 'none' | 'starting' | 'downloading' | 'ready' | 'failed'
   progress: number
   think?: boolean
+  web?: boolean
 }
 
 const status = ref<Status | null>(null)
@@ -57,6 +58,16 @@ async function choose(model: string) {
   }
 }
 
+async function allowWeb(on: boolean) {
+  problem.value = ''
+  try {
+    await api.put('/ai/web', { on })
+  } catch {
+    problem.value = t('ai.saveFailed')
+  }
+  await load()
+}
+
 const canSave = computed(() => !!picked.value && picked.value !== status.value?.chosen)
 </script>
 
@@ -95,6 +106,17 @@ const canSave = computed(() => !!picked.value && picked.value !== status.value?.
           <button v-if="status.chosen" type="button" class="secondary" :disabled="saving" @click="choose('')">{{ t('ai.turnOff') }}</button>
         </p>
       </form>
+
+      <section class="card">
+        <h2>{{ t('aiWeb.title') }}</h2>
+        <label class="model">
+          <input type="checkbox" name="web" :checked="status.web" @change="allowWeb(($event.target as HTMLInputElement).checked)" />
+          <span>
+            <strong>{{ t('aiWeb.allow') }}</strong>
+            <span class="detail">{{ t('aiWeb.allowHint') }}</span>
+          </span>
+        </label>
+      </section>
 
       <p role="status">
         {{ status.state === 'downloading' ? t('ai.state.downloading', { percent: status.progress }) : t(`ai.state.${status.state}`) }}
