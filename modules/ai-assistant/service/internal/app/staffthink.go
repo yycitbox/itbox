@@ -38,6 +38,8 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 		Chat     int64  `json:"chat"`
 		Pending  string `json:"pending"`
 		Today    string `json:"today"`
+		Zone     string `json:"zone"`
+		NowOK    bool   `json:"now_ok"` // "Answer now" on a job card
 	}
 	if !read(w, r, &in) {
 		return
@@ -78,6 +80,15 @@ func (a *App) staffThink(w http.ResponseWriter, r *http.Request, user string) {
 		return
 	}
 	history := turns(before, 6)
+
+	// Work asked for at a later time is a job: a card, and nothing is looked at.
+	if job, ok := offerJob(in.Question, in.Zone); ok && !in.NowOK {
+		s, end := begin(w)
+		defer end()
+		s.send(job)
+		s.send(line{Type: "done"})
+		return
+	}
 
 	// "her email is …" adds to the unsaved card, as in the plain chat.
 	text := in.Question

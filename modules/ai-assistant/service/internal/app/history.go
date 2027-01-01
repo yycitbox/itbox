@@ -284,5 +284,17 @@ func (a *App) renameChat(w http.ResponseWriter, r *http.Request, owner string) {
 }
 
 func (a *App) deleteChat(w http.ResponseWriter, r *http.Request, owner string) {
-	changed(w, a.Chats.Delete(r.Context(), owner, chatID(r)), http.StatusNoContent, nil)
+	// The chat's jobs go with it; what the platform holds for them must be
+	// told first, while it is still known.
+	gone, err := a.Jobs.OfChat(r.Context(), owner, chatID(r))
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	if err = a.Chats.Delete(r.Context(), owner, chatID(r)); err == nil {
+		for _, j := range gone {
+			a.ended(r.Context(), j)
+		}
+	}
+	changed(w, err, http.StatusNoContent, nil)
 }

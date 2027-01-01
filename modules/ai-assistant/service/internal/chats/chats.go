@@ -59,7 +59,14 @@ type Detail struct {
 	Unchecked bool               `json:"unchecked,omitempty"`
 	General   bool               `json:"general,omitempty"`
 	Code      string             `json:"code,omitempty"` // no_facts, model or timeout
-	Card      string             `json:"card,omitempty"` // contact, event or task
+	Card      string             `json:"card,omitempty"` // contact, event, task or job
+	Job       *JobNote           `json:"job,omitempty"`
+}
+
+// JobNote is when a job asked for in this message runs.
+type JobNote struct {
+	RunAt time.Time `json:"run_at"`
+	Daily bool      `json:"daily,omitempty"`
 }
 
 type Message struct {

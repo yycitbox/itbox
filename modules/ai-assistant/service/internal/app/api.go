@@ -38,6 +38,10 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/portal/ai/file-ask", a.employee(a.askFile))
 	mux.HandleFunc("POST /api/portal/ai/email", a.employee(a.email))
 	mux.HandleFunc("POST /api/portal/ai/email-search", a.employee(a.emailSearch))
+	mux.HandleFunc(http.MethodPost+" /api/portal/ai/jobs", a.employee(a.allowed(a.addJob)))
+	mux.HandleFunc(http.MethodGet+" /api/portal/ai/jobs", a.staffChats(a.listJobs))
+	mux.HandleFunc(http.MethodPost+" /api/portal/ai/jobs/{id}/stop", a.staffChats(a.stopJob))
+	mux.HandleFunc(http.MethodDelete+" /api/portal/ai/jobs/{id}", a.staffChats(a.deleteJob))
 	for prefix, owned := range map[string]func(func(http.ResponseWriter, *http.Request, string)) http.HandlerFunc{
 		"/api/portal/ai/chats": a.staffChats, "/api/ai/chats": a.adminChats,
 	} {
@@ -81,6 +85,17 @@ func (a *App) admin(h http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		h(w, r)
+	}
+}
+
+// allowed lets through only those whose groups have the assistant.
+func (a *App) allowed(h func(http.ResponseWriter, *http.Request, string)) func(http.ResponseWriter, *http.Request, string) {
+	return func(w http.ResponseWriter, r *http.Request, user string) {
+		if ok, err := a.mayUse(r, "ai-assistant"); err != nil || !ok {
+			refused(w, err)
+			return
+		}
+		h(w, r, user)
 	}
 }
 
