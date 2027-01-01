@@ -65,6 +65,8 @@ func newFixture(t *testing.T) *fixture {
 			'SELECT a.email FROM sessions s JOIN admin_users a ON a.id = s.admin_user_id WHERE s.token = t AND s.expires_at > now()';
 		CREATE FUNCTION itp_employee_username(t text) RETURNS SETOF text LANGUAGE sql SET search_path FROM CURRENT AS
 			'SELECT lower(s.username) FROM employee_sessions s WHERE s.token = t AND s.expires_at > now() AND NOT EXISTS (SELECT FROM disabled_users d WHERE lower(d.username) = lower(s.username))';
+		CREATE FUNCTION itp_job_username(t text) RETURNS SETOF text LANGUAGE sql SET search_path FROM CURRENT AS
+			'SELECT ''ann''::text WHERE t = ''job_ann''';
 		INSERT INTO admin_users (email) VALUES ('boss@example.test');
 		INSERT INTO sessions VALUES ('admin', 1, now() + interval '1 hour');
 		INSERT INTO employee_sessions SELECT u, u, now() + interval '1 hour' FROM unnest(ARRAY['ann','ben','cat','dan']) u;
