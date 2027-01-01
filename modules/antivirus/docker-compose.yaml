@@ -35,11 +35,19 @@ services:
         [ -z "$$MIRROR" ] || grep -q '^PrivateMirror ' /etc/clamav/freshclam.conf || echo "PrivateMirror $$MIRROR" >> /etc/clamav/freshclam.conf
         # The image's start script stays up after the engine dies, so Docker would
         # never restart it. Watch for that here.
+        # A dead clamd stays listed as a zombie, because what the start script
+        # leaves running never collects it. A zombie is not running.
+        running() {
+          for p in /proc/[0-9]*; do
+            grep -qx clamd $$p/comm 2>/dev/null && ! grep -q '^State:.Z' $$p/status 2>/dev/null && return 0
+          done
+          return 1
+        }
         trap 'exit 0' TERM INT
         /init & init=$$!
         seen=
         while sleep 10 & wait $$!; do
-          if grep -qx clamd /proc/[0-9]*/comm 2>/dev/null; then seen=1
+          if running; then seen=1
           elif [ -n "$$seen" ]; then echo "clamd has stopped; restarting"; exit 1
           fi
           kill -0 $$init 2>/dev/null || exit 1
