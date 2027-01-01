@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Gets an NVIDIA graphics card ready for ITBox on Ubuntu/Debian: the driver,
+# the NVIDIA Container Toolkit, and a test that Docker can use the card.
+# Safe to run again; it skips what is already done and never reboots by itself.
+set -euo pipefail
+
+# Only scripts/test-gpu-install.sh sets these.
+PCI=${GPU_SYS_PCI:-/sys/bus/pci/devices}
+OS_RELEASE=${GPU_OS_RELEASE:-/etc/os-release}
+DAEMON_JSON=${GPU_DAEMON_JSON:-/etc/docker/daemon.json}
+APT_LIST=${GPU_APT_LIST:-/etc/apt/sources.list.d/nvidia-container-toolkit.list}
+KEYRING=${GPU_KEYRING:-/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg}
+REPO=https://nvidia.github.io/libnvidia-container
+
+stop() { echo "$*" >&2; exit 1; }
+SUDO=""; [ "$(id -u)" -eq 0 ] || SUDO=sudo
+
+echo "== ITBox graphics card setup =="
+
+# --- What must be there already ------------------------------------------------
+found=""
+for d in "$PCI"/*; do
+  # 0x10de is NVIDIA; class 0x03 is a display device.
+  if [ "$(cat "$d/vendor" 2>/dev/null)" = 0x10de ] && [[ "$(cat "$d/class" 2>/dev/null)" == 0x03* ]]; then found=1; fi
+done
+[ -n "$found" ] || stop "No NVIDIA graphics card was found in this server."
+command -v apt-get >/dev/null 2>&1 || stop "This script only supports Ubuntu/Debian (needs apt-get)."
+command -v docker >/dev/null 2>&1 || stop "Docker is not installed. Run ./install.sh first, then this script."
+compose=$($SUDO docker compose version --short 2>/dev/null || echo 0)
+compose=${compose#v}
+[ "$(printf '%s\n' 2.24 "$compose" | sort -V | head -1)" = 2.24 ] ||
+  stop "Docker Compose 2.24 or newer is needed (this server has $compose). Update Docker first."
+
+# --- 1. Driver -----------------------------------------------------------------
+if ! nvidia-smi >/dev/null 2>&1; then
+  ID=$(. "$OS_RELEASE" && echo "$ID")
+  [ "$ID" = ubuntu ] ||
+    stop "Install the NVIDIA driver for your system, reboot, and run this script again."
+  echo "Installing the NVIDIA driver..."
+  $SUDO apt-get update
+  $SUDO apt-get install -y ubuntu-drivers-common
+  $SUDO ubuntu-drivers install
+  echo
+  echo "Driver installed. Restart the server, then run this script again:"
+  echo "  sudo reboot"
+  echo "(With Secure Boot, confirm the password you just set, on the server's screen.)"
+  exit 0
+fi
+echo "Driver: working."
+
+# --- 2. NVIDIA Container Toolkit -----------------------------------------------
+if command -v nvidia-ctk >/dev/null 2>&1; then
+  echo "Container Toolkit: already installed."
+else
+  echo "Installing the NVIDIA Container Toolkit..."
+  $SUDO apt-get update
+  $SUDO apt-get install -y ca-certificates curl gnupg
+  curl -fsSL "$REPO/gpgkey" | $SUDO gpg --dearmor --yes -o "$KEYRING"
+  curl -fsSL "$REPO/stable/deb/nvidia-container-toolkit.list" |
+    sed "s#deb https://#deb [signed-by=$KEYRING] https://#g" | $SUDO tee "$APT_LIST" >/dev/null
+  $SUDO apt-get update
+  $SUDO apt-get install -y nvidia-container-toolkit
+fi
+
+# Docker is restarted only if its settings changed, as that stops ITBox briefly.
+before=$(cksum "$DAEMON_JSON" 2>/dev/null || true)
+$SUDO nvidia-ctk runtime configure --runtime=docker
+if [ "$before" != "$(cksum "$DAEMON_JSON" 2>/dev/null || true)" ]; then
+  echo "Restarting Docker (ITBox stops for a moment)..."
+  $SUDO systemctl restart docker
+fi
+
+# --- 3. Test -------------------------------------------------------------------
+echo "Testing that Docker can use the card..."
+card=$($SUDO docker run --rm --gpus all ubuntu:24.04 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader) ||
+  stop "Docker still can't use the card. Restart the server and run this script again."
+
+echo
+echo "Ready: $card"
+echo "Now open the AI Assistant page in ITBox and press 'Use the graphics card'."

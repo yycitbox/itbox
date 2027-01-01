@@ -1060,22 +1060,17 @@ covered yet: installing a model on a server without internet.
 ### Graphics card
 
 On an RTX 3090 an answer about the system took about 1 s with the 4B model,
-against 16 s on the same server's processor. ITBox installs nothing on the server
-itself, so do these once (NVIDIA cards only, on the main server):
+against 16 s on the same server's processor. NVIDIA cards only, on the main
+server. Once, on the server, in the ITBox folder (Ubuntu/Debian):
 
-1. **Driver.** On Ubuntu: `sudo ubuntu-drivers install`, then reboot.
-   `nvidia-smi` must list the card.
-2. **NVIDIA Container Toolkit**, following
-   [NVIDIA's guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html),
-   including `sudo nvidia-ctk runtime configure --runtime=docker`.
-3. **Keep the card in the containers.** Without this, `systemctl daemon-reload`
-   (which system updates run) takes the card away from a running container, and
-   the assistant silently uses the processor until it is restarted:
+```sh
+./scripts/install-gpu.sh
+```
 
-   ```sh
-   sudo python3 -c 'import json; p="/etc/docker/daemon.json"; d=json.load(open(p)); d["exec-opts"]=["native.cgroupdriver=cgroupfs"]; json.dump(d, open(p,"w"), indent=2)'
-   sudo systemctl restart docker
-   ```
+It installs the driver (Ubuntu) and the
+[NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html),
+then checks that Docker can use the card. After a new driver it asks you to
+reboot and run it again. Restarting Docker stops ITBox for a moment.
 
 Then open the AI Assistant page and press **Use the graphics card**. The first
 time downloads several GB and needs 10 GB of free disk; Docker Compose must be

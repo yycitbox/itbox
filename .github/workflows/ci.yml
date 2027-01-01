@@ -61,6 +61,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: scripts/test-acme.sh
       - run: scripts/test-cloud-ip.sh
+      - run: scripts/test-gpu-install.sh
       - run: scripts/test-gateway-stun.sh
 
   modules:
