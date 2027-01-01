@@ -604,11 +604,12 @@ func (c *Client) StartUpdater(ctx context.Context, name, image, dir string, env 
 }
 
 // GPUProbe lists the NVIDIA cards a container gets, one "name, memory in MiB"
-// line each. It fails when Docker can't give a container a card.
+// line each, then the card's files under /dev, one a line. It fails when Docker
+// can't give a container a card.
 func (c *Client) GPUProbe(ctx context.Context) (string, error) {
 	var out, stderr bytes.Buffer
-	cmd := exec.CommandContext(ctx, "docker", "run", "--rm", "--network", "none", "--gpus", "all", "--entrypoint", "nvidia-smi",
-		"ubuntu:24.04", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits")
+	cmd := exec.CommandContext(ctx, "docker", "run", "--rm", "--network", "none", "--gpus", "all", "--entrypoint", "sh",
+		"ubuntu:24.04", "-c", "nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits && { ls -d /dev/nvidia* || true; }")
 	cmd.Env = c.env()
 	cmd.Stdout = &out
 	cmd.Stderr = &stderr

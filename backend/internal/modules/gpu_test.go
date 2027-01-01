@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -17,7 +18,7 @@ import (
 )
 
 func TestGPUOverride(t *testing.T) {
-	text := gpuOverride(GPU{Service: "engine", Image: "vendor/engine:1"})
+	text := gpuOverride(GPU{Service: "engine", Image: "vendor/engine:1"}, nil)
 	var doc struct {
 		Services map[string]struct {
 			Image  string
@@ -200,6 +201,35 @@ func TestEnableFallsBackWhenTheCardBroke(t *testing.T) {
 	}
 }
 
+// A container given the card only through the driver request loses it when the
+// server reloads its services; one that also lists the device files keeps it.
+func TestGPUOverrideListsTheCardDevices(t *testing.T) {
+	text := gpuOverride(GPU{Service: "engine", Image: "vendor/engine:1"}, []string{"/dev/nvidia0", "/dev/nvidiactl"})
+	var out struct {
+		Services map[string]struct {
+			Devices []string `yaml:"devices"`
+		} `yaml:"services"`
+	}
+	if err := yaml.Unmarshal([]byte(text), &out); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := out.Services["engine"].Devices, []string{"/dev/nvidia0:/dev/nvidia0", "/dev/nvidiactl:/dev/nvidiactl"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("devices = %q, want %q\n%s", got, want, text)
+	}
+	if without := gpuOverride(GPU{Service: "engine", Image: "vendor/engine:1"}, nil); strings.Contains(without, "    devices:\n      -") || strings.Contains(without, "/dev/") {
+		t.Errorf("no device files known, yet some are listed:\n%s", without)
+	}
+}
+
+func TestDetectCardNotesTheDeviceFiles(t *testing.T) {
+	out := "NVIDIA GeForce RTX 3090, 24576\n/dev/nvidia-caps\n/dev/nvidia-modeset\n/dev/nvidia-uvm\n/dev/nvidia-uvm-tools\n/dev/nvidia0\n/dev/nvidia1\n/dev/nvidiactl\n/dev/nvidia0 # x\n"
+	c := detectCard(t.Context(), true, func(context.Context) (string, error) { return out, nil })
+	want := []string{"/dev/nvidia-modeset", "/dev/nvidia-uvm", "/dev/nvidia-uvm-tools", "/dev/nvidia0", "/dev/nvidia1", "/dev/nvidiactl"}
+	if c.State != CardReady || !reflect.DeepEqual(c.Devices, want) {
+		t.Errorf("card = %+v, want devices %q", c, want)
+	}
+}
+
 func TestDetectCard(t *testing.T) {
 	ran := false
 	probe := func(out string, err error) func(context.Context) (string, error) {
@@ -217,7 +247,7 @@ func TestDetectCard(t *testing.T) {
 			t.Errorf("%s: %+v", name, c)
 		}
 	}
-	if c := detectCard(t.Context(), true, probe("NVIDIA GeForce RTX 3090, 24576\n", nil)); c != (Card{CardReady, "NVIDIA GeForce RTX 3090", 24}) {
+	if c := detectCard(t.Context(), true, probe("NVIDIA GeForce RTX 3090, 24576\n", nil)); !reflect.DeepEqual(c, Card{State: CardReady, Name: "NVIDIA GeForce RTX 3090", MemoryGB: 24}) {
 		t.Errorf("one card: %+v", c)
 	}
 	two := "Tesla T4, 15360\nNVIDIA GeForce RTX 4090, 24564\n"

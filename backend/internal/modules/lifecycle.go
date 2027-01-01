@@ -670,11 +670,13 @@ func (m *Manager) doInstall(ctx context.Context, moduleID string, manifest *Mani
 		override = publishOnLink(manifest, worker.LinkIP())
 	}
 	card := wantsGPU(manifest, config, remote)
+	var cardDevices []string
 	if card {
 		if found := m.card(ctx); found.State != CardReady {
 			card = false
 			warnNoCard(manifest, whyNot(found))
 		} else {
+			cardDevices = found.Devices
 			if err := m.pullCardImage(ctx, manifest.GPU.Image); err != nil {
 				card = false
 				warnNoCard(manifest, err.Error())
@@ -685,7 +687,7 @@ func (m *Manager) doInstall(ctx context.Context, moduleID string, manifest *Mani
 		}
 	}
 	if card {
-		override = gpuOverride(*manifest.GPU)
+		override = gpuOverride(*manifest.GPU, cardDevices)
 	}
 	render := func() error {
 		if _, err := docker.RenderCompose(manifest.Dir, manifest.ComposeFile, dataDir, env, override); err != nil {
