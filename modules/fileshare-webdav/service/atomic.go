@@ -23,6 +23,12 @@ func (u *handlerUser) publishUpload(w http.ResponseWriter, r *http.Request, name
 		return
 	}
 	info, err := replaceFile(string(dir.Dir), name, r, full, span, previous)
+	var refused infected
+	if errors.As(err, &refused) {
+		w.Header().Set("X-Itbox-Virus", refused.threat)
+		http.Error(w, refused.Error(), http.StatusForbidden)
+		return
+	}
 	if err != nil {
 		status := http.StatusInternalServerError
 		switch {
@@ -121,6 +127,10 @@ func replaceFile(root, name string, r *http.Request, full bool, span updateRange
 	info, err := f.Stat()
 	if err != nil {
 		return nil, err
+	}
+	// Checked while the file has no name yet: a refused one never appears.
+	if threat := scanUpload(r, f, info.Size(), name); threat != "" {
+		return nil, infected{threat}
 	}
 	if err = r.Context().Err(); err != nil {
 		return nil, err

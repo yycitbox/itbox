@@ -8,7 +8,7 @@ ENV CGO_ENABLED=0
 RUN go build ./lib
 FROM source AS build
 COPY uploads.patch .
-COPY atomic.go lib/
+COPY atomic.go scan.go scan_test.go lib/
 RUN apk add --no-cache patch && patch -p0 < uploads.patch
 # OfficeMarmot uses a single root. Exercise upstream permissions, locks and ranged writes.
 RUN go test ./lib -skip MultiDirector && go build -o /out/webdav .
