@@ -7,6 +7,18 @@ To release: set Version in backend/internal/version/version.go, add the section
 here, raise the version in each changed module's manifest.yaml, then tag vX.Y.Z.
 -->
 
+## 1.8.0
+
+### Core
+- The assistant can look further back through a person's files, so it can find them by name or by what they say.
+- A script sets up an NVIDIA graphics card on the server: scripts/install-gpu.sh.
+
+### AI Assistant
+- Ask for a file ("send me the lease file") and get it in the chat, if you may open it.
+- Ask what your files say: it reads your PDF, Word and text files and shows which one it used. Not scans or spreadsheets.
+- Ask it to make a wiki page: nothing is saved until you press Create.
+- These need a Full assistant model, and requests in English. Update ITBox itself before this module.
+
 ## 1.7.0
 
 ### Core
