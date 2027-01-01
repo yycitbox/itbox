@@ -7,4 +7,4 @@ package version
 
 // Version is set by hand for each release, together with its section in
 // CHANGELOG.md. Images are only published when both match the tag.
-var Version = "1.8.0"
+var Version = "1.9.0"

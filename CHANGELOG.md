@@ -7,6 +7,20 @@ To release: set Version in backend/internal/version/version.go, add the section
 here, raise the version in each changed module's manifest.yaml, then tag vX.Y.Z.
 -->
 
+## 1.9.0
+
+### Core
+- ITBox is now called OfficeMarmot. A name you set yourself in Settings stays as it is.
+- The installer asks whether to set up an NVIDIA graphics card, and restarts the server at the end if needed.
+- Running the installer again on a working server no longer stops with "ports already in use".
+- If you use the server's own HTTPS certificate, devices keep trusting it; an existing one is still listed as "ITBOX local CA".
+
+### AI Assistant
+- Uses the new name, OfficeMarmot.
+
+### Email
+- App passwords made from now on are labelled with the new name.
+
 ## 1.8.0
 
 ### Core
