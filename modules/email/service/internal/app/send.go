@@ -238,6 +238,13 @@ func (a *App) send(r *http.Request, user string) (any, error) {
 			warning = "no_copy"
 		}
 	}
+	if answered != nil && acc.Shared && answered.messageID != "" {
+		// So the others see that this one is taken care of.
+		if _, err := a.DB.Exec(ctx, `INSERT INTO mail_answers (account_id, message_id, username) VALUES ($1, $2, $3)
+			ON CONFLICT (account_id, message_id) DO UPDATE SET username = excluded.username`, answered.AccountID, answered.messageID, user); err != nil {
+			dbx.SystemLog("warn", "account %d: sent, but who answered was not noted: %v", acc.ID, err)
+		}
+	}
 	if answered != nil {
 		if err := a.onServer(ctx, *answered, true, func(c *imapclient.Client) error {
 			return store(c, imap.UIDSetNum(answered.uid), true, imap.FlagAnswered)

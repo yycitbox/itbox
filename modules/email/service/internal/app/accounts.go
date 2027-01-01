@@ -47,6 +47,9 @@ type account struct {
 	Copy *copyState `json:"copy,omitempty"`
 	// Signature is the asking person's own, filled in for them alone.
 	Signature string `json:"signature,omitempty"`
+	// Shared is a mailbox of no one person; Members, who uses it.
+	Shared  bool     `json:"shared,omitempty"`
+	Members []string `json:"members,omitempty"`
 }
 
 const accountColumns = `id, username, address, name, problem, synced_at, password`
@@ -54,6 +57,7 @@ const accountColumns = `id, username, address, name, problem, synced_at, passwor
 func scanAccount(row pgx.CollectableRow) (account, error) {
 	var v account
 	err := row.Scan(&v.ID, &v.Username, &v.Address, &v.Name, &v.Problem, &v.SyncedAt, &v.password)
+	v.Shared = v.Username == ""
 	return v, err
 }
 
@@ -65,10 +69,16 @@ func (a *App) accounts(ctx context.Context, where string, args ...any) ([]accoun
 	return pgx.CollectRows(rows, scanAccount)
 }
 
-// owned is the person's own account, or "not there": someone else's looks the
-// same as none.
+// reaches says whether the person numbered by the query's parameter may use a
+// mailbox, named by the table's alias: their own, or a shared one they are in.
+func reaches(table, param string) string {
+	return `(` + table + `.username = ` + param + ` OR EXISTS (SELECT FROM mail_members s WHERE s.account_id = ` + table + `.id AND s.username = ` + param + `))`
+}
+
+// owned is an account the person may use, or "not there": one they may not
+// looks the same as none.
 func (a *App) owned(ctx context.Context, user string, id int64) (account, error) {
-	rows, err := a.accounts(ctx, `WHERE id = $1 AND username = $2`, id, user)
+	rows, err := a.accounts(ctx, `WHERE id = $1 AND `+reaches("mail_accounts", "$2"), id, user)
 	if err != nil {
 		return account{}, err
 	}
@@ -100,7 +110,7 @@ func (a *App) setup(r *http.Request, user string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	accounts, err := a.accounts(r.Context(), `WHERE username = $1`, user)
+	accounts, err := a.accounts(r.Context(), `WHERE `+reaches("mail_accounts", "$1"), user)
 	if err != nil {
 		return nil, err
 	}
@@ -208,6 +218,9 @@ func (a *App) updateAccount(r *http.Request, user string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if acc.Shared {
+		return nil, errShared
+	}
 	var in accountBody
 	if err := read(r, &in); err != nil {
 		return nil, err
@@ -274,8 +287,12 @@ func (a *App) removeAccount(r *http.Request, user string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := a.owned(r.Context(), user, id); err != nil {
+	acc, err := a.owned(r.Context(), user, id)
+	if err != nil {
 		return nil, err
+	}
+	if acc.Shared {
+		return nil, errShared
 	}
 	return nil, a.forget(r.Context(), id)
 }
@@ -309,6 +326,9 @@ func (a *App) getSettings(r *http.Request) (any, error) {
 	}
 	accounts, err := a.accounts(r.Context(), ``)
 	if err != nil {
+		return nil, err
+	}
+	if err := a.withMembers(r.Context(), accounts); err != nil {
 		return nil, err
 	}
 	people, err := a.People(r.Context())

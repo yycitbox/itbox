@@ -51,7 +51,7 @@ func (a *App) folders(r *http.Request, user string) (any, error) {
 // side menu: the browser knows what it has already shown.
 func (a *App) unread(r *http.Request, user string) (any, error) {
 	var newest *time.Time
-	err := a.DB.QueryRow(r.Context(), `SELECT max(m.sent_at)`+mine+`WHERE a.username = $1 AND f.role = 'inbox' AND NOT m.seen`, user).Scan(&newest)
+	err := a.DB.QueryRow(r.Context(), `SELECT max(m.sent_at)`+mine+`WHERE `+reaches("a", "$1")+` AND f.role = 'inbox' AND NOT m.seen`, user).Scan(&newest)
 	return map[string]any{"newest": newest}, err
 }
 
@@ -69,9 +69,12 @@ type summary struct {
 	Answered  bool      `json:"answered"`
 	HasFiles  bool      `json:"has_files"`
 	Snippet   string    `json:"snippet"`
+	// AnsweredBy is who answered it from a shared mailbox.
+	AnsweredBy string `json:"answered_by,omitempty"`
 }
 
-const summaryColumns = `m.id, f.account_id, m.folder_id, m.subject, m.from_name, m.from_addr, m.to_addrs, m.sent_at, m.seen, m.flagged, m.answered, m.has_files, m.snippet`
+const summaryColumns = `m.id, f.account_id, m.folder_id, m.subject, m.from_name, m.from_addr, m.to_addrs, m.sent_at, m.seen, m.flagged, m.answered, m.has_files, m.snippet,
+	coalesce((SELECT r.username FROM mail_answers r WHERE r.account_id = f.account_id AND r.message_id = m.message_id), '')`
 
 // mine joins a message to its owner; every message query goes through it.
 const mine = ` FROM mail_messages m JOIN mail_folders f ON f.id = m.folder_id JOIN mail_accounts a ON a.id = f.account_id `
@@ -104,7 +107,7 @@ func (a *App) list(r *http.Request, user string) (any, error) {
 		n, _ := strconv.ParseInt(q.Get(name), 10, 64)
 		return n
 	}
-	where := []string{"a.username = $1"}
+	where := []string{reaches("a", "$1")}
 	args := []any{user}
 	add := func(clause string, v any) {
 		args = append(args, v)
@@ -166,8 +169,8 @@ func (a *App) owns(ctx context.Context, user string, id int64) (stored, error) {
 	var v stored
 	var uid, validity int64
 	err := a.DB.QueryRow(ctx, `SELECT `+summaryColumns+`, m.uid, f.name, f.role, f.uidvalidity, m.message_id, m.refs`+mine+
-		`WHERE m.id = $1 AND a.username = $2`, id, user).Scan(&v.ID, &v.AccountID, &v.FolderID, &v.Subject, &v.FromName, &v.FromAddr,
-		&v.To, &v.Date, &v.Seen, &v.Flagged, &v.Answered, &v.HasFiles, &v.Snippet, &uid, &v.folder, &v.role, &validity, &v.messageID, &v.refs)
+		`WHERE m.id = $1 AND `+reaches("a", "$2"), id, user).Scan(&v.ID, &v.AccountID, &v.FolderID, &v.Subject, &v.FromName, &v.FromAddr,
+		&v.To, &v.Date, &v.Seen, &v.Flagged, &v.Answered, &v.HasFiles, &v.Snippet, &v.AnsweredBy, &uid, &v.folder, &v.role, &validity, &v.messageID, &v.refs)
 	v.uid, v.uidvalidity = imap.UID(uid), uint32(validity)
 	return v, found(err)
 }

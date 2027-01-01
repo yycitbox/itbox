@@ -57,6 +57,7 @@ func bad(detail string) error { return refuse(http.StatusBadRequest, detail) }
 var (
 	errSignIn   = refuse(http.StatusUnauthorized, "Sign in first.")
 	errNotFound = refuse(http.StatusNotFound, "That is not there any more.")
+	errShared   = refuse(http.StatusForbidden, "Only your administrator can change a shared mailbox.")
 )
 
 // download is a result sent as a file rather than as JSON.
@@ -109,6 +110,8 @@ func (a *App) Handler() http.Handler {
 	}
 	adm("GET /settings", a.getSettings)
 	adm("PUT /settings", a.putSettings)
+	adm("POST /shared", a.addShared)
+	adm("PUT /shared/{id}", a.changeShared)
 	adm("DELETE /accounts/{id}", a.adminRemoveAccount)
 	a.providerRoutes(adm)
 	return auth.Jobs(a.DB, jobReads, mux)
