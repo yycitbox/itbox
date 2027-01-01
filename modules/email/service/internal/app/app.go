@@ -31,8 +31,13 @@ type App struct {
 	People func(ctx context.Context) ([]string, error)
 	// API is the HTTP client for provider APIs.
 	API *http.Client
+	// First is how many of the newest messages of the main folders are copied
+	// before any older ones, and Chunk how many are copied between looks for
+	// new mail. Zero means 200 and 100.
+	First, Chunk int
 
 	mu      sync.Mutex
+	copies  map[int64]*copying // large copies under way
 	workers map[int64]*worker
 	syncing map[int64]*sync.Mutex // one pass per account at a time
 }

@@ -117,6 +117,23 @@ type mailServers struct {
 	smtp               *smtpBackend
 	users              map[string]*imapmemserver.User
 	roots              *x509.CertPool
+	// onFetch runs before each fetch; an error makes the fetch fail.
+	onFetch func() error
+}
+
+// watched is the memory server's session with onFetch in front of it.
+type watched struct {
+	imapserver.SessionIMAP4rev2
+	m *mailServers
+}
+
+func (w watched) Fetch(out *imapserver.FetchWriter, set imap.NumSet, opts *imap.FetchOptions) error {
+	if w.m.onFetch != nil {
+		if err := w.m.onFetch(); err != nil {
+			return err
+		}
+	}
+	return w.SessionIMAP4rev2.Fetch(out, set, opts)
 }
 
 func startMail(t *testing.T) *mailServers {
@@ -126,7 +143,7 @@ func startMail(t *testing.T) *mailServers {
 	m.imapPort = port
 	is := imapserver.New(&imapserver.Options{
 		NewSession: func(*imapserver.Conn) (imapserver.Session, *imapserver.GreetingData, error) {
-			return m.mem.NewSession(), nil, nil
+			return watched{m.mem.NewSession().(imapserver.SessionIMAP4rev2), m}, nil, nil
 		},
 		Caps:         imap.CapSet{imap.CapIMAP4rev1: {}, imap.CapIMAP4rev2: {}},
 		InsecureAuth: true,

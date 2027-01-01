@@ -6,6 +6,7 @@ import { formatDate, t } from '../../i18n'
 import { usePortalModulesStore } from '../../stores/portalModules'
 import Compose from '../../components/mail/Compose.vue'
 import MessageView from '../../components/mail/MessageView.vue'
+import MailCopy from '../../components/MailCopy.vue'
 import type { Draft, MailAccount, MailFolder, MailMessage, MailSummary } from '../../mail'
 
 interface Setup { configured: boolean; provider?: { id: string; name: string }; accounts: MailAccount[] | null }
@@ -220,7 +221,7 @@ onMounted(async () => {
   // Quicker at first, while a new account's mail is still being copied.
   let ticks = 0
   timer = setInterval(() => {
-    if (++ticks % 3 === 0 || !account.value?.synced_at) void refresh().catch(() => {})
+    if (++ticks % 3 === 0 || !account.value?.synced_at || account.value.copy) void refresh().catch(() => {})
   }, 5000)
 })
 // The list of installed modules can arrive after this page has opened.
@@ -282,7 +283,8 @@ const inSent = computed(() => !searched.value && ['sent', 'drafts'].includes(fol
         <button type="submit" :disabled="busy">{{ t('mail.connectButton') }}</button>
       </form>
 
-      <p v-if="!account.synced_at && !account.problem" role="status">{{ t('mail.firstCopy') }}</p>
+      <MailCopy v-if="account.copy && !account.problem" :copy="account.copy" />
+      <p v-else-if="!account.synced_at && !account.problem" role="status">{{ t('mail.firstCopy') }}</p>
 
       <div class="panes" :class="{ reading: open || draft }">
         <nav class="folders" :aria-label="t('mail.folders')">

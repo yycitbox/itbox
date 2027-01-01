@@ -43,6 +43,8 @@ type account struct {
 	Problem  string     `json:"problem"`
 	SyncedAt *time.Time `json:"synced_at"`
 	password string     // sealed
+	// Copy is how far a large copy of old mail is, while there is one.
+	Copy *copyState `json:"copy,omitempty"`
 }
 
 const accountColumns = `id, username, address, name, problem, synced_at, password`
@@ -99,6 +101,9 @@ func (a *App) setup(r *http.Request, user string) (any, error) {
 	accounts, err := a.accounts(r.Context(), `WHERE username = $1`, user)
 	if err != nil {
 		return nil, err
+	}
+	for i := range accounts {
+		accounts[i].Copy = a.copyState(accounts[i].ID)
 	}
 	p, ok := provider.ByID(s.Provider)
 	out := map[string]any{"configured": ok && s.IMAP.Host != "" && s.SMTP.Host != "", "accounts": accounts}
@@ -216,6 +221,7 @@ func (a *App) forget(ctx context.Context, id int64) error {
 	l := a.lock(id)
 	l.Lock()
 	defer l.Unlock()
+	a.endCopy(id)
 	return os.RemoveAll(filepath.Join(a.Dir, strconv.FormatInt(id, 10)))
 }
 

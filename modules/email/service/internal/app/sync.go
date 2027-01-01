@@ -293,6 +293,10 @@ type folder struct {
 	id          int64
 	name, role  string
 	uidvalidity uint32
+	all         bool       // holds a copy of everything, as Gmail's "All Mail"
+	have        int        // already copied
+	fresh       []imap.UID // still to copy, newest first
+	top         imap.UID   // the highest number seen
 }
 
 func role(l *imap.ListData) string {
@@ -323,7 +327,36 @@ func role(l *imap.ListData) string {
 	return ""
 }
 
-func (a *App) pass(ctx context.Context, c *imapclient.Client, id int64) error {
+// skipped folders hold no mail of their own: Gmail lists what is starred or
+// important a second time under these.
+func skipped(attrs []imap.MailboxAttr) bool {
+	for _, attr := range []imap.MailboxAttr{imap.MailboxAttrNoSelect, imap.MailboxAttrNonExistent, imap.MailboxAttrImportant, imap.MailboxAttrFlagged} {
+		if slices.Contains(attrs, attr) {
+			return true
+		}
+	}
+	return false
+}
+
+// rank orders the folders: what people look at first, and the archive (with
+// Gmail, "All Mail", the biggest) last.
+func rank(f folder) int {
+	switch {
+	case f.role == "inbox":
+		return 0
+	case f.role == "sent":
+		return 1
+	case f.role == "drafts":
+		return 2
+	case f.role == "archive" || f.all:
+		return 4
+	}
+	return 3
+}
+
+const mainFolders = 3 // ranks below this have their newest mail copied first
+
+func (a *App) pass(ctx context.Context, c *imapclient.Client, id int64) (err error) {
 	l := a.lock(id)
 	l.Lock()
 	defer l.Unlock()
@@ -331,13 +364,13 @@ func (a *App) pass(ctx context.Context, c *imapclient.Client, id int64) error {
 	if err != nil {
 		return fmt.Errorf("list folders: %w", err)
 	}
-	var folders []folder
+	var folders []*folder
 	var names []string
 	for _, item := range listed {
-		if slices.Contains(item.Attrs, imap.MailboxAttrNoSelect) || slices.Contains(item.Attrs, imap.MailboxAttrNonExistent) {
+		if skipped(item.Attrs) {
 			continue
 		}
-		f := folder{name: item.Mailbox, role: role(item)}
+		f := &folder{name: item.Mailbox, role: role(item), all: slices.Contains(item.Attrs, imap.MailboxAttrAll)}
 		if err := a.DB.QueryRow(ctx, `
 			INSERT INTO mail_folders (account_id, name, role) VALUES ($1, $2, $3)
 			ON CONFLICT (account_id, name) DO UPDATE SET role = excluded.role
@@ -359,21 +392,62 @@ func (a *App) pass(ctx context.Context, c *imapclient.Client, id int64) error {
 	if _, err := a.DB.Exec(ctx, `DELETE FROM mail_folders WHERE account_id = $1 AND NOT name = ANY($2)`, id, names); err != nil {
 		return err
 	}
-	// The inbox first: it is what people wait for.
-	slices.SortStableFunc(folders, func(a, b folder) int {
-		switch {
-		case a.role == "inbox":
-			return -1
-		case b.role == "inbox":
-			return 1
-		}
-		return 0
-	})
+	slices.SortStableFunc(folders, func(a, b *folder) int { return rank(*a) - rank(*b) })
+
+	// Look at every folder before copying any, to know how much there is.
+	var inbox *folder
+	have, fresh := 0, 0
 	for _, f := range folders {
-		if err := a.copyFolder(ctx, c, id, f); err != nil {
+		if err := a.plan(ctx, c, id, f); err != nil {
 			return fmt.Errorf("folder %q: %w", f.name, err)
 		}
+		have, fresh = have+f.have, fresh+len(f.fresh)
+		if f.role == "inbox" {
+			inbox = f
+		}
 	}
+	first, chunk := a.First, a.Chunk
+	if first == 0 {
+		first, chunk = 200, 100
+	}
+	if fresh > first {
+		a.startCopy(id, have, fresh)
+		defer func() {
+			if err != nil {
+				a.pauseCopy(id)
+			}
+		}()
+	}
+
+	// copyNext copies the next n waiting messages of a folder.
+	copyNext := func(f *folder, n int) error {
+		for n > 0 && len(f.fresh) > 0 {
+			take := min(n, chunk, len(f.fresh))
+			if err := a.copyMessages(ctx, c, id, f, f.fresh[:take], func() { a.countCopied(id) }); err != nil {
+				return fmt.Errorf("folder %q: %w", f.name, err)
+			}
+			f.fresh, n = f.fresh[take:], n-take
+			if inbox != nil {
+				if err := a.newMail(ctx, c, id, inbox); err != nil {
+					return fmt.Errorf("new mail: %w", err)
+				}
+			}
+		}
+		return nil
+	}
+	for _, f := range folders {
+		if rank(*f) < mainFolders {
+			if err := copyNext(f, first); err != nil {
+				return err
+			}
+		}
+	}
+	for _, f := range folders {
+		if err := copyNext(f, len(f.fresh)); err != nil {
+			return err
+		}
+	}
+	a.endCopy(id)
 	_, err = a.DB.Exec(ctx, `UPDATE mail_accounts SET synced_at = now() WHERE id = $1`, id)
 	return err
 }
@@ -393,7 +467,9 @@ type known struct {
 	seen, flagged, answered bool
 }
 
-func (a *App) copyFolder(ctx context.Context, c *imapclient.Client, accountID int64, f folder) error {
+// plan drops what is gone from a folder, brings the marks of what is kept up
+// to date and lists what is still to be copied, newest first.
+func (a *App) plan(ctx context.Context, c *imapclient.Client, accountID int64, f *folder) error {
 	sel, err := c.Select(f.name, &imap.SelectOptions{ReadOnly: true}).Wait()
 	if err != nil {
 		return err
@@ -479,28 +555,68 @@ func (a *App) copyFolder(ctx context.Context, c *imapclient.Client, accountID in
 		}
 	}
 
-	var fresh []imap.UID
+	f.fresh = nil
 	for _, u := range remote {
+		f.top = max(f.top, u)
 		if _, ok := local[u]; !ok {
-			fresh = append(fresh, u)
+			f.fresh = append(f.fresh, u)
 		}
 	}
-	slices.SortFunc(fresh, func(a, b imap.UID) int { return int(int64(b) - int64(a)) }) // newest first
-	for batch := range slices.Chunk(fresh, 100) {
-		metas, err := c.Fetch(imap.UIDSetNum(batch...), &imap.FetchOptions{UID: true, Flags: true, RFC822Size: true, InternalDate: true}).Collect()
-		if err != nil {
-			return fmt.Errorf("list new mail: %w", err)
+	slices.SortFunc(f.fresh, func(a, b imap.UID) int { return int(int64(b) - int64(a)) }) // newest first
+	f.have = len(remote) - len(f.fresh)
+	return nil
+}
+
+// copyMessages copies the listed messages of a folder.
+func (a *App) copyMessages(ctx context.Context, c *imapclient.Client, accountID int64, f *folder, uids []imap.UID, one func()) error {
+	if _, err := c.Select(f.name, &imap.SelectOptions{ReadOnly: true}).Wait(); err != nil {
+		return err
+	}
+	metas, err := c.Fetch(imap.UIDSetNum(uids...), &imap.FetchOptions{UID: true, Flags: true, RFC822Size: true, InternalDate: true}).Collect()
+	if err != nil {
+		return fmt.Errorf("list new mail: %w", err)
+	}
+	slices.SortFunc(metas, func(a, b *imapclient.FetchMessageBuffer) int { return int(int64(b.UID) - int64(a.UID)) })
+	for _, m := range metas {
+		if err := ctx.Err(); err != nil {
+			return err
 		}
-		slices.SortFunc(metas, func(a, b *imapclient.FetchMessageBuffer) int { return int(int64(b.UID) - int64(a.UID)) })
-		for _, m := range metas {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			if err := a.copyMessage(ctx, c, accountID, f.id, m); err != nil {
-				return fmt.Errorf("message %d: %w", m.UID, err)
-			}
+		if err := a.copyMessage(ctx, c, accountID, f.id, m); err != nil {
+			return fmt.Errorf("message %d: %w", m.UID, err)
+		}
+		if one != nil {
+			one()
 		}
 	}
+	return nil
+}
+
+// newMail copies what reached the inbox since it was last looked at, so a long
+// copy of old mail doesn't keep today's waiting.
+func (a *App) newMail(ctx context.Context, c *imapclient.Client, accountID int64, inbox *folder) error {
+	if _, err := c.Select(inbox.name, &imap.SelectOptions{ReadOnly: true}).Wait(); err != nil {
+		return err
+	}
+	var after imap.UIDSet
+	after.AddRange(inbox.top+1, 0)
+	found, err := c.UIDSearch(&imap.SearchCriteria{UID: []imap.UIDSet{after}, NotFlag: []imap.Flag{imap.FlagDeleted}}, nil).Wait()
+	if err != nil {
+		return err
+	}
+	var uids []imap.UID
+	for _, u := range found.AllUIDs() {
+		// "n:*" includes the last message even when it is older than n.
+		if u > inbox.top {
+			uids = append(uids, u)
+		}
+	}
+	if len(uids) == 0 {
+		return nil
+	}
+	if err := a.copyMessages(ctx, c, accountID, inbox, uids, nil); err != nil {
+		return err
+	}
+	inbox.top = slices.Max(uids)
 	return nil
 }
 

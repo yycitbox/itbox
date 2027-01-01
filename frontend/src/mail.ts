@@ -1,6 +1,8 @@
+import type { CopyState } from './components/MailCopy.vue'
+
 // Types and helpers for the Email pages.
 export interface Address { name?: string; email: string }
-export interface MailAccount { id: number; username?: string; address: string; name: string; problem: string; synced_at: string | null }
+export interface MailAccount { id: number; username?: string; address: string; name: string; problem: string; synced_at: string | null; copy?: CopyState }
 export interface MailFolder { id: number; name: string; role: string; unread: number }
 export interface MailSummary {
   id: number; account_id: number; folder_id: number; subject: string; from_name: string; from_addr: string
