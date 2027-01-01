@@ -36,8 +36,8 @@ func TestAJobReadsMailAndChangesNothing(t *testing.T) {
 	f.mail.deliver(t, "ann@acme.test", "INBOX", letter("Invoice", "Total due"))
 	f.sync(acc)
 	inbox := strconv.FormatInt(f.folder(acc, "INBOX"), 10)
-	a := *f.a
-	a.DB = readOnly(t, f.a.DB)
+	// Not a copy of f.a: it holds a lock.
+	a := &App{DB: readOnly(t, f.a.DB), Box: f.a.Box, Dir: f.a.Dir, Mail: f.a.Mail, People: f.a.People, API: f.a.API}
 	h := a.Handler()
 	account := strconv.FormatInt(acc, 10)
 	for _, path := range []string{"/api/portal/email/setup", "/api/portal/email/accounts/" + account + "/folders",
