@@ -7,6 +7,34 @@ To release: set Version in backend/internal/version/version.go, add the section
 here, raise the version in each changed module's manifest.yaml, then tag vX.Y.Z.
 -->
 
+## 1.10.0
+
+### Core
+- New in the Module Store: Antivirus, which checks files saved to File Share for known viruses.
+- A file refused as a virus is explained in the web file browser, and Office no longer keeps retrying such a save.
+- A module that needs more memory than the server has free is not installed, and one whose data another module uses cannot be removed first.
+
+### Antivirus
+- New. A file with a known virus is refused as it is saved, set aside, and listed with Restore and Delete.
+- Update OfficeMarmot and File Share first: with an older File Share, files are only checked after they are saved.
+- Needs about 3 GB of free memory. Email attachments and staff computers are not checked.
+
+### File Share (WebDAV)
+- Uploads are checked for viruses before they appear, when Antivirus is installed.
+
+### Email
+- Gmail is a provider choice, with an app password.
+- Shared mailboxes that several people read and answer, showing who replied.
+- Conversations, folders, signatures, bold, lists and links, and several messages at once.
+- A dot on Email when new mail arrives. The newest mail is copied first, with progress shown.
+- Update OfficeMarmot before this module.
+
+### AI Assistant
+- Answers from your own mail and its attachments, and says what is new.
+- Writes a reply or a new message on a card that you send, and fixes, shortens or translates what you write.
+- Turns a meeting or task in a message into a card to save.
+- The mail features need the Standard model or better. Update Email before this module.
+
 ## 1.9.0
 
 ### Core
