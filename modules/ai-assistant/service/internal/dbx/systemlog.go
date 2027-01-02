@@ -28,6 +28,7 @@ func EnableSystemLog(pool *pgxpool.Pool, source string) {
 	sysMu.Lock()
 	defer sysMu.Unlock()
 	sysPool, sysSource = pool, source
+	sysRecent = map[string]time.Time{} // another log: nothing said there yet
 }
 
 // SystemLog records one line in the platform's system log. It never fails

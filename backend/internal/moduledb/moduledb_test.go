@@ -26,7 +26,7 @@ var (
 	statement = regexp.MustCompile(`^\s*(SELECT|INSERT|UPDATE|DELETE|WITH)\s`)
 	// Not statements to check: web routes, the pieces of the two queries
 	// below, and recording a migration (the platform has already done it).
-	skipped = regexp.MustCompile(`^DELETE /|^UPDATE $|FROM transcripts t WHERE $|mail_accounts a ON a\.id = f\.account_id WHERE $|^\s*INSERT INTO schema_migrations`)
+	skipped = regexp.MustCompile(`^DELETE /|^UPDATE $|FROM transcripts t WHERE $|mail_accounts a ON a\.id = f\.account_id WHERE $|^SELECT max\(m\.sent_at\)$|WHERE m\.id = \$1 AND $|DISTINCT ON \(coalesce\(nullif\(m\.message_id, ''\), m\.id::text\)\) $|^\s*INSERT INTO schema_migrations`)
 )
 
 // assembled are the queries a module builds from pieces, as it would send them.
@@ -37,6 +37,12 @@ var assembled = map[string][]string{
 	},
 	"email": {
 		`SELECT m.id, a.username FROM mail_messages m JOIN mail_folders f ON f.id = m.folder_id JOIN mail_accounts a ON a.id = f.account_id WHERE a.username = $1`,
+		// The unread dot, one message and its conversation.
+		`SELECT max(m.sent_at) FROM mail_messages m JOIN mail_folders f ON f.id = m.folder_id JOIN mail_accounts a ON a.id = f.account_id WHERE (a.username = $1 OR EXISTS (SELECT FROM mail_members s WHERE s.account_id = a.id AND s.username = $1)) AND f.role = 'inbox' AND NOT m.seen`,
+		`SELECT m.id, f.account_id, m.subject, coalesce((SELECT r.username FROM mail_answers r WHERE r.account_id = f.account_id AND r.message_id = m.message_id), ''), m.uid, f.name, f.role, f.uidvalidity, m.message_id, m.refs FROM mail_messages m JOIN mail_folders f ON f.id = m.folder_id JOIN mail_accounts a ON a.id = f.account_id WHERE m.id = $2 AND (a.username = $1 OR EXISTS (SELECT FROM mail_members s WHERE s.account_id = a.id AND s.username = $1))`,
+		`SELECT * FROM (SELECT DISTINCT ON (coalesce(nullif(m.message_id, ''), m.id::text)) m.id, f.account_id, m.subject, coalesce((SELECT r.username FROM mail_answers r WHERE r.account_id = f.account_id AND r.message_id = m.message_id), ''), m.sent_at FROM mail_messages m JOIN mail_folders f ON f.id = m.folder_id JOIN mail_accounts a ON a.id = f.account_id WHERE f.account_id = $1 AND m.message_id <> $2 AND m.id <> $3
+			AND f.role NOT IN ('trash', 'junk', 'drafts') AND (m.message_id = ANY($4) OR string_to_array(m.refs, ' ') && $4)
+			ORDER BY coalesce(nullif(m.message_id, ''), m.id::text), array_position(ARRAY['inbox','sent'], f.role), m.id) t ORDER BY sent_at, id LIMIT 50`,
 	},
 	"meeting-transcripts": {
 		`SELECT t.id, ARRAY(SELECT name FROM transcript_speakers s WHERE s.meeting_id = t.meeting_id) FROM transcripts t
